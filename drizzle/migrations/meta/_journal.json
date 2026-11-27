@@ -71,6 +71,27 @@
       "when": 1795796527283,
       "tag": "0009_rebalance_economy",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795796965872,
+      "tag": "0010_provinces_tax_rounds",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795797058516,
+      "tag": "0011_companies_shops_cards",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795797152026,
+      "tag": "0012_card_money_and_indexes",
+      "breakpoints": true
     }
   ]
 }

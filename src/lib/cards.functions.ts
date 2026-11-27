@@ -1,0 +1,130 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { HAND_SIZE, beats, classify, nextSeat, shuffledDeck, type CardGame, type Combo } from "./cards";
+
+const Input = z.object({
+  action: z.enum(["create", "join", "leave", "start", "play", "pass", "timeout"]),
+  tableId: z.string().uuid().optional(),
+  game: z.enum(["tienlen", "sam"]).optional(),
+  stake: z.number().int().optional(),
+  name: z.string().max(40).optional(),
+  cards: z.array(z.number().int().min(0).max(51)).max(13).optional(),
+});
+
+const TURN_TIMEOUT_MS = 45_000;
+
+// Server-authoritative card tables: hands are private rows, every move is validated here.
+export const cardAction = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => Input.parse(d))
+  .handler(async ({ data, context }) => {
+    const uid = context.userId;
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const fail = (message: string) => ({ ok: false as const, message });
+
+    const { data: me } = await db.from("profiles").select("approved,banned").eq("id", uid).single();
+    if (!me || me.banned || !me.approved) return fail("Tài khoản chưa được vào game");
+
+    if (data.action === "create") {
+      const stake = data.stake ?? 0;
+      if (stake < 100_000 || stake > 500_000_000) return fail("Tiền cược từ 100 nghìn đến 500 triệu");
+      const { data: t, error } = await db.from("card_tables").insert({
+        game: data.game ?? "tienlen", stake, name: (data.name ?? "").trim() || "Bàn mới", created_by: uid, seats: [uid, null, null, null],
+      }).select("id").single();
+      return error ? fail("Không tạo được bàn") : { ok: true as const, tableId: t.id };
+    }
+
+    if (!data.tableId) return fail("Thiếu bàn");
+    const { data: t } = await db.from("card_tables").select("*").eq("id", data.tableId).single();
+    if (!t) return fail("Bàn không tồn tại");
+    const seats = t.seats as (string | null)[];
+    const mySeat = seats.indexOf(uid);
+    const game = t.game as CardGame;
+    const save = async (patch: Record<string, unknown>) => {
+      const { data: rows } = await db.from("card_tables").update({ ...patch, updated_at: new Date().toISOString() })
+        .eq("id", t.id).eq("updated_at", t.updated_at).select("id");
+      return rows?.length ? { ok: true as const } : fail("Bàn vừa thay đổi, thử lại");
+    };
+
+    if (data.action === "join") {
+      if (t.status !== "waiting") return fail("Ván đang chơi, chờ ván sau");
+      if (mySeat >= 0) return { ok: true as const };
+      const free = seats.indexOf(null);
+      if (free < 0) return fail("Bàn đã đủ 4 người");
+      seats[free] = uid;
+      return save({ seats });
+    }
+    if (data.action === "leave") {
+      if (mySeat < 0) return { ok: true as const };
+      if (t.status === "playing") return fail("Đang chơi, không rời bàn được");
+      seats[mySeat] = null;
+      if (seats.every((s) => !s)) { await db.from("card_tables").delete().eq("id", t.id); return { ok: true as const }; }
+      return save({ seats });
+    }
+    if (data.action === "start") {
+      if (mySeat < 0) return fail("Bạn chưa ngồi vào bàn");
+      if (t.status === "playing") return fail("Ván đang chơi");
+      const players = seats.filter((s): s is string => !!s);
+      if (players.length < 2) return fail("Cần ít nhất 2 người");
+      const { error } = await db.rpc("card_charge", { _users: players, _stake: t.stake });
+      if (error) return fail(error.message);
+      const deck = shuffledDeck();
+      const size = HAND_SIZE[game];
+      const counts = [0, 0, 0, 0];
+      const hands: { table_id: string; seat: number; user_id: string; cards: number[] }[] = [];
+      let k = 0, lowSeat = 0, low = 99;
+      seats.forEach((s, i) => {
+        if (!s) return;
+        const cards = deck.slice(k * size, (k + 1) * size).sort((a, b) => a - b); k++;
+        counts[i] = size; hands.push({ table_id: t.id, seat: i, user_id: s, cards });
+        if (cards[0]! < low) { low = cards[0]!; lowSeat = i; }
+      });
+      await db.from("card_hands").delete().eq("table_id", t.id);
+      await db.from("card_hands").insert(hands);
+      return save({ status: "playing", counts, turn: lowSeat, last_play: null, passed: [], pot: t.stake * players.length, winner: null, log: "Ván mới bắt đầu" });
+    }
+
+    if (t.status !== "playing") return fail("Ván chưa bắt đầu");
+    const last = t.last_play as { seat: number; cards: number[] } | null;
+    const passed = (t.passed ?? []) as number[];
+    let seat = mySeat;
+    let action = data.action;
+    let cards = data.cards ?? [];
+
+    if (action === "timeout") {
+      if (Date.now() - new Date(t.updated_at).getTime() < TURN_TIMEOUT_MS) return fail("Chưa hết giờ");
+      seat = t.turn;
+      if (last) action = "pass";
+      else {
+        const { data: h } = await db.from("card_hands").select("cards").eq("table_id", t.id).eq("seat", seat).single();
+        action = "play"; cards = [(h?.cards ?? [])[0]!];
+      }
+    } else if (seat !== t.turn) return fail("Chưa tới lượt bạn");
+
+    if (action === "pass") {
+      if (!last) return fail("Bạn đang đi đầu, phải đánh");
+      const np = [...passed, seat];
+      const nx = nextSeat(seat, seats, np);
+      if (nx === null || nx === last.seat) return save({ passed: [], last_play: null, turn: last.seat, log: "Vòng mới" });
+      return save({ passed: np, turn: nx });
+    }
+
+    const { data: hand } = await db.from("card_hands").select("cards,user_id").eq("table_id", t.id).eq("seat", seat).single();
+    const have = (hand?.cards ?? []) as number[];
+    if (!cards.length || !cards.every((c) => have.includes(c))) return fail("Bài không có trên tay");
+    const combo = classify(cards);
+    const prev: Combo | null = last ? classify(last.cards) : null;
+    if (!combo || !beats(prev, combo, game)) return fail(game === "tienlen" ? "Không chặn được (miền Bắc phải cùng chất / cùng màu)" : "Không chặn được");
+    const rest = have.filter((c) => !cards.includes(c));
+    await db.from("card_hands").update({ cards: rest }).eq("table_id", t.id).eq("seat", seat);
+    const counts = [...(t.counts as number[])]; counts[seat] = rest.length;
+    if (rest.length === 0) {
+      const winner = seats[seat]!;
+      const r = await save({ status: "waiting", counts, last_play: { seat, cards }, winner, pot: 0, log: "Có người về nhất!" });
+      if (r.ok) await db.rpc("card_payout", { _user: winner, _pot: t.pot, _stake: t.stake });
+      return r;
+    }
+    const nx = nextSeat(seat, seats, passed);
+    return save({ counts, last_play: { seat, cards }, turn: nx ?? seat, passed: nx === null ? [] : passed });
+  });

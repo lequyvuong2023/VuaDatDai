@@ -3,16 +3,23 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Plot } from "@/lib/game";
 import { adjustMarket } from "@/lib/market.functions";
+import { npcEconomy } from "@/lib/economy.functions";
 
 export function useGameData(uid: string) {
   const qc = useQueryClient();
-  const plots = useQuery({ queryKey: ["plots"], queryFn: async () => {
-    const { data, error } = await supabase.from("plots").select("*").order("id");
+  const profiles = useQuery({ queryKey: ["profiles"], queryFn: async () => {
+    const { data, error } = await supabase.from("profiles").select("id,username,coins,savings,job,quest_id,quest_ends_at,quests_done,player_code,banned,edu_level,school_level,school_started,school_day,school_done_today,school_repeats,approved,province,outfit,vehicle");
+    if (error) throw error; return data;
+  }});
+  const province = profiles.data?.find((p) => p.id === uid)?.province;
+  const prov = province ?? 0;
+  const plots = useQuery({ queryKey: ["plots", prov], enabled: province !== undefined, queryFn: async () => {
+    const { data, error } = await supabase.from("plots").select("*").gte("id", prov * 100).lt("id", prov * 100 + 100).order("id");
     if (error) throw error; return data as Plot[];
   }});
-  const profiles = useQuery({ queryKey: ["profiles"], queryFn: async () => {
-    const { data, error } = await supabase.from("profiles").select("id,username,coins,savings,job,quest_id,quest_ends_at,quests_done,player_code,banned,edu_level,school_level,school_started,school_day,school_done_today,school_repeats,approved");
-    if (error) throw error; return data;
+  const ownedPlots = useQuery({ queryKey: ["ownedPlots"], queryFn: async () => {
+    const { data, error } = await supabase.from("plots").select("*").not("owner_id", "is", null).order("id");
+    if (error) throw error; return data as Plot[];
   }});
   const rentals = useQuery({ queryKey: ["rentals"], queryFn: async () => {
     const { data, error } = await supabase.from("rentals").select("*");
@@ -30,7 +37,6 @@ export function useGameData(uid: string) {
     const { data, error } = await supabase.from("loans").select("*").eq("user_id", uid).order("created_at");
     if (error) throw error; return data;
   }});
-
   const market = useQuery({ queryKey: ["market"], queryFn: async () => {
     const { data, error } = await supabase.from("market_state").select("*").eq("id", 1).single();
     if (error) throw error; return data;
@@ -43,27 +49,37 @@ export function useGameData(uid: string) {
     const { data, error } = await supabase.from("transfers").select("*").or(`sender_id.eq.${uid},receiver_id.eq.${uid}`).order("created_at", { ascending: false }).limit(20);
     if (error) throw error; return data;
   }});
+  const decor = useQuery({ queryKey: ["decor", prov], queryFn: async () => {
+    const { data, error } = await supabase.from("plot_decor").select("*").gte("plot_id", prov * 100).lt("plot_id", prov * 100 + 100);
+    if (error) throw error; return data;
+  }});
+  const events = useQuery({ queryKey: ["events"], queryFn: async () => {
+    const { data, error } = await supabase.from("city_events").select("*").order("id", { ascending: false }).limit(10);
+    if (error) throw error; return data;
+  }});
 
   useEffect(() => {
     let t: ReturnType<typeof setTimeout> | undefined;
     const bump = (k: string) => { clearTimeout(t); t = setTimeout(() => qc.invalidateQueries({ queryKey: [k] }), 300); };
     const ch = supabase.channel(`city-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "plots" }, () => bump("plots"))
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "plots" }, () => { bump("plots"); bump("ownedPlots"); })
       .on("postgres_changes", { event: "*", schema: "public", table: "rentals" }, () => bump("rentals"))
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "city_events" }, () => bump("events"))
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "treasury" }, () => bump("treasury"))
       .subscribe();
     // collect rent/interest on the server, then refresh balances
     const iv = setInterval(async () => {
-      await Promise.all([supabase.rpc("game_collect"), supabase.rpc("school_sync")]);
+      await Promise.all([supabase.rpc("game_collect"), supabase.rpc("school_sync"), supabase.rpc("treasury_tick")]);
       qc.invalidateQueries({ queryKey: ["profiles"] });
       qc.invalidateQueries({ queryKey: ["loans", uid] });
-    }, 4000);
+    }, 5000);
     const mk = setInterval(async () => {
-      const r = await adjustMarket({ data: {} }).catch(() => null);
-      if (r?.updated) qc.invalidateQueries({ queryKey: ["market"] });
-      else qc.invalidateQueries({ queryKey: ["market"] });
+      await Promise.all([adjustMarket({ data: {} }).catch(() => null), npcEconomy().catch(() => null)]);
+      qc.invalidateQueries({ queryKey: ["market"] });
+      qc.invalidateQueries({ queryKey: ["companies"] });
     }, 60000);
     return () => { supabase.removeChannel(ch); clearInterval(iv); clearInterval(mk); };
   }, [qc, uid]);
 
-  return { plots, profiles, rentals, quests, holdings, loans, market, isAdmin, transfers };
+  return { plots, ownedPlots, profiles, rentals, quests, holdings, loans, market, isAdmin, transfers, decor, events };
 }

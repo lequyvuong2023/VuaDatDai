@@ -14,6 +14,334 @@ export type Database = {
   }
   public: {
     Tables: {
+      card_hands: {
+        Row: {
+          cards: number[]
+          seat: number
+          table_id: string
+          user_id: string
+        }
+        Insert: {
+          cards: number[]
+          seat: number
+          table_id: string
+          user_id: string
+        }
+        Update: {
+          cards?: number[]
+          seat?: number
+          table_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "card_hands_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: false
+            referencedRelation: "card_tables"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      card_tables: {
+        Row: {
+          counts: number[]
+          created_at: string
+          created_by: string
+          game: string
+          id: string
+          last_play: Json | null
+          log: string | null
+          name: string
+          passed: number[]
+          pot: number
+          seats: string[]
+          stake: number
+          status: string
+          turn: number
+          updated_at: string
+          winner: string | null
+        }
+        Insert: {
+          counts?: number[]
+          created_at?: string
+          created_by: string
+          game: string
+          id?: string
+          last_play?: Json | null
+          log?: string | null
+          name: string
+          passed?: number[]
+          pot?: number
+          seats?: string[]
+          stake: number
+          status?: string
+          turn?: number
+          updated_at?: string
+          winner?: string | null
+        }
+        Update: {
+          counts?: number[]
+          created_at?: string
+          created_by?: string
+          game?: string
+          id?: string
+          last_play?: Json | null
+          log?: string | null
+          name?: string
+          passed?: number[]
+          pot?: number
+          seats?: string[]
+          stake?: number
+          status?: string
+          turn?: number
+          updated_at?: string
+          winner?: string | null
+        }
+        Relationships: []
+      }
+      city_events: {
+        Row: {
+          cost: number
+          ends_at: string
+          id: number
+          kind: string
+          province: number | null
+          song: number | null
+          starts_at: string
+          title: string
+        }
+        Insert: {
+          cost?: number
+          ends_at?: string
+          id?: number
+          kind: string
+          province?: number | null
+          song?: number | null
+          starts_at?: string
+          title: string
+        }
+        Update: {
+          cost?: number
+          ends_at?: string
+          id?: number
+          kind?: string
+          province?: number | null
+          song?: number | null
+          starts_at?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      companies: {
+        Row: {
+          cash: number
+          created_at: string
+          id: string
+          industry: string
+          last_profit: number
+          last_revenue: number
+          name: string
+          owner_id: string
+          plot_id: number
+          productivity: number
+          settled_at: string
+          shares_total: number
+          tasks_done: number
+        }
+        Insert: {
+          cash?: number
+          created_at?: string
+          id?: string
+          industry: string
+          last_profit?: number
+          last_revenue?: number
+          name: string
+          owner_id: string
+          plot_id: number
+          productivity?: number
+          settled_at?: string
+          shares_total?: number
+          tasks_done?: number
+        }
+        Update: {
+          cash?: number
+          created_at?: string
+          id?: string
+          industry?: string
+          last_profit?: number
+          last_revenue?: number
+          name?: string
+          owner_id?: string
+          plot_id?: number
+          productivity?: number
+          settled_at?: string
+          shares_total?: number
+          tasks_done?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "companies_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "companies_plot_id_fkey"
+            columns: ["plot_id"]
+            isOneToOne: true
+            referencedRelation: "plots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      company_reports: {
+        Row: {
+          company_id: string
+          cost: number
+          created_at: string
+          demand: number
+          dividend: number
+          id: number
+          profit: number
+          revenue: number
+        }
+        Insert: {
+          company_id: string
+          cost: number
+          created_at?: string
+          demand: number
+          dividend: number
+          id?: number
+          profit: number
+          revenue: number
+        }
+        Update: {
+          company_id?: string
+          cost?: number
+          created_at?: string
+          demand?: number
+          dividend?: number
+          id?: number
+          profit?: number
+          revenue?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_reports_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      company_shares: {
+        Row: {
+          company_id: string
+          shares: number
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          shares: number
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          shares?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_shares_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_shares_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      company_tasks: {
+        Row: {
+          company_id: string
+          created_at: string
+          done: boolean
+          duration_sec: number
+          ends_at: string | null
+          id: string
+          reward: number
+          taken_by: string | null
+          title: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          done?: boolean
+          duration_sec: number
+          ends_at?: string | null
+          id?: string
+          reward: number
+          taken_by?: string | null
+          title: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          done?: boolean
+          duration_sec?: number
+          ends_at?: string | null
+          id?: string
+          reward?: number
+          taken_by?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_tasks_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_tasks_taken_by_fkey"
+            columns: ["taken_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_rounds: {
+        Row: {
+          created_at: string
+          game: string
+          result: Json
+          round: number
+        }
+        Insert: {
+          created_at?: string
+          game: string
+          result: Json
+          round: number
+        }
+        Update: {
+          created_at?: string
+          game?: string
+          result?: Json
+          round?: number
+        }
+        Relationships: []
+      }
       loans: {
         Row: {
           balance: number
@@ -49,23 +377,98 @@ export type Database = {
       market_state: {
         Row: {
           base_index: number
+          demand: Json
           id: number
           note: string | null
+          npc_at: string
+          npc_note: string | null
+          shop_index: number
           updated_at: string
         }
         Insert: {
           base_index?: number
+          demand?: Json
           id?: number
           note?: string | null
+          npc_at?: string
+          npc_note?: string | null
+          shop_index?: number
           updated_at?: string
         }
         Update: {
           base_index?: number
+          demand?: Json
           id?: number
           note?: string | null
+          npc_at?: string
+          npc_note?: string | null
+          shop_index?: number
           updated_at?: string
         }
         Relationships: []
+      }
+      owned_items: {
+        Row: {
+          item_id: string
+          user_id: string
+        }
+        Insert: {
+          item_id: string
+          user_id: string
+        }
+        Update: {
+          item_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "owned_items_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "shop_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "owned_items_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plot_decor: {
+        Row: {
+          item_id: string
+          plot_id: number
+          slot: number
+        }
+        Insert: {
+          item_id: string
+          plot_id: number
+          slot: number
+        }
+        Update: {
+          item_id?: string
+          plot_id?: number
+          slot?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plot_decor_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "shop_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plot_decor_plot_id_fkey"
+            columns: ["plot_id"]
+            isOneToOne: false
+            referencedRelation: "plots"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       plots: {
         Row: {
@@ -120,7 +523,9 @@ export type Database = {
           id: string
           job: string | null
           last_collect: string
+          outfit: string | null
           player_code: number | null
+          province: number
           quest_ends_at: string | null
           quest_id: string | null
           quests_done: number
@@ -131,6 +536,7 @@ export type Database = {
           school_repeats: number
           school_started: string | null
           username: string
+          vehicle: string | null
         }
         Insert: {
           approved?: boolean
@@ -142,7 +548,9 @@ export type Database = {
           id: string
           job?: string | null
           last_collect?: string
+          outfit?: string | null
           player_code?: number | null
+          province?: number
           quest_ends_at?: string | null
           quest_id?: string | null
           quests_done?: number
@@ -153,6 +561,7 @@ export type Database = {
           school_repeats?: number
           school_started?: string | null
           username: string
+          vehicle?: string | null
         }
         Update: {
           approved?: boolean
@@ -164,7 +573,9 @@ export type Database = {
           id?: string
           job?: string | null
           last_collect?: string
+          outfit?: string | null
           player_code?: number | null
+          province?: number
           quest_ends_at?: string | null
           quest_id?: string | null
           quests_done?: number
@@ -175,6 +586,34 @@ export type Database = {
           school_repeats?: number
           school_started?: string | null
           username?: string
+          vehicle?: string | null
+        }
+        Relationships: []
+      }
+      provinces: {
+        Row: {
+          idx: number
+          land_mult: number
+          lat: number
+          lng: number
+          name: string
+          wage_mult: number
+        }
+        Insert: {
+          idx: number
+          land_mult: number
+          lat: number
+          lng: number
+          name: string
+          wage_mult: number
+        }
+        Update: {
+          idx?: number
+          land_mult?: number
+          lat?: number
+          lng?: number
+          name?: string
+          wage_mult?: number
         }
         Relationships: []
       }
@@ -244,6 +683,42 @@ export type Database = {
           },
         ]
       }
+      round_bets: {
+        Row: {
+          amount: number
+          created_at: string
+          game: string
+          id: number
+          payout: number
+          pick: string
+          round: number
+          settled: boolean
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          game: string
+          id?: number
+          payout?: number
+          pick: string
+          round: number
+          settled?: boolean
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          game?: string
+          id?: number
+          payout?: number
+          pick?: string
+          round?: number
+          settled?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
       school_questions: {
         Row: {
           answer: number
@@ -270,6 +745,39 @@ export type Database = {
           },
         ]
       }
+      shop_items: {
+        Row: {
+          color: string | null
+          icon: string
+          id: string
+          kind: string
+          name: string
+          price: number
+          sort: number
+          speed: number
+        }
+        Insert: {
+          color?: string | null
+          icon: string
+          id: string
+          kind: string
+          name: string
+          price: number
+          sort?: number
+          speed?: number
+        }
+        Update: {
+          color?: string | null
+          icon?: string
+          id?: string
+          kind?: string
+          name?: string
+          price?: number
+          sort?: number
+          speed?: number
+        }
+        Relationships: []
+      }
       stock_holdings: {
         Row: {
           shares: number
@@ -295,6 +803,57 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      stock_trades: {
+        Row: {
+          created_at: string
+          id: number
+          price: number
+          qty: number
+          ticker: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: number
+          price: number
+          qty: number
+          ticker: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: number
+          price?: number
+          qty?: number
+          ticker?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      tax_log: {
+        Row: {
+          amount: number
+          created_at: string
+          id: number
+          kind: string
+          user_id: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: number
+          kind: string
+          user_id?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: number
+          kind?: string
+          user_id?: string | null
+        }
+        Relationships: []
       }
       transfers: {
         Row: {
@@ -337,6 +896,30 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      treasury: {
+        Row: {
+          balance: number
+          id: number
+          last_event: string
+          total_collected: number
+          total_spent: number
+        }
+        Insert: {
+          balance?: number
+          id?: number
+          last_event?: string
+          total_collected?: number
+          total_spent?: number
+        }
+        Update: {
+          balance?: number
+          id?: number
+          last_event?: string
+          total_collected?: number
+          total_spent?: number
+        }
+        Relationships: []
       }
       user_roles: {
         Row: {
@@ -399,8 +982,31 @@ export type Database = {
         Args: { _amount: number; _side: string }
         Returns: Json
       }
+      card_charge: {
+        Args: { _stake: number; _users: string[] }
+        Returns: undefined
+      }
+      card_payout: {
+        Args: { _pot: number; _stake: number; _user: string }
+        Returns: number
+      }
       choose_job: { Args: { _job: string }; Returns: undefined }
       claim_quest: { Args: never; Returns: number }
+      company_action: {
+        Args: {
+          _action: string
+          _amount?: number
+          _company?: string
+          _duration?: number
+          _industry?: string
+          _name?: string
+          _plot?: number
+          _task?: string
+          _title?: string
+        }
+        Returns: undefined
+      }
+      company_settle_all: { Args: never; Returns: number }
       g_allowed: { Args: { b: string; t: string }; Returns: boolean }
       g_assert_active: { Args: { uid: string }; Returns: undefined }
       g_bank_accrue: { Args: { uid: string }; Returns: undefined }
@@ -409,6 +1015,7 @@ export type Database = {
       g_collect: { Args: { uid: string }; Returns: undefined }
       g_construction_index: { Args: never; Returns: number }
       g_cost: { Args: { b: string }; Returns: number }
+      g_distance_km: { Args: { a: number; b: number }; Returns: number }
       g_income: { Args: { b: string; lvl: number; t: string }; Returns: number }
       g_land_price: { Args: { pid: number }; Returns: number }
       g_market_index: { Args: never; Returns: number }
@@ -419,7 +1026,9 @@ export type Database = {
       g_plot_value_id: { Args: { pid: number }; Returns: number }
       g_rent: { Args: { pid: number }; Returns: number }
       g_rent_base: { Args: { pid: number }; Returns: number }
+      g_round_cfg: { Args: { _game: string }; Returns: Record<string, unknown> }
       g_school_tick: { Args: { uid: string }; Returns: undefined }
+      g_share_price: { Args: { cid: string }; Returns: number }
       g_stock_price: {
         Args: { _bucket: number; _ticker: string }
         Returns: number
@@ -428,6 +1037,10 @@ export type Database = {
       g_take_bet2: {
         Args: { _amount: number; uid: string }
         Returns: undefined
+      }
+      g_tax: {
+        Args: { _amount: number; _kind: string; uid: string }
+        Returns: number
       }
       g_terrain_mult: { Args: { t: string }; Returns: number }
       g_valid_job: { Args: { j: string }; Returns: boolean }
@@ -443,10 +1056,17 @@ export type Database = {
         }
         Returns: boolean
       }
+      round_bet: {
+        Args: { _amount: number; _game: string; _pick: string }
+        Returns: number
+      }
+      round_settle: { Args: { _game: string; _round: number }; Returns: Json }
       school_answer: { Args: { _answer: number }; Returns: boolean }
       school_enroll: { Args: never; Returns: undefined }
       school_question: { Args: never; Returns: string }
       school_sync: { Args: never; Returns: undefined }
+      shop_buy: { Args: { _item: string; _plot?: number }; Returns: number }
+      shop_equip: { Args: { _item: string; _kind: string }; Returns: undefined }
       start_quest: { Args: { _quest: string }; Returns: undefined }
       trade_stock: {
         Args: { _qty: number; _ticker: string }
@@ -456,6 +1076,8 @@ export type Database = {
         Args: { _amount: number; _code: number; _note?: string }
         Returns: undefined
       }
+      travel: { Args: { _mode: string; _to: number }; Returns: number }
+      treasury_tick: { Args: never; Returns: undefined }
     }
     Enums: {
       app_role: "admin" | "user"

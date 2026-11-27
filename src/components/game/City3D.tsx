@@ -1,7 +1,9 @@
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { Environment, Lightformer, OrbitControls, ContactShadows } from "@react-three/drei";
-import { useMemo, useRef } from "react";
+import { Environment, Lightformer, OrbitControls, ContactShadows, Html } from "@react-three/drei";
+import type { OrbitControls as OrbitImpl } from "three-stdlib";
+import { supabase } from "@/integrations/supabase/client";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Plot, Terrain } from "@/lib/game";
 import { GRID, gameHour, weatherAt } from "@/lib/game";
 
@@ -10,7 +12,7 @@ const TERRAIN_COLOR: Record<Terrain, string> = {
   plain: "#9cc46a", forest: "#5d8f4e", river: "#6fb3d6", center: "#e3c98a",
 };
 const OWN = "#f2b632", OTHER = "#c0573f", SELECT = "#ffffff";
-const SIZE = 1.1;
+const SIZE = 1.7;
 
 function Tree({ x, z }: { x: number; z: number }) {
   return (
@@ -21,50 +23,89 @@ function Tree({ x, z }: { x: number; z: number }) {
   );
 }
 
+function Windows({ w, h, d, rows, color = "#9fd3e8" }: { w: number; h: number; d: number; rows: number; color?: string }) {
+  const night = useRef<THREE.MeshStandardMaterial>(null);
+  useFrame(({ scene }) => { if (night.current) night.current.emissiveIntensity = scene.userData["night"] ? 1.4 : 0.15; });
+  return (<>
+    {Array.from({ length: rows }).map((_, i) => (
+      <group key={i}>
+        <mesh position={[0, (i + 0.6) * (h / (rows + 0.4)), d / 2 + 0.002]}><planeGeometry args={[w * 0.8, h / (rows + 0.4) * 0.45]} /><meshStandardMaterial ref={i === 0 ? night : undefined} color={color} emissive="#ffd27a" emissiveIntensity={0.15} /></mesh>
+        <mesh position={[w / 2 + 0.002, (i + 0.6) * (h / (rows + 0.4)), 0]} rotation={[0, Math.PI / 2, 0]}><planeGeometry args={[d * 0.8, h / (rows + 0.4) * 0.45]} /><meshStandardMaterial color={color} emissive="#ffd27a" emissiveIntensity={0.15} /></mesh>
+      </group>
+    ))}
+  </>);
+}
+
 function Building({ type, level, seed }: { type: string; level: number; seed: number }) {
-  const wall = (["#f4e6cf", "#e8d3b5", "#f0dcc8", "#dde4ea"] as const)[seed % 4] ?? "#f4e6cf";
+  const wall = (["#f4e6cf", "#e8d3b5", "#f6d7c3", "#dde4ea", "#f2e2a8"] as const)[seed % 5] ?? "#f4e6cf";
+  const roof = (["#b5482f", "#7a3b2e", "#3d5a6c", "#a0522d"] as const)[seed % 4] ?? "#b5482f";
   if (type === "farm") {
     return (
       <group>
-        {[-0.25, 0, 0.25].map((x) => (
-          <mesh key={x} position={[x, 0.06, 0]} castShadow><boxGeometry args={[0.16, 0.12, 0.8]} /><meshStandardMaterial color="#c9a63f" /></mesh>
+        {[-0.45, -0.15, 0.15, 0.45].map((x) => (
+          <mesh key={x} position={[x, 0.07, -0.1]} castShadow><boxGeometry args={[0.2, 0.14, 1.1]} /><meshStandardMaterial color={seed % 2 ? "#c9a63f" : "#7fae4a"} /></mesh>
         ))}
-        <mesh position={[0.3, 0.2, 0.3]} castShadow><boxGeometry args={[0.2, 0.4, 0.2]} /><meshStandardMaterial color="#b0442f" /></mesh>
+        <group position={[0.5, 0, 0.55]}>
+          <mesh position={[0, 0.2, 0]} castShadow><boxGeometry args={[0.35, 0.4, 0.3]} /><meshStandardMaterial color="#b0442f" /></mesh>
+          <mesh position={[0, 0.48, 0]} rotation={[0, 0, Math.PI / 4]} castShadow><boxGeometry args={[0.26, 0.26, 0.32]} /><meshStandardMaterial color="#efe6d6" /></mesh>
+        </group>
       </group>
     );
   }
   if (type === "house") {
-    const h = 0.3 + level * 0.12;
+    const floors = level, h = 0.32 * floors + 0.1;
     return (
       <group>
-        <mesh position={[0, h / 2, 0]} castShadow receiveShadow><boxGeometry args={[0.6, h, 0.6]} /><meshStandardMaterial color={wall} /></mesh>
-        <mesh position={[0, h + 0.16, 0]} rotation={[0, Math.PI / 4, 0]} castShadow><coneGeometry args={[0.5, 0.32, 4]} /><meshStandardMaterial color="#b5482f" flatShading /></mesh>
-        <mesh position={[0, 0.1, 0.301]}><planeGeometry args={[0.14, 0.2]} /><meshStandardMaterial color="#6b4428" /></mesh>
+        <mesh position={[0, h / 2, -0.05]} castShadow receiveShadow><boxGeometry args={[0.7, h, 0.85]} /><meshStandardMaterial color={wall} /></mesh>
+        <Windows w={0.7} h={h} d={0.85} rows={floors} />
+        {Array.from({ length: floors - 1 }).map((_, i) => (
+          <mesh key={i} position={[0, 0.32 * (i + 1) + 0.02, 0.42]} castShadow><boxGeometry args={[0.72, 0.03, 0.14]} /><meshStandardMaterial color="#fafafa" /></mesh>
+        ))}
+        <mesh position={[0, h + 0.14, -0.05]} rotation={[0, Math.PI / 4, 0]} castShadow><coneGeometry args={[0.6, 0.28, 4]} /><meshStandardMaterial color={roof} flatShading /></mesh>
+        <mesh position={[0, 0.13, 0.376]}><planeGeometry args={[0.18, 0.26]} /><meshStandardMaterial color="#6b4428" /></mesh>
       </group>
     );
   }
   if (type === "shop") {
-    const h = 0.35 + level * 0.1;
+    const h = 0.45 + level * 0.14;
     return (
       <group>
-        <mesh position={[0, h / 2, 0]} castShadow receiveShadow><boxGeometry args={[0.75, h, 0.6]} /><meshStandardMaterial color={wall} /></mesh>
-        <mesh position={[0, h * 0.55, 0.36]} rotation={[0.5, 0, 0]} castShadow><boxGeometry args={[0.8, 0.03, 0.22]} /><meshStandardMaterial color={seed % 2 ? "#d94b3d" : "#2f8f6b"} /></mesh>
-        <mesh position={[0, 0.14, 0.301]}><planeGeometry args={[0.6, 0.22]} /><meshStandardMaterial color="#9fd3e8" emissive="#4a7f99" emissiveIntensity={0.3} /></mesh>
+        <mesh position={[0, h / 2, 0]} castShadow receiveShadow><boxGeometry args={[1.05, h, 0.85]} /><meshStandardMaterial color={wall} /></mesh>
+        <Windows w={1.05} h={h} d={0.85} rows={Math.max(1, level - 1)} />
+        <mesh position={[0, 0.42, 0.5]} rotation={[0.45, 0, 0]} castShadow><boxGeometry args={[1.1, 0.03, 0.3]} /><meshStandardMaterial color={seed % 2 ? "#d94b3d" : "#2f8f6b"} /></mesh>
+        <mesh position={[0, 0.17, 0.426]}><planeGeometry args={[0.9, 0.28]} /><meshStandardMaterial color="#bfe6f5" emissive="#ffd27a" emissiveIntensity={0.4} /></mesh>
+        <mesh position={[0, h + 0.08, 0.3]}><boxGeometry args={[0.7, 0.14, 0.04]} /><meshStandardMaterial color="#f2b632" emissive="#f2b632" emissiveIntensity={0.3} /></mesh>
       </group>
     );
   }
-  const h = 1 + level * 0.45;
+  const h = 1.4 + level * 0.6;
   return (
     <group>
-      <mesh position={[0, h / 2, 0]} castShadow receiveShadow><boxGeometry args={[0.7, h, 0.7]} /><meshStandardMaterial color="#cfd8df" metalness={0.3} roughness={0.4} /></mesh>
-      {Array.from({ length: Math.floor(h / 0.2) }).map((_, i) => (
-        <mesh key={i} position={[0, 0.15 + i * 0.2, 0.352]}><planeGeometry args={[0.55, 0.08]} /><meshStandardMaterial color="#7fb4d1" emissive="#3d6c8a" emissiveIntensity={0.4} /></mesh>
-      ))}
-      <mesh position={[0, h + 0.05, 0]}><boxGeometry args={[0.5, 0.1, 0.5]} /><meshStandardMaterial color="#8a98a3" /></mesh>
+      <mesh position={[0, 0.1, 0]} receiveShadow><boxGeometry args={[1.2, 0.2, 1.2]} /><meshStandardMaterial color="#b9c2c9" /></mesh>
+      <mesh position={[0, h / 2 + 0.2, 0]} castShadow receiveShadow><boxGeometry args={[0.95, h, 0.95]} /><meshStandardMaterial color={seed % 2 ? "#cfd8df" : "#e6dccb"} metalness={0.25} roughness={0.45} /></mesh>
+      <group position={[0, 0.2, 0]}><Windows w={0.95} h={h} d={0.95} rows={Math.floor(h / 0.22)} color="#7fb4d1" /></group>
+      <mesh position={[0, h + 0.28, 0]}><boxGeometry args={[0.6, 0.16, 0.6]} /><meshStandardMaterial color="#8a98a3" /></mesh>
+      <mesh position={[0.2, h + 0.5, 0.2]}><cylinderGeometry args={[0.01, 0.01, 0.4]} /><meshStandardMaterial color="#555" /></mesh>
     </group>
   );
 }
 
+const DECOR_POS: [number, number][] = [[-0.62, 0.62], [0.62, 0.62], [-0.62, -0.62], [0.62, -0.62], [0, 0.66], [-0.66, 0]];
+function Decor({ item, slot }: { item: string; slot: number }) {
+  const [x, z] = DECOR_POS[slot % 6] ?? [0, 0];
+  const body = (() => {
+    switch (item) {
+      case "hang_rao": return <mesh position={[0, 0.06, 0]}><boxGeometry args={[0.4, 0.12, 0.03]} /><meshStandardMaterial color="#8b5a2b" /></mesh>;
+      case "cay_canh": return <><mesh position={[0, 0.05, 0]}><cylinderGeometry args={[0.06, 0.05, 0.1]} /><meshStandardMaterial color="#a0522d" /></mesh><mesh position={[0, 0.17, 0]}><sphereGeometry args={[0.1, 8, 8]} /><meshStandardMaterial color="#3f7a3a" /></mesh></>;
+      case "den_long": return <><mesh position={[0, 0.15, 0]}><cylinderGeometry args={[0.01, 0.01, 0.3]} /><meshStandardMaterial color="#333" /></mesh><mesh position={[0, 0.3, 0]}><sphereGeometry args={[0.06, 8, 8]} /><meshStandardMaterial color="#d62828" emissive="#ff4d2e" emissiveIntensity={0.8} /></mesh></>;
+      case "dai_phun": return <><mesh position={[0, 0.04, 0]}><cylinderGeometry args={[0.18, 0.2, 0.08, 16]} /><meshStandardMaterial color="#cfcfcf" /></mesh><mesh position={[0, 0.09, 0]}><cylinderGeometry args={[0.15, 0.15, 0.02, 16]} /><meshStandardMaterial color="#7fb4d1" emissive="#3d6c8a" emissiveIntensity={0.3} /></mesh><mesh position={[0, 0.18, 0]}><cylinderGeometry args={[0.03, 0.03, 0.2]} /><meshStandardMaterial color="#cfcfcf" /></mesh></>;
+      case "tuong": return <><mesh position={[0, 0.05, 0]}><boxGeometry args={[0.14, 0.1, 0.14]} /><meshStandardMaterial color="#888" /></mesh><mesh position={[0, 0.2, 0]}><capsuleGeometry args={[0.04, 0.12, 4, 8]} /><meshStandardMaterial color="#aaa" /></mesh></>;
+      case "be_boi": return <mesh position={[0, 0.02, 0]}><boxGeometry args={[0.36, 0.04, 0.24]} /><meshStandardMaterial color="#3fa9d6" roughness={0.1} /></mesh>;
+      default: return null;
+    }
+  })();
+  return <group position={[x, 0, z]}>{body}</group>;
+}
 
 const DAY_SKY = new THREE.Color("#cfe6f2"), DUSK_SKY = new THREE.Color("#f0a873"), NIGHT_SKY = new THREE.Color("#0f1a33"), RAIN_SKY = new THREE.Color("#8e9aa6");
 
@@ -152,52 +193,185 @@ function Walkers({ off }: { off: number }) {
     </group>))}</group>;
 }
 
-export default function City3D({ plots, me, selected, onSelect }: { plots: Plot[]; me: string; selected: number | null; onSelect: (id: number) => void }) {
+export interface Avatar { id: string; name: string; color: string; vehicle: string | null; speed: number }
+type Remote = Avatar & { x: number; z: number; ry: number; t: number };
+const VEH_COLOR: Record<string, string> = { xe_dap: "#2f6fb0", xe_may: "#c0392b", xe_ga: "#f1f1f1", o_to: "#d4a017", sieu_xe: "#e8491d" };
+export const keys: Record<string, boolean> = {};
+
+function Person({ color, vehicle, name, me }: { color: string; vehicle: string | null; name: string; me?: boolean }) {
+  const car = vehicle === "o_to" || vehicle === "sieu_xe";
+  return (
+    <group>
+      {vehicle && (car ? (
+        <group position={[0, 0.08, 0]}>
+          <mesh castShadow><boxGeometry args={[0.24, 0.1, 0.42]} /><meshStandardMaterial color={VEH_COLOR[vehicle]} metalness={0.5} roughness={0.3} /></mesh>
+          <mesh position={[0, 0.08, -0.03]}><boxGeometry args={[0.2, 0.08, 0.2]} /><meshStandardMaterial color="#9fd3e8" /></mesh>
+        </group>
+      ) : (
+        <mesh position={[0, 0.06, 0]} castShadow><boxGeometry args={[0.06, 0.08, 0.3]} /><meshStandardMaterial color={VEH_COLOR[vehicle] ?? "#555"} /></mesh>
+      ))}
+      {!car && <>
+        <mesh position={[0, vehicle ? 0.2 : 0.13, 0]} castShadow><capsuleGeometry args={[0.05, 0.12, 4, 8]} /><meshStandardMaterial color={color} /></mesh>
+        <mesh position={[0, vehicle ? 0.33 : 0.27, 0]}><sphereGeometry args={[0.045, 10, 10]} /><meshStandardMaterial color="#f1c9a5" /></mesh>
+      </>}
+      <Html position={[0, 0.5, 0]} center distanceFactor={8} style={{ pointerEvents: "none" }}>
+        <div style={{ whiteSpace: "nowrap", fontSize: 11, fontWeight: 700, padding: "1px 6px", borderRadius: 8, background: me ? "#f2b632" : "rgba(255,255,255,.85)", color: "#222" }}>{name}</div>
+      </Html>
+    </group>
+  );
+}
+
+// Your own character: moves with WASD / arrow keys, camera follows, position is shared with players in the same province.
+function Player({ me, province, limit }: { me: Avatar; province: number; limit: number }) {
+  const ref = useRef<THREE.Group>(null);
+  const controls = useThree((s) => s.controls) as unknown as OrbitImpl | null;
+  const camera = useThree((s) => s.camera);
+  const [others, setOthers] = useState<Remote[]>([]);
+  const remote = useRef(new Map<string, Remote>());
+  const chan = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const last = useRef(0);
+  const meRef = useRef(me); meRef.current = me;
+  useEffect(() => {
+    const ch = supabase.channel(`walk-${province}`, { config: { broadcast: { self: false } } });
+    ch.on("broadcast", { event: "pos" }, ({ payload }) => { const r = payload as Remote; remote.current.set(r.id, { ...r, t: Date.now() }); }).subscribe();
+    chan.current = ch;
+    const iv = setInterval(() => {
+      const now = Date.now();
+      for (const [k, v] of remote.current) if (now - v.t > 8000) remote.current.delete(k);
+      setOthers([...remote.current.values()]);
+    }, 200);
+    return () => { clearInterval(iv); supabase.removeChannel(ch); remote.current.clear(); };
+  }, [province]);
+  useFrame((_, d) => {
+    const g = ref.current; if (!g) return;
+    const dt = Math.min(d, 0.05);
+    let f = 0, r = 0;
+    if (keys["w"] || keys["arrowup"]) f += 1;
+    if (keys["s"] || keys["arrowdown"]) f -= 1;
+    if (keys["a"] || keys["arrowleft"]) r -= 1;
+    if (keys["d"] || keys["arrowright"]) r += 1;
+    if (f || r) {
+      const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+      const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0));
+      const mv = fwd.multiplyScalar(f).add(right.multiplyScalar(r)).normalize().multiplyScalar(1.6 * meRef.current.speed * dt);
+      const before = g.position.clone();
+      g.position.add(mv);
+      g.position.x = THREE.MathUtils.clamp(g.position.x, -limit, limit);
+      g.position.z = THREE.MathUtils.clamp(g.position.z, -limit, limit);
+      g.rotation.y = Math.atan2(mv.x, mv.z);
+      if (controls) { const delta = g.position.clone().sub(before); controls.target.add(delta); camera.position.add(delta); }
+    }
+    const now = performance.now();
+    if (chan.current && now - last.current > 200) {
+      last.current = now;
+      chan.current.send({ type: "broadcast", event: "pos", payload: { ...meRef.current, x: g.position.x, z: g.position.z, ry: g.rotation.y } });
+    }
+  });
+  return (<>
+    <group ref={ref} position={[SIZE / 2, 0, SIZE / 2]}><Person color={me.color} vehicle={me.vehicle} name={`${me.name} (bạn)`} me /></group>
+    {others.map((o) => <group key={o.id} position={[o.x, 0, o.z]} rotation={[0, o.ry, 0]}><Person color={o.color} vehicle={o.vehicle} name={o.name} /></group>)}
+  </>);
+}
+
+function Roads({ off }: { off: number }) {
+  const span = GRID * SIZE;
+  return <>{Array.from({ length: GRID + 1 }).map((_, i) => {
+    const p = i * SIZE - off - SIZE / 2;
+    return (<group key={i}>
+      <mesh position={[p, -0.155, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[0.2, span]} /><meshStandardMaterial color="#5b5f66" /></mesh>
+      <mesh position={[0, -0.154, p]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[span, 0.2]} /><meshStandardMaterial color="#5b5f66" /></mesh>
+    </group>);
+  })}</>;
+}
+
+function Stage({ x, z }: { x: number; z: number }) {
+  const lights = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => { if (lights.current) lights.current.rotation.y = clock.elapsedTime * 1.5; });
+  return (
+    <group position={[x, 0, z]}>
+      <mesh position={[0, 0.1, 0]} castShadow><boxGeometry args={[2.4, 0.2, 1.4]} /><meshStandardMaterial color="#2a2a35" /></mesh>
+      <mesh position={[0, 0.9, -0.65]}><boxGeometry args={[2.4, 1.4, 0.1]} /><meshStandardMaterial color="#c8102e" emissive="#c8102e" emissiveIntensity={0.6} /></mesh>
+      <group ref={lights} position={[0, 1.8, 0]}>
+        {["#ff4d6d", "#4dd2ff", "#ffd24d", "#7dff4d"].map((c, i) => (
+          <mesh key={c} position={[Math.cos(i * 1.57) * 1, 0, Math.sin(i * 1.57) * 1]}><sphereGeometry args={[0.08, 8, 8]} /><meshStandardMaterial color={c} emissive={c} emissiveIntensity={3} /></mesh>
+        ))}
+      </group>
+      <Html position={[0, 1.9, 0]} center distanceFactor={10}><div style={{ whiteSpace: "nowrap", fontWeight: 800, color: "#fff", background: "#c8102e", padding: "2px 8px", borderRadius: 8 }}>🎤 Đại nhạc hội</div></Html>
+    </group>
+  );
+}
+
+export default function City3D({ plots, me, selected, onSelect, decor, avatar, province, concert }: {
+  plots: Plot[]; me: string; selected: number | null; onSelect: (id: number) => void;
+  decor: { plot_id: number; slot: number; item_id: string }[]; avatar: Avatar; province: number; concert: boolean;
+}) {
   const off = ((GRID - 1) * SIZE) / 2;
   const trees = useMemo(() => plots.filter((p) => p.terrain === "forest" && !p.building), [plots]);
+  const pos = (id: number) => [((id % 100) % GRID) * SIZE - off, Math.floor((id % 100) / GRID) * SIZE - off] as const;
+  useEffect(() => {
+    const isField = (e: KeyboardEvent) => { const t = e.target as HTMLElement | null; return !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT"); };
+    const dn = (e: KeyboardEvent) => { if (isField(e)) return; const k = e.key.toLowerCase(); if (k.startsWith("arrow") || "wasd".includes(k)) { keys[k] = true; if (k.startsWith("arrow")) e.preventDefault(); } };
+    const up = (e: KeyboardEvent) => { keys[e.key.toLowerCase()] = false; };
+    window.addEventListener("keydown", dn); window.addEventListener("keyup", up);
+    return () => { window.removeEventListener("keydown", dn); window.removeEventListener("keyup", up); };
+  }, []);
+  const pad = (k: string, label: string, cls: string) => (
+    <button aria-label={label} className={`pointer-events-auto h-10 w-10 rounded-full bg-card/90 text-lg shadow-tile ${cls}`}
+      onPointerDown={() => { keys[k] = true; }} onPointerUp={() => { keys[k] = false; }} onPointerLeave={() => { keys[k] = false; }}>{label}</button>
+  );
   return (
-    <Canvas shadows camera={{ position: [9, 10, 11], fov: 40 }} dpr={[1, 1.75]}>
-      <color attach="background" args={["#cfe6f2"]} />
-      <fog attach="fog" args={["#cfe6f2", 22, 40]} />
-      <DayNight />
-      <Rain />
-      <Lamps off={off} />
-      <Walkers off={off} />
-      <Environment resolution={64}>
-        <Lightformer intensity={1.5} position={[0, 5, 0]} scale={[10, 10, 1]} />
-        <Lightformer intensity={0.8} color="#ffd9a0" position={[-5, 1, -1]} rotation-y={Math.PI / 2} scale={[20, 1, 1]} />
-      </Environment>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.16, 0]} receiveShadow>
-        <planeGeometry args={[60, 60]} /><meshStandardMaterial color="#8fb06a" />
-      </mesh>
-      {plots.map((p) => {
-        const x = (p.id % GRID) * SIZE - off, z = Math.floor(p.id / GRID) * SIZE - off;
-        const ring = selected === p.id ? SELECT : p.owner_id === me ? OWN : p.owner_id ? OTHER : null;
-        return (
-          <group key={p.id} position={[x, 0, z]}
-            onClick={(e) => { e.stopPropagation(); onSelect(p.id); }}
-            onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = "pointer"; }}
-            onPointerOut={() => { document.body.style.cursor = ""; }}>
-            <mesh position={[0, -0.08, 0]} receiveShadow>
-              <boxGeometry args={[SIZE * 0.96, p.terrain === "river" ? 0.1 : 0.16, SIZE * 0.96]} />
-              <meshStandardMaterial color={TERRAIN_COLOR[p.terrain]} roughness={p.terrain === "river" ? 0.2 : 0.9} />
-            </mesh>
-            {ring && (
-              <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-                <ringGeometry args={[SIZE * 0.4, SIZE * 0.48, 4, 1, Math.PI / 4]} />
-                <meshBasicMaterial color={ring} />
+    <div className="relative h-full w-full" data-scene-ready>
+      <Canvas shadows camera={{ position: [10, 11, 13], fov: 42 }} dpr={[1, 1.75]}>
+        <color attach="background" args={["#cfe6f2"]} />
+        <fog attach="fog" args={["#cfe6f2", 26, 52]} />
+        <DayNight />
+        <Rain />
+        <Lamps off={off} />
+        <Walkers off={off} />
+        <Roads off={off} />
+        <Environment resolution={64}>
+          <Lightformer intensity={1.5} position={[0, 5, 0]} scale={[10, 10, 1]} />
+          <Lightformer intensity={0.8} color="#ffd9a0" position={[-5, 1, -1]} rotation-y={Math.PI / 2} scale={[20, 1, 1]} />
+        </Environment>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.16, 0]} receiveShadow>
+          <planeGeometry args={[90, 90]} /><meshStandardMaterial color="#8fb06a" />
+        </mesh>
+        {plots.map((p) => {
+          const [x, z] = pos(p.id);
+          const ring = selected === p.id ? SELECT : p.owner_id === me ? OWN : p.owner_id ? OTHER : null;
+          return (
+            <group key={p.id} position={[x, 0, z]}
+              onClick={(e) => { e.stopPropagation(); onSelect(p.id); }}
+              onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = "pointer"; }}
+              onPointerOut={() => { document.body.style.cursor = ""; }}>
+              <mesh position={[0, -0.08, 0]} receiveShadow>
+                <boxGeometry args={[SIZE * 0.86, p.terrain === "river" ? 0.1 : 0.16, SIZE * 0.86]} />
+                <meshStandardMaterial color={TERRAIN_COLOR[p.terrain]} roughness={p.terrain === "river" ? 0.2 : 0.9} />
               </mesh>
-            )}
-            {p.building && <Building type={p.building} level={p.level} seed={p.id} />}
-          </group>
-        );
-      })}
-      {trees.flatMap((p) => {
-        const x = (p.id % GRID) * SIZE - off, z = Math.floor(p.id / GRID) * SIZE - off;
-        return [<Tree key={`${p.id}a`} x={x - 0.2} z={z - 0.15} />, <Tree key={`${p.id}b`} x={x + 0.2} z={z + 0.2} />];
-      })}
-      <ContactShadows position={[0, 0.01, 0]} opacity={0.25} scale={14} blur={2} far={4} />
-      <OrbitControls makeDefault maxPolarAngle={1.2} minDistance={6} maxDistance={24} enablePan />
-    </Canvas>
+              {ring && (
+                <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                  <ringGeometry args={[SIZE * 0.36, SIZE * 0.43, 4, 1, Math.PI / 4]} />
+                  <meshBasicMaterial color={ring} />
+                </mesh>
+              )}
+              {p.building && <Building type={p.building} level={p.level} seed={p.id} />}
+              {decor.filter((d) => d.plot_id === p.id).map((d) => <Decor key={d.slot} item={d.item_id} slot={d.slot} />)}
+            </group>
+          );
+        })}
+        {trees.flatMap((p) => {
+          const [x, z] = pos(p.id);
+          return [<Tree key={`${p.id}a`} x={x - 0.3} z={z - 0.2} />, <Tree key={`${p.id}b`} x={x + 0.3} z={z + 0.3} />, <Tree key={`${p.id}c`} x={x + 0.25} z={z - 0.35} />];
+        })}
+        {concert && <Stage x={0} z={off + SIZE * 1.4} />}
+        <Player me={avatar} province={province} limit={off + SIZE} />
+        <ContactShadows position={[0, 0.01, 0]} opacity={0.25} scale={20} blur={2} far={4} />
+        <OrbitControls makeDefault maxPolarAngle={1.25} minDistance={4} maxDistance={32} enablePan />
+      </Canvas>
+      <div className="pointer-events-none absolute bottom-14 left-3 grid grid-cols-3 gap-1 sm:bottom-12">
+        <span />{pad("arrowup", "▲", "")}<span />
+        {pad("arrowleft", "◀", "")}{pad("arrowdown", "▼", "")}{pad("arrowright", "▶", "")}
+      </div>
+    </div>
   );
 }

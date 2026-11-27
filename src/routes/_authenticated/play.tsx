@@ -2,13 +2,19 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Btn, Card, MoneyInput, type Run } from "@/components/game/ui";
 import { AdminPanel, SchoolPanel, TransferCard } from "@/components/game/extra-panels";
+import { CompanyPanel, MapPanel, ShopPanel, TreasuryPanel } from "@/components/game/world-panels";
+import { MiniGames } from "@/components/game/minigames";
+import { CardsPanel } from "@/components/game/cards-panel";
+import { PROVINCES } from "@/lib/provinces";
+import song1 from "@/assets/songs/song1.mp3.asset.json";
+import song2 from "@/assets/songs/song2.mp3.asset.json";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useGameData } from "@/hooks/use-game-data";
 import {
-  BUILDINGS, JOBS, JOB_CHANGE_COST, LOAN_LTV, STOCKS, TERRAINS, buildCost, constructionIndex, landPrice, marketIndex,
-  occupancy, plotValue, rentBase, setMarketBase, stockPrice, titleOf, vnd, type BuildingType, type Job, type Plot,
+  BUILDINGS, JOBS, JOB_CHANGE_COST, LOAN_LTV, TERRAINS, gameHour, weatherAt, buildCost, constructionIndex, landPrice, marketIndex,
+  occupancy, plotValue, rentBase, setMarketBase, titleOf, vnd, type BuildingType, type Job, type Plot,
 } from "@/lib/game";
 
 const City3D = lazy(() => import("@/components/game/City3D"));
@@ -25,8 +31,12 @@ export const Route = createFileRoute("/_authenticated/play")({
   component: Play,
 });
 
-type Tab = "land" | "job" | "school" | "bank" | "invest" | "rank" | "admin";
-const TABS: [Tab, string][] = [["land", "🏙️ Đất"], ["job", "💼 Nghề"], ["school", "🎓 Học"], ["bank", "🏦 Ngân hàng"], ["invest", "📈 Đầu tư"], ["rank", "🏆 Hạng"]];
+type Tab = "land" | "map" | "job" | "company" | "school" | "bank" | "shop" | "cards" | "treasury" | "rank" | "admin";
+const TABS: [Tab, string][] = [["land", "🏙️ Đất"], ["map", "🌏 Bản đồ"], ["job", "💼 Nghề"], ["company", "🏢 Công ty"], ["school", "🎓 Học"], ["bank", "🏦 Ngân hàng"], ["shop", "🛍️ Shop"], ["cards", "🃏 Đánh bài"], ["treasury", "🏛️ Kho bạc"], ["rank", "🏆 Hạng"]];
+const SONGS = [song1.url, song2.url];
+const OUTFIT_COLOR: Record<string, string> = { ao_thun: "#f4f4f4", ao_ba_ba: "#8b5a2b", hoodie: "#3b4a6b", dong_phuc: "#2fa84f", ao_dai: "#c8102e", vest: "#1c1c1c" };
+const VEHICLE_SPEED: Record<string, number> = { xe_dap: 1.4, xe_may: 2, xe_ga: 2.2, o_to: 3, sieu_xe: 4 };
+const WEATHER = { sun: "☀️ Nắng", cloud: "☁️ Nhiều mây", rain: "🌧️ Mưa" } as const;
 
 function errMsg(e: unknown) { return (e as { message?: string })?.message ?? "Có lỗi xảy ra"; }
 
@@ -41,6 +51,7 @@ function Play() {
   useEffect(() => { const t = setInterval(() => setNow((n) => n + 1), 1000); return () => clearInterval(t); }, []);
 
   const plots = d.plots.data ?? [];
+  const owned = d.ownedPlots.data ?? [];
   const profiles = d.profiles.data ?? [];
   const meP = profiles.find((p) => p.id === me);
   const isAdmin = !!d.isAdmin.data;
@@ -78,22 +89,32 @@ function Play() {
     </div>
   );
 
-  const myPlots = plots.filter((p) => p.owner_id === me);
-  const worth = Number(meP.coins) + Number(meP.savings) + myPlots.reduce((a, p) => a + plotValue(plots, p), 0);
+  const myPlots = owned.filter((p) => p.owner_id === me);
+  const worth = Number(meP.coins) + Number(meP.savings) + myPlots.reduce((a, p) => a + plotValue(owned, p), 0);
+  const province = meP.province;
+  const concert = (d.events.data ?? []).find((e) => e.kind === "concert" && new Date(e.ends_at).getTime() > Date.now());
+  const towers = [...owned.filter((p) => p.building === "tower" && p.owner_id === me),
+    ...owned.filter((p) => p.building === "tower" && (d.rentals.data ?? []).some((r) => r.plot_id === p.id && r.tenant_id === me))];
+  const hour = gameHour();
+  const avatar = { id: me, name: meP.username, color: OUTFIT_COLOR[meP.outfit ?? ""] ?? "#d94b3d", vehicle: meP.vehicle, speed: VEHICLE_SPEED[meP.vehicle ?? ""] ?? 1 };
 
   return (
     <main className="flex min-h-screen flex-col lg:h-screen lg:flex-row">
       <section className="relative h-[55vh] lg:h-auto lg:flex-1">
         <Suspense fallback={<div className="flex h-full items-center justify-center bg-sky">Đang dựng thành phố…</div>}>
-          <City3D plots={plots} me={me} selected={sel} onSelect={(id) => { setSel(id); setTab("land"); }} />
+          <City3D plots={plots} me={me} selected={sel} onSelect={(id) => { setSel(id); setTab("land"); }}
+            decor={d.decor.data ?? []} avatar={avatar} province={province} concert={!!concert && concert.province === province} />
         </Suspense>
         <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-2">
           <Stat label="Tiền mặt" value={vnd(Number(meP.coins))} hl />
           <Stat label="Tài sản" value={vnd(worth)} />
           <Stat label="Danh hiệu" value={titleOf(worth)} />
+          <Stat label={PROVINCES[province]?.name ?? ""} value={`${String(Math.floor(hour)).padStart(2, "0")}:${String(Math.floor((hour % 1) * 60)).padStart(2, "0")} ${WEATHER[weatherAt()]}`} />
         </div>
+        {concert && <ConcertBar title={concert.title} where={PROVINCES[concert.province ?? 0]?.name ?? ""} song={SONGS[concert.song ?? 0] ?? SONGS[0]!} />}
+        <MiniGames profiles={profiles} />
         <div className="pointer-events-none absolute bottom-3 left-3 rounded-xl bg-card/90 px-3 py-1.5 text-xs shadow-tile">
-          Thị trường đất <b>{(marketIndex() * 100).toFixed(1)}</b> · Giá xây <b>{(constructionIndex() * 100).toFixed(1)}</b> · 🟨 đất bạn 🟥 người khác
+          Đất <b>{(marketIndex() * 100).toFixed(1)}</b> · Xây <b>{(constructionIndex() * 100).toFixed(1)}</b> · WASD/mũi tên để đi
         </div>
       </section>
 
@@ -101,7 +122,7 @@ function Play() {
         <header className="flex items-center justify-between border-b-2 px-4 py-3">
           <div>
             <h1 className="text-2xl font-extrabold leading-none text-primary">Đế Chế Đất Vàng</h1>
-            <p className="text-xs text-muted-foreground">{meP.username} · ID #{meP.player_code} · {meP.job ? `${JOBS[meP.job as Job].icon} ${JOBS[meP.job as Job].name}` : "Chưa có nghề"}</p>
+            <p className="text-xs text-muted-foreground">{meP.username} · ID #{meP.player_code} · 📍 {PROVINCES[province]?.name} · {meP.job ? `${JOBS[meP.job as Job].icon} ${JOBS[meP.job as Job].name}` : "Chưa có nghề"}</p>
           </div>
           <div className="flex flex-col items-end gap-1">
             {isAdmin && <Link to="/admin" className="text-xs font-bold text-primary underline">Trang quản trị</Link>}
@@ -114,25 +135,30 @@ function Play() {
           ))}
         </nav>
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
-          {tab === "land" && <LandPanel plots={plots} sel={sel} me={me} coins={Number(meP.coins)} profiles={profiles} rentals={d.rentals.data ?? []} run={run} />}
+          {tab === "map" && <MapPanel province={province} coins={Number(meP.coins)} run={run} />}
+          {tab === "company" && <CompanyPanel me={me} towers={towers} profiles={profiles} demand={(d.market.data?.demand ?? {}) as Record<string, number>} note={d.market.data?.npc_note ?? null} run={run} />}
+          {tab === "shop" && <ShopPanel me={meP} myPlots={myPlots} shopIndex={Number(d.market.data?.shop_index ?? 1)} run={run} />}
+          {tab === "cards" && <CardsPanel me={me} profiles={profiles} />}
+          {tab === "treasury" && <TreasuryPanel events={d.events.data ?? []} />}
+          {tab === "land" && <LandPanel owned={owned} plots={plots} sel={sel} me={me} coins={Number(meP.coins)} profiles={profiles} rentals={d.rentals.data ?? []} run={run} />}
           {tab === "job" && <JobPanel me={meP} quests={d.quests.data ?? []} run={run} />}
           {tab === "school" && <SchoolPanel me={meP} run={run} />}
           {tab === "bank" && <TransferCard myCode={meP.player_code} me={me} transfers={d.transfers.data ?? []} profiles={profiles} run={run} />}
-          {tab === "bank" && <BankPanel plots={plots} myPlots={myPlots} savings={Number(meP.savings)} loans={d.loans.data ?? []} run={run} />}
+          {tab === "bank" && <BankPanel plots={owned} myPlots={myPlots} savings={Number(meP.savings)} loans={d.loans.data ?? []} run={run} />}
           {tab === "admin" && isAdmin && <AdminPanel plots={plots} profiles={profiles} market={d.market.data} run={run} />}
-          {tab === "invest" && <InvestPanel holdings={d.holdings.data ?? []} run={run} />}
-          {tab === "rank" && <RankPanel plots={plots} profiles={profiles} me={me} />}
+          {tab === "rank" && <RankPanel plots={owned} profiles={profiles} me={me} />}
         </div>
       </aside>
     </main>
   );
 }
 
-function LandPanel({ plots, sel, me, coins, profiles, rentals, run }: {
-  plots: Plot[]; sel: number | null; me: string; coins: number;
+function LandPanel({ owned, plots, sel, me, coins, profiles, rentals, run }: {
+  owned: Plot[]; plots: Plot[]; sel: number | null; me: string; coins: number;
   profiles: { id: string; username: string }[]; rentals: { plot_id: number; tenant_id: string }[]; run: Run;
 }) {
-  const p = sel !== null ? plots[sel] : undefined;
+  const p = sel !== null ? plots.find((x) => x.id === sel) : undefined;
+  const rentPlot = (id: number) => owned.find((x) => x.id === id);
   const myRental = rentals.find((r) => r.tenant_id === me);
   const rentalHere = p ? rentals.find((r) => r.plot_id === p.id) : undefined;
   const name = (id: string | null) => profiles.find((x) => x.id === id)?.username ?? "?";
@@ -141,14 +167,15 @@ function LandPanel({ plots, sel, me, coins, profiles, rentals, run }: {
     <>
       {myRental && (
         <Card title="🔑 Nơi bạn đang thuê">
-          <p>Ô #{myRental.plot_id + 1} của {name(plots[myRental.plot_id]?.owner_id ?? null)} · {vnd(rentBase(plots, plots[myRental.plot_id]!))}/ngày</p>
+          <p>Ô #{(myRental.plot_id % 100) + 1} ({PROVINCES[Math.floor(myRental.plot_id / 100)]?.name}) của {name(rentPlot(myRental.plot_id)?.owner_id ?? null)} · {rentPlot(myRental.plot_id) ? vnd(rentBase(owned, rentPlot(myRental.plot_id)!)) : ""}/ngày</p>
           <Btn variant="soft" onClick={() => run(() => supabase.rpc("game_action", { _action: "unrent", _plot: 0 }), "Đã trả nhà")}>Trả nhà</Btn>
         </Card>
       )}
       {!p ? <p className="text-muted-foreground">👆 Bấm vào một ô đất trên thành phố. Kéo để xoay, cuộn để phóng to.</p> : (
-        <Card title={`Ô #${p.id + 1} · ${TERRAINS[p.terrain].name}`}>
+        <Card title={`Ô #${(p.id % 100) + 1} · ${TERRAINS[p.terrain].name}`}>
           <p>Giá đất thị trường: <b>{vnd(landPrice(plots, p))}</b></p>
-          {!p.owner_id && <Btn disabled={coins < landPrice(plots, p)} onClick={() => act("buy")}>Mua đất <span>{vnd(landPrice(plots, p))}</span></Btn>}
+          {!p.owner_id && <Btn disabled={coins < landPrice(plots, p) * 1.005} onClick={() => act("buy")}>Mua đất <span>{vnd(landPrice(plots, p) * 1.005)}</span></Btn>}
+          {!p.owner_id && <p className="text-xs text-muted-foreground">Đã gồm lệ phí trước bạ 0,5%.</p>}
           {p.owner_id && p.owner_id !== me && <p>Chủ: <b>{name(p.owner_id)}</b></p>}
           {p.building && (
             <p>{BUILDINGS[p.building].icon} {BUILDINGS[p.building].name} cấp {p.level} · Giá thuê {vnd(rentBase(plots, p))}/ngày
@@ -164,7 +191,7 @@ function LandPanel({ plots, sel, me, coins, profiles, rentals, run }: {
           )}
           {p.owner_id === me && (p.loan_id
             ? <p className="text-xs font-bold text-destructive">🔒 Đang thế chấp ngân hàng</p>
-            : <Btn variant="danger" onClick={() => act("sell")}>Bán <span>{vnd(plotValue(plots, p) * 0.85)}</span></Btn>)}
+            : <Btn variant="danger" onClick={() => act("sell")}>Bán (thuế 2%) <span>{vnd(plotValue(plots, p) * 0.85 * 0.98)}</span></Btn>)}
           {p.owner_id && p.owner_id !== me && p.building && p.building !== "farm" && !rentalHere && !myRental && (
             <Btn onClick={() => run(() => supabase.rpc("game_action", { _action: "rent", _plot: p.id }), "Thuê thành công")}>
               Thuê {p.building === "shop" ? "để kinh doanh" : "để ở (+15% thưởng nhiệm vụ)"} <span>{vnd(rentBase(plots, p))}/ngày</span></Btn>
@@ -225,7 +252,7 @@ function BankPanel({ plots, myPlots, savings, loans, run }: {
   const [loanAmt, setLoanAmt] = useState("");
   const [pick, setPick] = useState<number[]>([]);
   const free = myPlots.filter((p) => !p.loan_id);
-  const limit = Math.floor(pick.reduce((a, id) => a + plotValue(plots, plots[id]!), 0) * LOAN_LTV);
+  const limit = Math.floor(pick.reduce((a, id) => { const q = plots.find((x) => x.id === id); return a + (q ? plotValue(plots, q) : 0); }, 0) * LOAN_LTV);
   return (
     <>
       <Card title="💰 Gửi tiết kiệm · 5%/năm">
@@ -243,7 +270,7 @@ function BankPanel({ plots, myPlots, savings, loans, run }: {
           {free.map((p) => (
             <button key={p.id} onClick={() => setPick((s) => s.includes(p.id) ? s.filter((x) => x !== p.id) : [...s, p.id])}
               className={`rounded-lg border-2 px-2 py-1 text-xs ${pick.includes(p.id) ? "border-primary bg-secondary" : "bg-card"}`}>
-              #{p.id + 1} {p.building ? BUILDINGS[p.building].icon : ""} {vnd(plotValue(plots, p))}
+              #{(p.id % 100) + 1} {PROVINCES[Math.floor(p.id / 100)]?.name} {p.building ? BUILDINGS[p.building].icon : ""} {vnd(plotValue(plots, p))}
             </button>
           ))}
         </div>
@@ -257,57 +284,6 @@ function BankPanel({ plots, myPlots, savings, loans, run }: {
           <Btn onClick={() => run(() => supabase.rpc("bank_action", { _action: "repay", _amount: Math.ceil(Number(l.balance)), _loan: l.id }), "Đã tất toán")}>Tất toán <span>{vnd(Math.ceil(Number(l.balance)))}</span></Btn>
         </Card>
       ))}
-    </>
-  );
-}
-
-function InvestPanel({ holdings, run }: { holdings: { ticker: string; shares: number }[]; run: Run }) {
-  const [qty, setQty] = useState("10");
-  const [bet, setBet] = useState("1000000");
-  const [horse, setHorse] = useState(1);
-  const [last, setLast] = useState<string | null>(null);
-  return (
-    <>
-      <Card title="📈 Chứng khoán (giá đổi mỗi 10 giây)">
-        <input inputMode="numeric" className="w-full rounded-xl border-2 bg-card px-3 py-2" value={qty} onChange={(e) => setQty(e.target.value.replace(/\D/g, ""))} placeholder="Số cổ phiếu" />
-        {STOCKS.map((s) => {
-          const have = holdings.find((h) => h.ticker === s.ticker)?.shares ?? 0;
-          return (
-            <div key={s.ticker} className="rounded-xl border-2 bg-card p-2">
-              <div className="flex justify-between"><b>{s.ticker}</b><b>{vnd(stockPrice(s.ticker))}</b></div>
-              <p className="text-xs text-muted-foreground">{s.name} · Đang giữ {have} cp</p>
-              <div className="mt-1 grid grid-cols-2 gap-2">
-                <Btn onClick={() => run(() => supabase.rpc("trade_stock", { _ticker: s.ticker, _qty: Number(qty) }), "Đã mua")}>Mua</Btn>
-                <Btn variant="soft" onClick={() => run(() => supabase.rpc("trade_stock", { _ticker: s.ticker, _qty: -Number(qty) }), "Đã bán")}>Bán</Btn>
-              </div>
-            </div>
-          );
-        })}
-      </Card>
-      <Card title="🎲 Tiền cược">
-        <MoneyInput value={bet} onChange={setBet} />
-        <p className="text-xs text-muted-foreground">Từ 100.000 đến 500 triệu. Chỉ là tiền ảo trong game.</p>
-        {last && <p className="rounded-xl bg-secondary p-2 font-bold">{last}</p>}
-      </Card>
-      <Card title="🐎 Đua ngựa · thắng x4,5">
-        <div className="grid grid-cols-5 gap-1">
-          {[1, 2, 3, 4, 5].map((h) => <button key={h} onClick={() => setHorse(h)} className={`rounded-lg border-2 py-2 ${horse === h ? "border-primary bg-secondary" : "bg-card"}`}>🐎{h}</button>)}
-        </div>
-        <Btn onClick={async () => {
-          const r = (await run(() => supabase.rpc("bet_horse_vnd", { _horse: horse, _amount: Number(bet) }))) as { winner: number; payout: number } | null;
-          if (r) setLast(r.payout ? `🏆 Ngựa ${r.winner} về nhất! Bạn nhận ${vnd(r.payout)}` : `Ngựa ${r.winner} về nhất. Bạn thua cược.`);
-        }}>Đặt cược ngựa {horse}</Btn>
-      </Card>
-      <Card title="🎲 Tài xỉu · thắng x2">
-        <div className="grid grid-cols-2 gap-2">
-          {(["tai", "xiu"] as const).map((side) => (
-            <Btn key={side} variant={side === "tai" ? "primary" : "danger"} onClick={async () => {
-              const r = (await run(() => supabase.rpc("bet_taixiu_vnd", { _side: side, _amount: Number(bet) }))) as { dice: number[]; result: string; payout: number } | null;
-              if (r) setLast(`🎲 ${r.dice.join(" · ")} = ${r.dice.reduce((a, b) => a + b, 0)} (${r.result === "tai" ? "Tài" : r.result === "xiu" ? "Xỉu" : "Bộ ba"}) — ${r.payout ? `Thắng ${vnd(r.payout)}` : "Thua"}`);
-            }}>{side === "tai" ? "Tài (11–17)" : "Xỉu (4–10)"}</Btn>
-          ))}
-        </div>
-      </Card>
     </>
   );
 }
@@ -335,6 +311,17 @@ function Stat({ label, value, hl }: { label: string; value: string; hl?: boolean
     <div className={`rounded-xl border-2 px-3 py-1 shadow-card ${hl ? "bg-accent text-accent-foreground" : "bg-card"}`}>
       <div className="text-[10px] uppercase tracking-wide opacity-70">{label}</div>
       <div className="font-display text-lg font-extrabold leading-tight">{value}</div>
+    </div>
+  );
+}
+
+function ConcertBar({ title, where, song }: { title: string; where: string; song: string }) {
+  const [on, setOn] = useState(false);
+  return (
+    <div className="absolute left-1/2 top-16 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-destructive px-4 py-1.5 text-sm font-bold text-destructive-foreground shadow-tile">
+      🎶 {title} · {where}
+      <button className="rounded-full bg-background/20 px-2" onClick={() => setOn((v) => !v)}>{on ? "🔇 Tắt" : "🔊 Nghe"}</button>
+      {on && <audio src={song} autoPlay loop />}
     </div>
   );
 }

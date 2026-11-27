@@ -1,3 +1,5 @@
+import { PROVINCES } from "./provinces";
+
 // Client mirror of the server game rules (SQL functions are the authority).
 export type Terrain = "plain" | "river" | "forest" | "center";
 export type BuildingType = "farm" | "house" | "shop" | "tower";
@@ -46,6 +48,8 @@ export const STOCKS = [
   { ticker: "VDD", name: "Tập đoàn Đất Vàng", base: 100_000, k: 1 },
   { ticker: "XAY", name: "Xây dựng Việt", base: 250_000, k: 2.5 },
   { ticker: "SHIP", name: "Giao hàng Nhanh", base: 60_000, k: 4 },
+  { ticker: "NHP", name: "Ngân hàng Hồng Phát", base: 30_000, k: 5.5 },
+  { ticker: "MTC", name: "Công nghệ Miền Trung", base: 45_000, k: 7 },
 ] as const;
 
 export const TITLES = [
@@ -85,12 +89,13 @@ export const stockPrice = (ticker: string, now = Date.now()) => {
 };
 
 export function builtNear(plots: Plot[], id: number) {
-  const x = id % GRID, y = Math.floor(id / GRID);
-  return plots.filter((q) => q.id !== id && q.building && Math.abs((q.id % GRID) - x) <= 1 && Math.abs(Math.floor(q.id / GRID) - y) <= 1).length;
+  const prov = Math.floor(id / 100), x = id % GRID, y = Math.floor((id % 100) / GRID);
+  return plots.filter((q) => q.id !== id && q.building && Math.floor(q.id / 100) === prov
+    && Math.abs((q.id % GRID) - x) <= 1 && Math.abs(Math.floor((q.id % 100) / GRID) - y) <= 1).length;
 }
 
 export const landPrice = (plots: Plot[], p: Plot) =>
-  Math.round(200_000_000 * TERRAINS[p.terrain].mult * (1 + 0.07 * builtNear(plots, p.id)) * marketIndex());
+  Math.round(200_000_000 * TERRAINS[p.terrain].mult * (1 + 0.07 * builtNear(plots, p.id)) * marketIndex() * (PROVINCES[Math.floor(p.id / 100)]?.land ?? 1));
 
 export function plotValue(plots: Plot[], p: Plot) {
   let v = landPrice(plots, p);
@@ -129,3 +134,12 @@ export const weatherAt = (now = Date.now()): Weather => {
   const r = Math.abs(Math.sin(day * 12.9898) * 43758.5453) % 1;
   return r < 0.55 ? "sun" : r < 0.8 ? "cloud" : "rain";
 };
+
+// Taxes paid to the state treasury (mirrors the SQL functions).
+export const TAX = { landBuyFee: 0.005, landSell: 0.02, stockSell: 0.001, winnings: 0.1, vat: 0.1, dividend: 0.05, corporate: 0.2, wageWithhold: 0.1 };
+export const winningsAfterTax = (stake: number, mult: number) => { const g = Math.round(stake * mult); return g - Math.round((g - stake) * TAX.winnings); };
+export const ROUNDS = { taixiu: { len: 60, bet: 45 }, horse: { len: 90, bet: 60 } } as const;
+export function roundState(game: keyof typeof ROUNDS, now = Date.now()) {
+  const { len, bet } = ROUNDS[game]; const e = now / 1000; const round = Math.floor(e / len); const t = e - round * len;
+  return { round, betting: t < bet, left: Math.ceil(t < bet ? bet - t : len - t), phaseT: t - bet };
+}
