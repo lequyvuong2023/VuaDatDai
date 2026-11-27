@@ -1,0 +1,11 @@
+# Roadmap
+- [ ] Nhiều người chơi chung bản đồ, đăng nhập (email, Google, Lovable)
+- [ ] Lưu game theo tài khoản trên máy chủ
+- [ ] Nghề nghiệp (shipper, bán hàng, thầy xây dựng...) chọn khi đăng ký, đổi được trong game
+- [ ] NPC giao nhiệm vụ theo nghề để kiếm xu
+- [ ] Đầu tư: chứng khoán, đua ngựa, tài xỉu (xu ảo)
+- [ ] Ngân hàng: gửi tiết kiệm, vay có thế chấp đất, lãi suất thực tế
+- [ ] Tiền VNĐ: khởi đầu 100 triệu + 1 ô đất miễn phí
+- [ ] Giá đất biến động theo thị trường và độ náo nhiệt khu vực
+- [ ] NPC thuê nhà/cửa hàng ở khu náo nhiệt, trả tiền thuê cho chủ
+- [ ] Bảng xếp hạng
