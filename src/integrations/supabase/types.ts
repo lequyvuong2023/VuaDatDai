@@ -163,6 +163,39 @@ export type Database = {
         }
         Relationships: []
       }
+      rentals: {
+        Row: {
+          plot_id: number
+          started_at: string
+          tenant_id: string
+        }
+        Insert: {
+          plot_id: number
+          started_at?: string
+          tenant_id: string
+        }
+        Update: {
+          plot_id?: number
+          started_at?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rentals_plot_id_fkey"
+            columns: ["plot_id"]
+            isOneToOne: true
+            referencedRelation: "plots"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rentals_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stock_holdings: {
         Row: {
           shares: number
@@ -204,23 +237,43 @@ export type Database = {
         Returns: undefined
       }
       bet_horse: { Args: { _amount: number; _horse: number }; Returns: Json }
+      bet_horse_vnd: {
+        Args: { _amount: number; _horse: number }
+        Returns: Json
+      }
       bet_taixiu: { Args: { _amount: number; _side: string }; Returns: Json }
+      bet_taixiu_vnd: {
+        Args: { _amount: number; _side: string }
+        Returns: Json
+      }
       choose_job: { Args: { _job: string }; Returns: undefined }
       claim_quest: { Args: never; Returns: number }
       g_allowed: { Args: { b: string; t: string }; Returns: boolean }
       g_bank_accrue: { Args: { uid: string }; Returns: undefined }
+      g_build_cost: { Args: { b: string }; Returns: number }
+      g_built_near: { Args: { pid: number }; Returns: number }
       g_collect: { Args: { uid: string }; Returns: undefined }
+      g_construction_index: { Args: never; Returns: number }
       g_cost: { Args: { b: string }; Returns: number }
       g_income: { Args: { b: string; lvl: number; t: string }; Returns: number }
+      g_land_price: { Args: { pid: number }; Returns: number }
+      g_market_index: { Args: never; Returns: number }
       g_plot_value: {
         Args: { b: string; lvl: number; t: string }
         Returns: number
       }
+      g_plot_value_id: { Args: { pid: number }; Returns: number }
+      g_rent: { Args: { pid: number }; Returns: number }
+      g_rent_base: { Args: { pid: number }; Returns: number }
       g_stock_price: {
         Args: { _bucket: number; _ticker: string }
         Returns: number
       }
       g_take_bet: { Args: { _amount: number; uid: string }; Returns: undefined }
+      g_take_bet2: {
+        Args: { _amount: number; uid: string }
+        Returns: undefined
+      }
       g_terrain_mult: { Args: { t: string }; Returns: number }
       g_valid_job: { Args: { j: string }; Returns: boolean }
       game_action: {

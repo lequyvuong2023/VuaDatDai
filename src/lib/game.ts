@@ -1,123 +1,113 @@
+// Client mirror of the server game rules (SQL functions are the authority).
 export type Terrain = "plain" | "river" | "forest" | "center";
 export type BuildingType = "farm" | "house" | "shop" | "tower";
+export type Job = "shipper" | "seller" | "builder" | "farmer" | "chef";
 
 export interface Plot {
   id: number;
   terrain: Terrain;
-  owned: boolean;
-  building: { type: BuildingType; level: number } | null;
-}
-
-export interface GameState {
-  coins: number;
-  day: number;
-  plots: Plot[];
+  owner_id: string | null;
+  building: BuildingType | null;
+  level: number;
+  loan_id: string | null;
 }
 
 export const GRID = 10;
-export const BASE_PLOT_PRICE = 500;
-export const MAX_LEVEL = 5;
+export const DAY_SECONDS = 2;
+export const SAVINGS_RATE = 0.05;
+export const LOAN_RATE = 0.09;
+export const LOAN_LTV = 0.6;
+export const JOB_CHANGE_COST = 20_000_000;
+export const START_MONEY = 100_000_000;
 
-export const TERRAINS: Record<Terrain, { name: string; mult: number; icon: string }> = {
-  plain: { name: "Đồng bằng", mult: 1, icon: "" },
-  forest: { name: "Rừng", mult: 0.7, icon: "🌲" },
-  river: { name: "Ven sông", mult: 1.4, icon: "💧" },
-  center: { name: "Trung tâm", mult: 2.4, icon: "✨" },
+export const TERRAINS: Record<Terrain, { name: string; mult: number }> = {
+  plain: { name: "Đồng bằng", mult: 1 },
+  forest: { name: "Rừng", mult: 0.7 },
+  river: { name: "Ven sông", mult: 1.4 },
+  center: { name: "Trung tâm", mult: 2.4 },
 };
 
-export const BUILDINGS: Record<
-  BuildingType,
-  { name: string; icon: string; cost: number; income: number; allowed: Terrain[]; bonus: Partial<Record<Terrain, number>> }
-> = {
-  farm: { name: "Nông trại", icon: "🌾", cost: 300, income: 5, allowed: ["plain", "river", "forest"], bonus: { river: 1.5 } },
-  house: { name: "Nhà ở", icon: "🏠", cost: 800, income: 14, allowed: ["plain", "river", "center"], bonus: { river: 1.2 } },
-  shop: { name: "Cửa hàng", icon: "🏪", cost: 2000, income: 38, allowed: ["plain", "river", "center"], bonus: { center: 1.6 } },
-  tower: { name: "Cao ốc", icon: "🏢", cost: 6000, income: 120, allowed: ["center"], bonus: {} },
+export const BUILDINGS: Record<BuildingType, { name: string; icon: string; cost: number; rent: number; allowed: Terrain[] }> = {
+  farm: { name: "Nông trại", icon: "🌾", cost: 30_000_000, rent: 400_000, allowed: ["plain", "river", "forest"] },
+  house: { name: "Nhà ở", icon: "🏠", cost: 600_000_000, rent: 6_000_000, allowed: ["plain", "river", "center"] },
+  shop: { name: "Cửa hàng", icon: "🏪", cost: 1_200_000_000, rent: 12_000_000, allowed: ["plain", "river", "center"] },
+  tower: { name: "Chung cư", icon: "🏢", cost: 6_000_000_000, rent: 70_000_000, allowed: ["center"] },
 };
+
+export const JOBS: Record<Job, { name: string; icon: string; desc: string }> = {
+  shipper: { name: "Shipper", icon: "🛵", desc: "Giao hàng khắp phố" },
+  seller: { name: "Người bán hàng", icon: "🛒", desc: "Đứng quầy, livestream, chốt đơn" },
+  builder: { name: "Thầy xây dựng", icon: "👷", desc: "Sửa nhà, xây nhà, giám sát công trình" },
+  farmer: { name: "Nông dân", icon: "🧑‍🌾", desc: "Trồng trọt, thu hoạch" },
+  chef: { name: "Đầu bếp", icon: "👨‍🍳", desc: "Nấu ăn cho quán và nhà hàng" },
+};
+
+export const STOCKS = [
+  { ticker: "VDD", name: "Tập đoàn Đất Vàng", base: 100_000, k: 1 },
+  { ticker: "XAY", name: "Xây dựng Việt", base: 250_000, k: 2.5 },
+  { ticker: "SHIP", name: "Giao hàng Nhanh", base: 60_000, k: 4 },
+] as const;
 
 export const TITLES = [
   { min: 0, name: "Dân thường" },
-  { min: 10000, name: "Địa chủ" },
-  { min: 40000, name: "Đại gia" },
-  { min: 150000, name: "Lãnh chúa" },
-  { min: 500000, name: "Vua Đất Đai" },
+  { min: 1e9, name: "Tiểu chủ" },
+  { min: 5e9, name: "Đại gia" },
+  { min: 20e9, name: "Lãnh chúa" },
+  { min: 100e9, name: "Vua Đất Đai" },
 ];
 
-function seeded(seed: number) {
-  return () => {
-    seed = (seed * 9301 + 49297) % 233280;
-    return seed / 233280;
-  };
+const bucket = (now = Date.now()) => Math.floor(now / 10_000);
+
+export const marketIndex = (now = Date.now()) => {
+  const b = bucket(now);
+  return 1 + 0.15 * Math.sin(b / 37) + 0.05 * Math.sin(b / 7);
+};
+
+export const constructionIndex = (now = Date.now()) =>
+  Math.pow(1.0001, Math.max(0, (now - Date.UTC(2026, 0, 1)) / 86_400_000));
+
+export const buildCost = (b: BuildingType, now = Date.now()) => Math.round(BUILDINGS[b].cost * constructionIndex(now));
+
+export const stockPrice = (ticker: string, now = Date.now()) => {
+  const s = STOCKS.find((x) => x.ticker === ticker);
+  if (!s) return 0;
+  const b = bucket(now);
+  return Math.max(1000, Math.round(s.base * (1 + 0.3 * Math.sin(b / 9 + s.k) + 0.12 * Math.sin(b / 2.3 + s.k * 2))));
+};
+
+export function builtNear(plots: Plot[], id: number) {
+  const x = id % GRID, y = Math.floor(id / GRID);
+  return plots.filter((q) => q.id !== id && q.building && Math.abs((q.id % GRID) - x) <= 1 && Math.abs(Math.floor(q.id / GRID) - y) <= 1).length;
 }
 
-export function createGame(): GameState {
-  const rnd = seeded(42);
-  const plots: Plot[] = [];
-  for (let i = 0; i < GRID * GRID; i++) {
-    const x = i % GRID, y = Math.floor(i / GRID);
-    const dc = Math.hypot(x - 5.5, y - 4.5);
-    let terrain: Terrain = "plain";
-    if (dc < 2.2) terrain = "center";
-    else if (Math.abs(x - y * 0.6 - 1) < 0.8) terrain = "river";
-    else if (rnd() < 0.22) terrain = "forest";
-    plots.push({ id: i, terrain, owned: false, building: null });
-  }
-  return { coins: 3000, day: 1, plots };
-}
+export const landPrice = (plots: Plot[], p: Plot) =>
+  Math.round(200_000_000 * TERRAINS[p.terrain].mult * (1 + 0.07 * builtNear(plots, p.id)) * marketIndex());
 
-export const plotPrice = (p: Plot) => Math.round(BASE_PLOT_PRICE * TERRAINS[p.terrain].mult);
-
-export function plotIncome(p: Plot): number {
-  if (!p.owned || !p.building) return 0;
-  const b = BUILDINGS[p.building.type];
-  return Math.round(b.income * p.building.level * (b.bonus[p.terrain] ?? 1));
-}
-
-export const upgradeCost = (p: Plot) => (p.building ? BUILDINGS[p.building.type].cost * (p.building.level + 1) : 0);
-
-export function plotValue(p: Plot): number {
-  if (!p.owned) return 0;
-  let v = plotPrice(p);
-  if (p.building) {
-    const c = BUILDINGS[p.building.type].cost;
-    for (let l = 1; l <= p.building.level; l++) v += c * l;
-  }
+export function plotValue(plots: Plot[], p: Plot) {
+  let v = landPrice(plots, p);
+  if (p.building) for (let l = 1; l <= p.level; l++) v += buildCost(p.building) * l;
   return v;
 }
 
-export const sellPrice = (p: Plot) => Math.round(plotValue(p) * 0.7);
-export const totalIncome = (s: GameState) => s.plots.reduce((a, p) => a + plotIncome(p), 0);
-export const netWorth = (s: GameState) => s.coins + s.plots.reduce((a, p) => a + plotValue(p), 0);
-export const titleOf = (worth: number) => [...TITLES].reverse().find((t) => worth >= t.min)!.name;
-
-function update(s: GameState, id: number, fn: (p: Plot) => Plot, cost: number): GameState {
-  return { ...s, coins: s.coins - cost, plots: s.plots.map((p) => (p.id === id ? fn(p) : p)) };
+export function rentBase(plots: Plot[], p: Plot) {
+  if (!p.owner_id || !p.building) return 0;
+  const bonus =
+    p.building === "farm" && p.terrain === "river" ? 1.5 :
+    p.building === "house" && p.terrain === "river" ? 1.2 :
+    p.building === "shop" && p.terrain === "center" ? 1.6 : 1;
+  return Math.round(BUILDINGS[p.building].rent * p.level * bonus * (1 + 0.05 * builtNear(plots, p.id)));
 }
 
-export function buyPlot(s: GameState, id: number): GameState {
-  const p = s.plots[id];
-  if (!p || p.owned || s.coins < plotPrice(p)) return s;
-  return update(s, id, (q) => ({ ...q, owned: true }), plotPrice(p));
+export function occupancy(plots: Plot[], p: Plot) {
+  if (p.building === "farm") return 1;
+  return Math.min(1, 0.4 + 0.12 * builtNear(plots, p.id) + (p.terrain === "center" ? 0.3 : 0));
 }
 
-export function build(s: GameState, id: number, type: BuildingType): GameState {
-  const p = s.plots[id];
-  const b = BUILDINGS[type];
-  if (!p || !p.owned || p.building || !b.allowed.includes(p.terrain) || s.coins < b.cost) return s;
-  return update(s, id, (q) => ({ ...q, building: { type, level: 1 } }), b.cost);
-}
+export const titleOf = (worth: number) => [...TITLES].reverse().find((t) => worth >= t.min)?.name ?? "Dân thường";
 
-export function upgrade(s: GameState, id: number): GameState {
-  const p = s.plots[id];
-  if (!p?.building || p.building.level >= MAX_LEVEL || s.coins < upgradeCost(p)) return s;
-  const bld = p.building;
-  return update(s, id, (q) => ({ ...q, building: { ...bld, level: bld.level + 1 } }), upgradeCost(p));
+export function vnd(n: number) {
+  const a = Math.abs(n);
+  if (a >= 1e9) return `${(n / 1e9).toLocaleString("vi-VN", { maximumFractionDigits: 2 })} tỷ`;
+  if (a >= 1e6) return `${(n / 1e6).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} tr`;
+  return `${Math.round(n).toLocaleString("vi-VN")} đ`;
 }
-
-export function sell(s: GameState, id: number): GameState {
-  const p = s.plots[id];
-  if (!p?.owned) return s;
-  return update(s, id, (q) => ({ ...q, owned: false, building: null }), -sellPrice(p));
-}
-
-export const tick = (s: GameState): GameState => ({ ...s, coins: s.coins + totalIncome(s), day: s.day + 1 });

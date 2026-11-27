@@ -8,4 +8,10 @@
 - [ ] Tiền VNĐ: khởi đầu 100 triệu + 1 ô đất miễn phí
 - [ ] Giá đất biến động theo thị trường và độ náo nhiệt khu vực
 - [ ] NPC thuê nhà/cửa hàng ở khu náo nhiệt, trả tiền thuê cho chủ
+- [ ] Người chơi thuê nhà/cửa hàng/chung cư của người chơi khác
+- [ ] Giá xây nhà ở và chung cư khác nhau, tăng theo ngày như Việt Nam
+- [ ] Đồ họa thành phố 3D
+- [ ] Trường học: tiểu học → cấp 2 → cấp 3 → đại học, 30 ngày học (1 ngày = 20 phút), 5 bài/ngày, thiếu thì đúp học lại từ đầu cấp
+- [ ] Tốt nghiệp đại học thưởng 20 triệu
+- [ ] AI điều chỉnh chỉ số thị trường đất, chống lạm phát
 - [ ] Bảng xếp hạng

@@ -68,6 +68,10 @@
   --color-terrain-center: var(--terrain-center);
   --color-map-frame: var(--map-frame);
   --color-gold: var(--gold);
+  --color-google: var(--google);
+  --color-google-foreground: var(--google-foreground);
+  --color-google-border: var(--google-border);
+  --color-sky: var(--sky);
   --shadow-tile: var(--shadow-tile);
   --shadow-card: var(--shadow-card);
   --font-display: "Baloo 2", system-ui, sans-serif;
@@ -115,6 +119,10 @@
   --map-frame: oklch(0.5 0.08 55);
   --gold: oklch(0.78 0.16 80);
   --shadow-tile: 0 3px 0 oklch(0.4 0.06 55 / 0.35);
+  --google: oklch(1 0 0);
+  --google-foreground: oklch(0.24 0 0);
+  --google-border: oklch(0.55 0 0);
+  --sky: oklch(0.86 0.06 220);
   --shadow-card: 0 6px 0 oklch(0.5 0.08 55 / 0.25);
 }
 
