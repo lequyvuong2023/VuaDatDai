@@ -30,3 +30,8 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - Sample game rules live in src/lib/game.ts as pure functions; UI only calls them. Why: keeps rules testable and separate from screens.
+- Plot ids encode province: id = province*100 + local (0–99, 10x10). Why: one plots table serves all 34 provinces; neighbour math must stay within a province.
+- All taxes go through public.g_tax() into public.treasury. Why: one auditable money sink for the state treasury.
+- Tài xỉu/đua ngựa use time-based shared rounds (round_bet/round_settle); settle is idempotent and called by any client. Why: realtime shared games without a cron.
+- Card games are server-authoritative in src/lib/cards.functions.ts with rules in src/lib/cards.ts; hands live in card_hands (owner-only RLS). Why: hide hands and prevent cheating.
+- NPC demand/shop prices come from AI once per game day (src/lib/economy.functions.ts) then company_settle_all(). Why: AI-run economy without per-request AI calls.

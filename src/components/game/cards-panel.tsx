@@ -36,7 +36,7 @@ export function CardsPanel({ me, profiles }: { me: string; profiles: Profile[] }
     return () => { supabase.removeChannel(ch); };
   }, [qc]);
 
-  async function go(data: Parameters<typeof act>[0]["data"], ok?: string) {
+  async function go(data: { action: "create" | "join" | "leave" | "start" | "play" | "pass" | "timeout"; tableId?: string; game?: CardGame; stake?: number; name?: string; cards?: number[] }, ok?: string) {
     try {
       const r = await act({ data });
       if (!r.ok) { toast.error(r.message); return null; }

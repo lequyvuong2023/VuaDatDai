@@ -30,7 +30,7 @@ export const cardAction = createServerFn({ method: "POST" })
       const stake = data.stake ?? 0;
       if (stake < 100_000 || stake > 500_000_000) return fail("Tiền cược từ 100 nghìn đến 500 triệu");
       const { data: t, error } = await db.from("card_tables").insert({
-        game: data.game ?? "tienlen", stake, name: (data.name ?? "").trim() || "Bàn mới", created_by: uid, seats: [uid, null, null, null],
+        game: data.game ?? "tienlen", stake, name: (data.name ?? "").trim() || "Bàn mới", created_by: uid, seats: [uid, null, null, null] as unknown as string[],
       }).select("id").single();
       return error ? fail("Không tạo được bàn") : { ok: true as const, tableId: t.id };
     }

@@ -29,7 +29,7 @@ function Windows({ w, h, d, rows, color = "#9fd3e8" }: { w: number; h: number; d
   return (<>
     {Array.from({ length: rows }).map((_, i) => (
       <group key={i}>
-        <mesh position={[0, (i + 0.6) * (h / (rows + 0.4)), d / 2 + 0.002]}><planeGeometry args={[w * 0.8, h / (rows + 0.4) * 0.45]} /><meshStandardMaterial ref={i === 0 ? night : undefined} color={color} emissive="#ffd27a" emissiveIntensity={0.15} /></mesh>
+        <mesh position={[0, (i + 0.6) * (h / (rows + 0.4)), d / 2 + 0.002]}><planeGeometry args={[w * 0.8, h / (rows + 0.4) * 0.45]} />{i === 0 ? <meshStandardMaterial ref={night} color={color} emissive="#ffd27a" emissiveIntensity={0.15} /> : <meshStandardMaterial color={color} emissive="#ffd27a" emissiveIntensity={0.15} />}</mesh>
         <mesh position={[w / 2 + 0.002, (i + 0.6) * (h / (rows + 0.4)), 0]} rotation={[0, Math.PI / 2, 0]}><planeGeometry args={[d * 0.8, h / (rows + 0.4) * 0.45]} /><meshStandardMaterial color={color} emissive="#ffd27a" emissiveIntensity={0.15} /></mesh>
       </group>
     ))}
@@ -78,7 +78,7 @@ function Building({ type, level, seed }: { type: string; level: number; seed: nu
       </group>
     );
   }
-  const h = 1.4 + level * 0.6;
+  const h = 1.1 + level * 0.35;
   return (
     <group>
       <mesh position={[0, 0.1, 0]} receiveShadow><boxGeometry args={[1.2, 0.2, 1.2]} /><meshStandardMaterial color="#b9c2c9" /></mesh>
@@ -204,7 +204,7 @@ function Person({ color, vehicle, name, me }: { color: string; vehicle: string |
     <group>
       {vehicle && (car ? (
         <group position={[0, 0.08, 0]}>
-          <mesh castShadow><boxGeometry args={[0.24, 0.1, 0.42]} /><meshStandardMaterial color={VEH_COLOR[vehicle]} metalness={0.5} roughness={0.3} /></mesh>
+          <mesh castShadow><boxGeometry args={[0.24, 0.1, 0.42]} /><meshStandardMaterial color={VEH_COLOR[vehicle] ?? "#d4a017"} metalness={0.5} roughness={0.3} /></mesh>
           <mesh position={[0, 0.08, -0.03]}><boxGeometry args={[0.2, 0.08, 0.2]} /><meshStandardMaterial color="#9fd3e8" /></mesh>
         </group>
       ) : (

@@ -61,7 +61,7 @@ export function ShopPanel({ me, myPlots, shopIndex, run }: { me: { outfit: strin
           <div key={i.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border-2 bg-card p-2">
             <div className="min-w-0"><b>{i.icon} {i.name}</b>{kind === "vehicle" && <span className="text-xs text-muted-foreground"> · tốc độ x{i.speed}</span>}</div>
             {kind !== "decor" && has
-              ? <button className="rounded-lg bg-muted px-3 py-1 text-xs font-bold" onClick={() => run(() => supabase.rpc("shop_equip", { _kind: kind, _item: on ? null : i.id }), on ? "Đã cất" : "Đã dùng")}>{on ? "Đang dùng ✓" : "Dùng"}</button>
+              ? <button className="rounded-lg bg-muted px-3 py-1 text-xs font-bold" onClick={() => run(() => supabase.rpc("shop_equip", { _kind: kind, _item: (on ? null : i.id) as string }), on ? "Đã cất" : "Đã dùng")}>{on ? "Đang dùng ✓" : "Dùng"}</button>
               : <button className="rounded-lg bg-primary px-3 py-1 text-xs font-bold text-primary-foreground" onClick={() => run(() => supabase.rpc("shop_buy", kind === "decor" ? { _item: i.id, _plot: plot ?? -1 } : { _item: i.id }), "Đã mua!")}>{vnd(price(i))}</button>}
           </div>
         );

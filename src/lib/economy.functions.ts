@@ -52,7 +52,7 @@ export const npcEconomy = createServerFn({ method: "POST" })
       for (const item of res.output ?? []) if (item.type === "message") for (const c of item.content) if (c.type === "output_text") text += c.text;
       const out = JSON.parse(text) as Record<string, number> & { note: string };
       demand = Object.fromEntries(INDUSTRIES.map((i) => [i, Math.min(1.5, Math.max(0.5, Number(out[i]) || 1))]));
-      shop = Math.min(1.4, Math.max(0.8, Math.min(shop * 1.03, Math.max(shop * 0.97, Number(out.shop_index) || shop))));
+      shop = Math.min(1.4, Math.max(0.8, Math.min(shop * 1.03, Math.max(shop * 0.97, Number(out["shop_index"]) || shop))));
       note = String(out.note).slice(0, 240);
     } catch (e) {
       console.error("NPC economy AI failed", e);
