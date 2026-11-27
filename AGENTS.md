@@ -28,3 +28,5 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Sample game rules live in src/lib/game.ts as pure functions; UI only calls them. Why: keeps rules testable and separate from screens.
