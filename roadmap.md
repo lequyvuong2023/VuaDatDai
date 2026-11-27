@@ -17,3 +17,12 @@
 - [ ] Chuyển tiền trong game giữa người chơi qua ID
 - [ ] Trang quản trị riêng /admin: quản lý người chơi, phân quyền, duyệt tài khoản mới vào game
 - [ ] Bảng xếp hạng
+- [x] Cân bằng kinh tế: ngày game 24 phút, thuê/thưởng nhiệm vụ mức triệu
+- [x] Ngày/đêm, thời tiết, NPC đi bộ, đèn đường
+- [ ] Toà nhà đẹp hơn, đất rộng hơn; đồ trang trí nhà
+- [ ] Công ty trong chung cư, mini bar nhiệm vụ công ty, góp vốn chia lợi nhuận, NPC AI mua bán cung cầu
+- [ ] Bản đồ Việt Nam đủ tỉnh, giá đất/lương theo vùng, đi taxi/máy bay giữa tỉnh
+- [ ] Tài xỉu/đua ngựa/chứng khoán realtime có đếm giờ chung
+- [ ] Tiến lên miền Bắc, sâm lốc trực tuyến (hiện tên, nhân vật, tiền)
+- [ ] Thuế VN + kho bạc nhà nước, sự kiện âm nhạc nhạc AI tiếng Việt
+- [ ] Nhân vật riêng đi bằng phím, shop quần áo, shop xe do nhà nước AI quản lý

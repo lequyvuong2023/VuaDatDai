@@ -13,7 +13,7 @@ export interface Plot {
 }
 
 export const GRID = 10;
-export const DAY_SECONDS = 2;
+export const DAY_SECONDS = 1440; // 1 game day = 24 real minutes (1 game hour = 1 minute)
 export const SAVINGS_RATE = 0.05;
 export const LOAN_RATE = 0.09;
 export const LOAN_LTV = 0.6;
@@ -28,10 +28,10 @@ export const TERRAINS: Record<Terrain, { name: string; mult: number }> = {
 };
 
 export const BUILDINGS: Record<BuildingType, { name: string; icon: string; cost: number; rent: number; allowed: Terrain[] }> = {
-  farm: { name: "Nông trại", icon: "🌾", cost: 30_000_000, rent: 400_000, allowed: ["plain", "river", "forest"] },
-  house: { name: "Nhà ở", icon: "🏠", cost: 600_000_000, rent: 6_000_000, allowed: ["plain", "river", "center"] },
-  shop: { name: "Cửa hàng", icon: "🏪", cost: 1_200_000_000, rent: 12_000_000, allowed: ["plain", "river", "center"] },
-  tower: { name: "Chung cư", icon: "🏢", cost: 6_000_000_000, rent: 70_000_000, allowed: ["center"] },
+  farm: { name: "Nông trại", icon: "🌾", cost: 30_000_000, rent: 60_000, allowed: ["plain", "river", "forest"] },
+  house: { name: "Nhà ở", icon: "🏠", cost: 600_000_000, rent: 350_000, allowed: ["plain", "river", "center"] },
+  shop: { name: "Cửa hàng", icon: "🏪", cost: 1_200_000_000, rent: 700_000, allowed: ["plain", "river", "center"] },
+  tower: { name: "Chung cư", icon: "🏢", cost: 6_000_000_000, rent: 4_000_000, allowed: ["center"] },
 };
 
 export const JOBS: Record<Job, { name: string; icon: string; desc: string }> = {
@@ -120,3 +120,12 @@ export function vnd(n: number) {
   if (a >= 1e6) return `${(n / 1e6).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} tr`;
   return `${Math.round(n).toLocaleString("vi-VN")} đ`;
 }
+
+// Game clock: hour of day 0-24 derived from real time, and a slowly changing weather.
+export const gameHour = (now = Date.now()) => ((now / 1000) % DAY_SECONDS) / DAY_SECONDS * 24;
+export type Weather = "sun" | "cloud" | "rain";
+export const weatherAt = (now = Date.now()): Weather => {
+  const day = Math.floor(now / 1000 / DAY_SECONDS);
+  const r = Math.abs(Math.sin(day * 12.9898) * 43758.5453) % 1;
+  return r < 0.55 ? "sun" : r < 0.8 ? "cloud" : "rain";
+};

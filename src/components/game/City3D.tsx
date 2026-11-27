@@ -1,8 +1,9 @@
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useFrame } from "@react-three/fiber";
+import * as THREE from "three";
 import { Environment, Lightformer, OrbitControls, ContactShadows } from "@react-three/drei";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import type { Plot, Terrain } from "@/lib/game";
-import { GRID } from "@/lib/game";
+import { GRID, gameHour, weatherAt } from "@/lib/game";
 
 // Scene colors live here because three.js materials need literal colors, not CSS classes.
 const TERRAIN_COLOR: Record<Terrain, string> = {
@@ -64,6 +65,93 @@ function Building({ type, level, seed }: { type: string; level: number; seed: nu
   );
 }
 
+
+const DAY_SKY = new THREE.Color("#cfe6f2"), DUSK_SKY = new THREE.Color("#f0a873"), NIGHT_SKY = new THREE.Color("#0f1a33"), RAIN_SKY = new THREE.Color("#8e9aa6");
+
+// Moves the sun, tints sky/fog and dims lights following the in-game clock and weather.
+function DayNight() {
+  const sun = useRef<THREE.DirectionalLight>(null), hemi = useRef<THREE.HemisphereLight>(null);
+  const tmp = useMemo(() => new THREE.Color(), []);
+  useFrame(({ scene }) => {
+    const h = gameHour(), w = weatherAt();
+    const a = ((h - 6) / 12) * Math.PI; // sunrise 6h, sunset 18h
+    const height = Math.sin(a);
+    const day = THREE.MathUtils.clamp(height * 2.5, 0, 1);
+    const dusk = THREE.MathUtils.clamp(1 - Math.abs(height) * 4, 0, 1) * (h > 4 && h < 20 ? 1 : 0);
+    tmp.copy(NIGHT_SKY).lerp(DAY_SKY, day).lerp(DUSK_SKY, dusk * 0.6);
+    if (w !== "sun") tmp.lerp(RAIN_SKY, (w === "rain" ? 0.6 : 0.35) * day);
+    if (scene.background instanceof THREE.Color) scene.background.copy(tmp);
+    if (scene.fog) scene.fog.color.copy(tmp);
+    const dim = w === "rain" ? 0.45 : w === "cloud" ? 0.7 : 1;
+    if (sun.current) {
+      sun.current.position.set(Math.cos(a) * 14, Math.max(1, height * 14), 6);
+      sun.current.intensity = 1.7 * day * dim + 0.08;
+      sun.current.color.set(dusk > 0.3 ? "#ffb070" : "#fff4e0");
+    }
+    if (hemi.current) hemi.current.intensity = 0.15 + 0.55 * day * dim;
+    scene.userData["night"] = day < 0.25;
+  });
+  return (<>
+    <hemisphereLight ref={hemi} args={["#fff6e0", "#7a9a6a", 0.6]} />
+    <directionalLight ref={sun} position={[8, 14, 6]} intensity={1.6} castShadow shadow-mapSize={[2048, 2048]}
+      shadow-camera-left={-9} shadow-camera-right={9} shadow-camera-top={9} shadow-camera-bottom={-9} />
+  </>);
+}
+
+// Rain streaks, shown only when the weather is rainy.
+function Rain() {
+  const ref = useRef<THREE.Points>(null);
+  const geo = useMemo(() => {
+    const g = new THREE.BufferGeometry(), n = 1500, arr = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { arr[i * 3] = (Math.random() - 0.5) * 16; arr[i * 3 + 1] = Math.random() * 10; arr[i * 3 + 2] = (Math.random() - 0.5) * 16; }
+    g.setAttribute("position", new THREE.BufferAttribute(arr, 3)); return g;
+  }, []);
+  useFrame((_, d) => {
+    if (!ref.current) return;
+    ref.current.visible = weatherAt() === "rain";
+    if (!ref.current.visible) return;
+    const pos = geo.attributes["position"] as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) { let y = pos.getY(i) - Math.min(d, 0.05) * 12; if (y < 0) y = 10; pos.setY(i, y); }
+    pos.needsUpdate = true;
+  });
+  return <points ref={ref} geometry={geo}><pointsMaterial color="#c8dcf0" size={0.04} transparent opacity={0.7} /></points>;
+}
+
+// Street lamps that switch on at night.
+function Lamps({ off }: { off: number }) {
+  const mats = useRef<THREE.MeshStandardMaterial[]>([]);
+  useFrame(({ scene }) => { for (const m of mats.current) m.emissiveIntensity = scene.userData["night"] ? 2 : 0; });
+  const spots = useMemo(() => { const r: [number, number][] = []; for (let i = 0; i < GRID; i += 3) for (let j = 0; j < GRID; j += 3) r.push([i * SIZE - off + SIZE / 2, j * SIZE - off + SIZE / 2]); return r; }, [off]);
+  return <>{spots.map(([x, z], i) => (
+    <group key={i} position={[x, 0, z]}>
+      <mesh position={[0, 0.3, 0]}><cylinderGeometry args={[0.015, 0.015, 0.6]} /><meshStandardMaterial color="#3a3f45" /></mesh>
+      <mesh position={[0, 0.62, 0]}><sphereGeometry args={[0.05, 8, 8]} /><meshStandardMaterial ref={(m) => { if (m) mats.current[i] = m; }} color="#fff3c4" emissive="#ffcc66" emissiveIntensity={0} /></mesh>
+    </group>))}</>;
+}
+
+// Townsfolk walking along the gaps between plots.
+function Walkers({ off }: { off: number }) {
+  const group = useRef<THREE.Group>(null);
+  const people = useMemo(() => Array.from({ length: 18 }, (_, i) => ({
+    lane: (i % GRID) * SIZE - off + SIZE / 2, axis: i % 2, speed: 0.25 + ((i * 37) % 10) / 25, phase: i * 1.7,
+    color: ["#d94b3d", "#2f6fb0", "#e0b23a", "#3f9a5a", "#8b5cb8", "#f08a4b"][i % 6] ?? "#d94b3d",
+  })), [off]);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime, span = GRID * SIZE;
+    group.current?.children.forEach((c, i) => {
+      const p = people[i]; if (!p) return;
+      const s = ((t * p.speed + p.phase) % span) - span / 2;
+      if (p.axis) c.position.set(p.lane, Math.abs(Math.sin(t * 8 + i)) * 0.02, s); else c.position.set(s, Math.abs(Math.sin(t * 8 + i)) * 0.02, p.lane);
+      c.rotation.y = p.axis ? 0 : Math.PI / 2;
+    });
+  });
+  return <group ref={group}>{people.map((p, i) => (
+    <group key={i}>
+      <mesh position={[0, 0.09, 0]} castShadow><capsuleGeometry args={[0.035, 0.08, 4, 8]} /><meshStandardMaterial color={p.color} /></mesh>
+      <mesh position={[0, 0.19, 0]}><sphereGeometry args={[0.03, 8, 8]} /><meshStandardMaterial color="#f1c9a5" /></mesh>
+    </group>))}</group>;
+}
+
 export default function City3D({ plots, me, selected, onSelect }: { plots: Plot[]; me: string; selected: number | null; onSelect: (id: number) => void }) {
   const off = ((GRID - 1) * SIZE) / 2;
   const trees = useMemo(() => plots.filter((p) => p.terrain === "forest" && !p.building), [plots]);
@@ -71,9 +159,10 @@ export default function City3D({ plots, me, selected, onSelect }: { plots: Plot[
     <Canvas shadows camera={{ position: [9, 10, 11], fov: 40 }} dpr={[1, 1.75]}>
       <color attach="background" args={["#cfe6f2"]} />
       <fog attach="fog" args={["#cfe6f2", 22, 40]} />
-      <hemisphereLight args={["#fff6e0", "#7a9a6a", 0.6]} />
-      <directionalLight position={[8, 14, 6]} intensity={1.6} castShadow shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-9} shadow-camera-right={9} shadow-camera-top={9} shadow-camera-bottom={-9} />
+      <DayNight />
+      <Rain />
+      <Lamps off={off} />
+      <Walkers off={off} />
       <Environment resolution={64}>
         <Lightformer intensity={1.5} position={[0, 5, 0]} scale={[10, 10, 1]} />
         <Lightformer intensity={0.8} color="#ffd9a0" position={[-5, 1, -1]} rotation-y={Math.PI / 2} scale={[20, 1, 1]} />
