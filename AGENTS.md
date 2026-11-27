@@ -35,3 +35,5 @@ use the editor.
 - Tài xỉu/đua ngựa use time-based shared rounds (round_bet/round_settle); settle is idempotent and called by any client. Why: realtime shared games without a cron.
 - Card games are server-authoritative in src/lib/cards.functions.ts with rules in src/lib/cards.ts; hands live in card_hands (owner-only RLS). Why: hide hands and prevent cheating.
 - NPC demand/shop prices come from AI once per game day (src/lib/economy.functions.ts) then company_settle_all(). Why: AI-run economy without per-request AI calls.
+- NPC players use fixed ids in src/lib/npc.ts; clients call npc_tick every 2s to let NPCs join (after 5s) and move. NPC stakes come from / return to the treasury. Why: no cron, no fake accounts.
+- Cờ tướng/cờ cá ngựa are server-authoritative in src/lib/board.functions.ts with rules in src/lib/xiangqi.ts and src/lib/ludo.ts. Why: same anti-cheat model as cards.

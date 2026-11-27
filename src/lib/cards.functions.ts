@@ -1,10 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { HAND_SIZE, beats, classify, nextSeat, shuffledDeck, type CardGame, type Combo } from "./cards";
+import { HAND_SIZE, beats, classify, findMove, nextSeat, shuffledDeck, type CardGame, type Combo } from "./cards";
+import { NPCS, NPC_JOIN_MS, NPC_THINK_MS, isNpc } from "./npc";
 
 const Input = z.object({
-  action: z.enum(["create", "join", "leave", "start", "play", "pass", "timeout"]),
+  action: z.enum(["create", "join", "leave", "start", "play", "pass", "timeout", "npc_tick"]),
   tableId: z.string().uuid().optional(),
   game: z.enum(["tienlen", "sam"]).optional(),
   stake: z.number().int().optional(),
@@ -47,6 +48,18 @@ export const cardAction = createServerFn({ method: "POST" })
       return rows?.length ? { ok: true as const } : fail("Bàn vừa thay đổi, thử lại");
     };
 
+    const age = Date.now() - new Date(t.updated_at).getTime();
+    if (data.action === "npc_tick") {
+      if (t.status === "waiting") {
+        const free = seats.indexOf(null);
+        if (free < 0 || age < NPC_JOIN_MS || !seats.some((x) => x && !isNpc(x))) return { ok: true as const };
+        const npc = NPCS.find((n) => !seats.includes(n.id));
+        if (!npc) return { ok: true as const };
+        seats[free] = npc.id;
+        return save({ seats, log: `${npc.name} vào bàn` });
+      }
+      if (!isNpc(seats[t.turn]) || age < NPC_THINK_MS) return { ok: true as const };
+    }
     if (data.action === "join") {
       if (t.status !== "waiting") return fail("Ván đang chơi, chờ ván sau");
       if (mySeat >= 0) return { ok: true as const };
@@ -59,7 +72,7 @@ export const cardAction = createServerFn({ method: "POST" })
       if (mySeat < 0) return { ok: true as const };
       if (t.status === "playing") return fail("Đang chơi, không rời bàn được");
       seats[mySeat] = null;
-      if (seats.every((s) => !s)) { await db.from("card_tables").delete().eq("id", t.id); return { ok: true as const }; }
+      if (seats.every((s) => !s || isNpc(s))) { await db.from("card_tables").delete().eq("id", t.id); return { ok: true as const }; }
       return save({ seats });
     }
     if (data.action === "start") {
@@ -67,8 +80,12 @@ export const cardAction = createServerFn({ method: "POST" })
       if (t.status === "playing") return fail("Ván đang chơi");
       const players = seats.filter((s): s is string => !!s);
       if (players.length < 2) return fail("Cần ít nhất 2 người");
-      const { error } = await db.rpc("card_charge", { _users: players, _stake: t.stake });
-      if (error) return fail(error.message);
+      const humans = players.filter((p) => !isNpc(p));
+      const npcCount = players.length - humans.length;
+      let npcPaid = 0;
+      if (npcCount) { const { data: okStake } = await db.rpc("npc_stake", { _amount: t.stake * npcCount }); if (okStake) npcPaid = t.stake * npcCount; }
+      const { error } = await db.rpc("card_charge", { _users: humans, _stake: t.stake });
+      if (error) { if (npcPaid) await db.rpc("npc_win", { _pot: npcPaid }); return fail(error.message); }
       const deck = shuffledDeck();
       const size = HAND_SIZE[game];
       const counts = [0, 0, 0, 0];
@@ -82,7 +99,7 @@ export const cardAction = createServerFn({ method: "POST" })
       });
       await db.from("card_hands").delete().eq("table_id", t.id);
       await db.from("card_hands").insert(hands);
-      return save({ status: "playing", counts, turn: lowSeat, last_play: null, passed: [], pot: t.stake * players.length, winner: null, log: "Ván mới bắt đầu" });
+      return save({ status: "playing", counts, turn: lowSeat, last_play: null, passed: [], pot: t.stake * humans.length + npcPaid, winner: null, log: "Ván mới bắt đầu" });
     }
 
     if (t.status !== "playing") return fail("Ván chưa bắt đầu");
@@ -92,7 +109,12 @@ export const cardAction = createServerFn({ method: "POST" })
     let action = data.action;
     let cards = data.cards ?? [];
 
-    if (action === "timeout") {
+    if (action === "npc_tick") {
+      seat = t.turn;
+      const { data: h } = await db.from("card_hands").select("cards").eq("table_id", t.id).eq("seat", seat).single();
+      const mv = findMove((h?.cards ?? []) as number[], last ? classify(last.cards) : null, game);
+      if (mv) { action = "play"; cards = mv; } else action = "pass";
+    } else if (action === "timeout") {
       if (Date.now() - new Date(t.updated_at).getTime() < TURN_TIMEOUT_MS) return fail("Chưa hết giờ");
       seat = t.turn;
       if (last) action = "pass";
@@ -122,7 +144,10 @@ export const cardAction = createServerFn({ method: "POST" })
     if (rest.length === 0) {
       const winner = seats[seat]!;
       const r = await save({ status: "waiting", counts, last_play: { seat, cards }, winner, pot: 0, log: "Có người về nhất!" });
-      if (r.ok) await db.rpc("card_payout", { _user: winner, _pot: t.pot, _stake: t.stake });
+      if (r.ok) {
+        if (isNpc(winner)) await db.rpc("npc_win", { _pot: t.pot });
+        else await db.rpc("card_payout", { _user: winner, _pot: t.pot, _stake: t.stake });
+      }
       return r;
     }
     const nx = nextSeat(seat, seats, passed);

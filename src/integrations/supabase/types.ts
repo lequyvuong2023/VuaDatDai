@@ -14,6 +14,57 @@ export type Database = {
   }
   public: {
     Tables: {
+      board_tables: {
+        Row: {
+          created_at: string
+          created_by: string
+          game: string
+          id: string
+          log: string | null
+          name: string
+          pot: number
+          seats: string[]
+          stake: number
+          state: Json | null
+          status: string
+          turn: number
+          updated_at: string
+          winner: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          game: string
+          id?: string
+          log?: string | null
+          name: string
+          pot?: number
+          seats: string[]
+          stake: number
+          state?: Json | null
+          status?: string
+          turn?: number
+          updated_at?: string
+          winner?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          game?: string
+          id?: string
+          log?: string | null
+          name?: string
+          pot?: number
+          seats?: string[]
+          stake?: number
+          state?: Json | null
+          status?: string
+          turn?: number
+          updated_at?: string
+          winner?: string | null
+        }
+        Relationships: []
+      }
       card_hands: {
         Row: {
           cards: number[]
@@ -1112,6 +1163,8 @@ export type Database = {
         }
         Returns: boolean
       }
+      npc_stake: { Args: { _amount: number }; Returns: boolean }
+      npc_win: { Args: { _pot: number }; Returns: undefined }
       round_bet: {
         Args: { _amount: number; _game: string; _pick: string }
         Returns: number

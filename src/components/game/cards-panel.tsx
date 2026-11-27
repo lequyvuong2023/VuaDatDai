@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { cardAction } from "@/lib/cards.functions";
 import { GAME_NAME, isRed, label, type CardGame } from "@/lib/cards";
 import { vnd } from "@/lib/game";
+import { npcName } from "@/lib/npc";
 import { Btn, Card, MoneyInput } from "./ui";
 
 type Profile = { id: string; username: string; coins: number; outfit: string | null };
@@ -41,7 +42,7 @@ export function CardsPanel({ me, profiles }: { me: string; profiles: Profile[] }
     return () => { supabase.removeChannel(ch); };
   }, [qc]);
 
-  async function go(data: { action: "create" | "join" | "leave" | "start" | "play" | "pass" | "timeout"; tableId?: string; game?: CardGame; stake?: number; name?: string; cards?: number[] }, ok?: string) {
+  async function go(data: { action: "create" | "join" | "leave" | "start" | "play" | "pass" | "timeout" | "npc_tick"; tableId?: string; game?: CardGame; stake?: number; name?: string; cards?: number[] }, ok?: string) {
     try {
       const r = await act({ data });
       if (!r.ok) { toast.error(r.message); return null; }
@@ -50,7 +51,16 @@ export function CardsPanel({ me, profiles }: { me: string; profiles: Profile[] }
       return r;
     } catch { toast.error("Có lỗi, thử lại"); return null; }
   }
-  const person = (id: string | null) => profiles.find((p) => p.id === id);
+  const person = (id: string | null): Profile | undefined => {
+    const n = id ? npcName(id) : undefined;
+    if (n) return { id: n.id, username: `${n.name} (NPC)`, coins: -1, outfit: null };
+    return profiles.find((p) => p.id === id);
+  };
+  useEffect(() => {
+    if (!table) return;
+    const iv = setInterval(() => { act({ data: { action: "npc_tick", tableId: table.id } }).catch(() => null); }, 2000);
+    return () => clearInterval(iv);
+  }, [table?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!table) return (
     <>
@@ -86,10 +96,10 @@ export function CardsPanel({ me, profiles }: { me: string; profiles: Profile[] }
           return (
             <div key={i} className={`rounded-xl border-2 p-2 text-xs ${table.status === "playing" && table.turn === i ? "border-primary bg-secondary" : "bg-card"}`}>
               {p ? <>
-                <p className="truncate text-sm font-bold">{OUTFIT_ICON[p.outfit ?? ""] ?? "🧑"} {p.username}{s === me ? " (bạn)" : ""}</p>
-                <p>💰 {vnd(Number(p.coins))}</p>
+                <p className="truncate text-sm font-bold">{p.coins < 0 ? "🤖" : OUTFIT_ICON[p.outfit ?? ""] ?? "🧑"} {p.username}{s === me ? " (bạn)" : ""}</p>
+                {p.coins >= 0 ? <p>💰 {vnd(Number(p.coins))}</p> : <p>🤖 Người chơi máy</p>}
                 <p>{table.status === "playing" ? `🂠 ${table.counts[i]} lá${table.passed.includes(i) ? " · bỏ lượt" : ""}` : table.winner === s ? "🏆 Về nhất ván trước" : "Sẵn sàng"}</p>
-              </> : <p className="text-muted-foreground">Ghế trống</p>}
+              </> : <p className="text-muted-foreground">Ghế trống · NPC vào sau 5s</p>}
             </div>
           );
         })}

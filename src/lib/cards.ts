@@ -65,3 +65,32 @@ export function nextSeat(from: number, seats: (string | null)[], passed: number[
   for (let k = 1; k <= 3; k++) { const s = (from + k) % 4; if (seats[s] && !passed.includes(s)) return s; }
   return null;
 }
+
+// NPC move: the cheapest combo that beats the table, or null to pass. Leads with its lowest card(s).
+export function findMove(hand: number[], prev: Combo | null, game: CardGame): number[] | null {
+  const h = [...hand].sort((a, b) => a - b);
+  const byRank = new Map<number, number[]>();
+  for (const c of h) byRank.set(rank(c), [...(byRank.get(rank(c)) ?? []), c]);
+  const cands: number[][] = h.map((c) => [c]);
+  for (const cs of byRank.values()) {
+    for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) cands.push([cs[i]!, cs[j]!]);
+    if (cs.length >= 3) cands.push(cs.slice(0, 3));
+    if (cs.length === 4) cands.push(cs);
+  }
+  const ranks = [...byRank.keys()].filter((r) => r < 12).sort((a, b) => a - b);
+  for (let i = 0; i < ranks.length; i++) {
+    let run = [ranks[i]!];
+    for (let j = i + 1; j < ranks.length && ranks[j] === run[run.length - 1]! + 1; j++) {
+      run = [...run, ranks[j]!];
+      if (run.length >= 3) {
+        cands.push(run.map((r) => byRank.get(r)![0]!));
+        for (let s = 0; s < 4; s++) { const same = run.map((r) => byRank.get(r)!.find((c) => suit(c) === s)); if (same.every((x) => x !== undefined)) cands.push(same as number[]); }
+      }
+    }
+  }
+  const ok = cands.map((c) => classify(c)).filter((c): c is Combo => !!c && beats(prev, c, game));
+  if (!ok.length) return null;
+  if (!prev) { const low = h[0]!; const withLow = ok.filter((c) => c.cards.includes(low)).sort((a, b) => b.len - a.len); return (withLow[0] ?? ok[0]!).cards; }
+  ok.sort((a, b) => (a.type === "quad" || a.type === "pairs3" ? 1 : 0) - (b.type === "quad" || b.type === "pairs3" ? 1 : 0) || a.top - b.top);
+  return ok[0]!.cards;
+}

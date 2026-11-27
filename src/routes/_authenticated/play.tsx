@@ -6,6 +6,7 @@ import { CompanyPanel, MapPanel, ShopPanel, TreasuryPanel } from "@/components/g
 import { MiniGames } from "@/components/game/minigames";
 import { CardsPanel } from "@/components/game/cards-panel";
 import { Chat } from "@/components/game/chat";
+import { BoardsPanel } from "@/components/game/boards-panel";
 import { PROVINCES } from "@/lib/provinces";
 import song1 from "@/assets/songs/song1.mp3.asset.json";
 import song2 from "@/assets/songs/song2.mp3.asset.json";
@@ -33,7 +34,7 @@ export const Route = createFileRoute("/_authenticated/play")({
 });
 
 type Tab = "land" | "map" | "job" | "company" | "school" | "bank" | "shop" | "cards" | "treasury" | "rank" | "admin";
-const TABS: [Tab, string][] = [["land", "🏙️ Đất"], ["map", "🌏 Bản đồ"], ["job", "💼 Nghề"], ["company", "🏢 Công ty"], ["school", "🎓 Học"], ["bank", "🏦 Ngân hàng"], ["shop", "🛍️ Shop"], ["cards", "🃏 Đánh bài"], ["treasury", "🏛️ Kho bạc"], ["rank", "🏆 Hạng"]];
+const TABS: [Tab, string][] = [["land", "🏙️ Đất"], ["map", "🌏 Bản đồ"], ["job", "💼 Nghề"], ["company", "🏢 Công ty"], ["school", "🎓 Học"], ["bank", "🏦 Ngân hàng"], ["shop", "🛍️ Shop"], ["cards", "🃏 Bài & cờ"], ["treasury", "🏛️ Kho bạc"], ["rank", "🏆 Hạng"]];
 const SONGS = [song1.url, song2.url];
 const OUTFIT_COLOR: Record<string, string> = { ao_thun: "#f4f4f4", ao_ba_ba: "#8b5a2b", hoodie: "#3b4a6b", dong_phuc: "#2fa84f", ao_dai: "#c8102e", vest: "#1c1c1c" };
 const PANTS_COLOR: Record<string, string> = { quan_jean: "#2c4a7a", quan_kaki: "#b59a6a", quan_au: "#1c1c1c", vay: "#c8102e" };
@@ -160,7 +161,7 @@ function Play() {
           {tab === "map" && <MapPanel province={province} coins={Number(meP.coins)} run={run} />}
           {tab === "company" && <CompanyPanel me={me} towers={towers} profiles={profiles} demand={(d.market.data?.demand ?? {}) as Record<string, number>} note={d.market.data?.npc_note ?? null} run={run} />}
           {tab === "shop" && <ShopPanel me={meP} myPlots={myPlots} shopIndex={Number(d.market.data?.shop_index ?? 1)} run={run} />}
-          {tab === "cards" && <CardsPanel me={me} profiles={profiles} />}
+          {tab === "cards" && <><CardsPanel me={me} profiles={profiles} /><BoardsPanel me={me} profiles={profiles} /></>}
           {tab === "treasury" && <TreasuryPanel events={d.events.data ?? []} />}
           {tab === "land" && <LandPanel owned={owned} plots={plots} sel={sel} me={me} coins={Number(meP.coins)} profiles={profiles} rentals={d.rentals.data ?? []} run={run} />}
           {tab === "job" && meP.job === "thief" && <ThiefPanel me={me} province={province} profiles={profiles} run={run} />}
