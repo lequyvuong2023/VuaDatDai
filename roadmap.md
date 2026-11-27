@@ -14,4 +14,5 @@
 - [ ] Trường học: tiểu học → cấp 2 → cấp 3 → đại học, 30 ngày học (1 ngày = 20 phút), 5 bài/ngày, thiếu thì đúp học lại từ đầu cấp
 - [ ] Tốt nghiệp đại học thưởng 20 triệu
 - [ ] AI điều chỉnh chỉ số thị trường đất, chống lạm phát
+- [ ] Chuyển tiền trong game giữa người chơi qua ID
 - [ ] Bảng xếp hạng

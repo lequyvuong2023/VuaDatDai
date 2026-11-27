@@ -36,6 +36,27 @@
       "when": 1795769498057,
       "tag": "0004_vnd_market_rent_v2",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795769845077,
+      "tag": "0005_school_transfer_admin_market",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795769882250,
+      "tag": "0006_ban_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795770030446,
+      "tag": "0007_admin_email_grant",
+      "breakpoints": true
     }
   ]
 }

@@ -58,10 +58,19 @@ export const TITLES = [
 
 const bucket = (now = Date.now()) => Math.floor(now / 10_000);
 
+// base is set by the AI/admin on the server (market_state.base_index)
+let marketBase = 1;
+export const setMarketBase = (b: number) => { marketBase = b; };
 export const marketIndex = (now = Date.now()) => {
   const b = bucket(now);
-  return 1 + 0.15 * Math.sin(b / 37) + 0.05 * Math.sin(b / 7);
+  return marketBase * (1 + 0.05 * Math.sin(b / 37) + 0.02 * Math.sin(b / 7));
 };
+
+export const SCHOOL_LEVELS = ["Chưa đi học", "Tiểu học", "Trung học cơ sở", "Trung học phổ thông", "Đại học"] as const;
+export const SCHOOL_DAYS = 30;
+export const SCHOOL_DAY_SECONDS = 1200;
+export const LESSONS_PER_DAY = 5;
+export const UNIVERSITY_BONUS = 20_000_000;
 
 export const constructionIndex = (now = Date.now()) =>
   Math.pow(1.0001, Math.max(0, (now - Date.UTC(2026, 0, 1)) / 86_400_000));

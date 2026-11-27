@@ -46,6 +46,27 @@ export type Database = {
           },
         ]
       }
+      market_state: {
+        Row: {
+          base_index: number
+          id: number
+          note: string | null
+          updated_at: string
+        }
+        Insert: {
+          base_index?: number
+          id?: number
+          note?: string | null
+          updated_at?: string
+        }
+        Update: {
+          base_index?: number
+          id?: number
+          note?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       plots: {
         Row: {
           building: string | null
@@ -91,41 +112,65 @@ export type Database = {
       profiles: {
         Row: {
           bank_accrual: string
+          banned: boolean
           coins: number
           created_at: string
+          edu_level: number
           id: string
           job: string | null
           last_collect: string
+          player_code: number | null
           quest_ends_at: string | null
           quest_id: string | null
           quests_done: number
           savings: number
+          school_day: number
+          school_done_today: number
+          school_level: number | null
+          school_repeats: number
+          school_started: string | null
           username: string
         }
         Insert: {
           bank_accrual?: string
+          banned?: boolean
           coins?: number
           created_at?: string
+          edu_level?: number
           id: string
           job?: string | null
           last_collect?: string
+          player_code?: number | null
           quest_ends_at?: string | null
           quest_id?: string | null
           quests_done?: number
           savings?: number
+          school_day?: number
+          school_done_today?: number
+          school_level?: number | null
+          school_repeats?: number
+          school_started?: string | null
           username: string
         }
         Update: {
           bank_accrual?: string
+          banned?: boolean
           coins?: number
           created_at?: string
+          edu_level?: number
           id?: string
           job?: string | null
           last_collect?: string
+          player_code?: number | null
           quest_ends_at?: string | null
           quest_id?: string | null
           quests_done?: number
           savings?: number
+          school_day?: number
+          school_done_today?: number
+          school_level?: number | null
+          school_repeats?: number
+          school_started?: string | null
           username?: string
         }
         Relationships: []
@@ -196,6 +241,32 @@ export type Database = {
           },
         ]
       }
+      school_questions: {
+        Row: {
+          answer: number
+          question: string
+          user_id: string
+        }
+        Insert: {
+          answer: number
+          question: string
+          user_id: string
+        }
+        Update: {
+          answer?: number
+          question?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_questions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stock_holdings: {
         Row: {
           shares: number
@@ -222,11 +293,80 @@ export type Database = {
           },
         ]
       }
+      transfers: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          note: string | null
+          receiver_id: string
+          sender_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          note?: string | null
+          receiver_id: string
+          sender_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          note?: string | null
+          receiver_id?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transfers_receiver_id_fkey"
+            columns: ["receiver_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transfers_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      admin_action: {
+        Args: {
+          _action: string
+          _amount?: number
+          _plot?: number
+          _user?: string
+        }
+        Returns: undefined
+      }
       bank_action: {
         Args: {
           _action: string
@@ -249,6 +389,7 @@ export type Database = {
       choose_job: { Args: { _job: string }; Returns: undefined }
       claim_quest: { Args: never; Returns: number }
       g_allowed: { Args: { b: string; t: string }; Returns: boolean }
+      g_assert_active: { Args: { uid: string }; Returns: undefined }
       g_bank_accrue: { Args: { uid: string }; Returns: undefined }
       g_build_cost: { Args: { b: string }; Returns: number }
       g_built_near: { Args: { pid: number }; Returns: number }
@@ -265,6 +406,7 @@ export type Database = {
       g_plot_value_id: { Args: { pid: number }; Returns: number }
       g_rent: { Args: { pid: number }; Returns: number }
       g_rent_base: { Args: { pid: number }; Returns: number }
+      g_school_tick: { Args: { uid: string }; Returns: undefined }
       g_stock_price: {
         Args: { _bucket: number; _ticker: string }
         Returns: number
@@ -281,14 +423,29 @@ export type Database = {
         Returns: undefined
       }
       game_collect: { Args: never; Returns: undefined }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      school_answer: { Args: { _answer: number }; Returns: boolean }
+      school_enroll: { Args: never; Returns: undefined }
+      school_question: { Args: never; Returns: string }
+      school_sync: { Args: never; Returns: undefined }
       start_quest: { Args: { _quest: string }; Returns: undefined }
       trade_stock: {
         Args: { _qty: number; _ticker: string }
         Returns: undefined
       }
+      transfer_money: {
+        Args: { _amount: number; _code: number; _note?: string }
+        Returns: undefined
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -415,6 +572,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const

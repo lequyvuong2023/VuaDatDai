@@ -1,12 +1,14 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { Btn, Card, MoneyInput, type Run } from "@/components/game/ui";
+import { AdminPanel, SchoolPanel, TransferCard } from "@/components/game/extra-panels";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useGameData } from "@/hooks/use-game-data";
 import {
   BUILDINGS, JOBS, JOB_CHANGE_COST, LOAN_LTV, STOCKS, TERRAINS, buildCost, constructionIndex, landPrice, marketIndex,
-  occupancy, plotValue, rentBase, stockPrice, titleOf, vnd, type BuildingType, type Job, type Plot,
+  occupancy, plotValue, rentBase, setMarketBase, stockPrice, titleOf, vnd, type BuildingType, type Job, type Plot,
 } from "@/lib/game";
 
 const City3D = lazy(() => import("@/components/game/City3D"));
@@ -23,8 +25,8 @@ export const Route = createFileRoute("/_authenticated/play")({
   component: Play,
 });
 
-type Tab = "land" | "job" | "bank" | "invest" | "rank";
-const TABS: [Tab, string][] = [["land", "🏙️ Đất"], ["job", "💼 Nghề"], ["bank", "🏦 Ngân hàng"], ["invest", "📈 Đầu tư"], ["rank", "🏆 Xếp hạng"]];
+type Tab = "land" | "job" | "school" | "bank" | "invest" | "rank" | "admin";
+const TABS: [Tab, string][] = [["land", "🏙️ Đất"], ["job", "💼 Nghề"], ["school", "🎓 Học"], ["bank", "🏦 Ngân hàng"], ["invest", "📈 Đầu tư"], ["rank", "🏆 Hạng"]];
 
 function errMsg(e: unknown) { return (e as { message?: string })?.message ?? "Có lỗi xảy ra"; }
 
@@ -41,6 +43,8 @@ function Play() {
   const plots = d.plots.data ?? [];
   const profiles = d.profiles.data ?? [];
   const meP = profiles.find((p) => p.id === me);
+  const isAdmin = !!d.isAdmin.data;
+  if (d.market.data) setMarketBase(Number(d.market.data.base_index));
 
   async function run(fn: () => PromiseLike<{ error: unknown; data?: unknown }>, ok?: string) {
     const { error, data } = await fn();
@@ -57,6 +61,14 @@ function Play() {
   }
 
   if (!meP || !d.plots.data) return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Đang vào thành phố…</div>;
+
+  if (meP.banned) return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-3 px-4 text-center">
+      <h1 className="text-3xl font-extrabold text-destructive">🚫 Tài khoản đã bị khóa</h1>
+      <p className="text-muted-foreground">Tài khoản của bạn đã bị quản trị viên khóa.</p>
+      <button onClick={signOut} className="underline">Đăng xuất</button>
+    </div>
+  );
 
   const myPlots = plots.filter((p) => p.owner_id === me);
   const worth = Number(meP.coins) + Number(meP.savings) + myPlots.reduce((a, p) => a + plotValue(plots, p), 0);
@@ -81,49 +93,28 @@ function Play() {
         <header className="flex items-center justify-between border-b-2 px-4 py-3">
           <div>
             <h1 className="text-2xl font-extrabold leading-none text-primary">Đế Chế Đất Vàng</h1>
-            <p className="text-xs text-muted-foreground">{meP.username} · {meP.job ? `${JOBS[meP.job as Job].icon} ${JOBS[meP.job as Job].name}` : "Chưa có nghề"}</p>
+            <p className="text-xs text-muted-foreground">{meP.username} · ID #{meP.player_code} · {meP.job ? `${JOBS[meP.job as Job].icon} ${JOBS[meP.job as Job].name}` : "Chưa có nghề"}</p>
           </div>
           <button onClick={signOut} className="text-xs text-muted-foreground underline">Đăng xuất</button>
         </header>
-        <nav className="grid grid-cols-5 gap-1 border-b-2 p-2">
-          {TABS.map(([k, l]) => (
+        <nav className="grid grid-cols-4 gap-1 border-b-2 p-2">
+          {[...TABS, ...(isAdmin ? [["admin", "🛡️ Quản trị"] as [Tab, string]] : [])].map(([k, l]) => (
             <button key={k} onClick={() => setTab(k)} className={`rounded-lg px-1 py-2 text-[11px] font-bold sm:text-xs ${tab === k ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{l}</button>
           ))}
         </nav>
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
           {tab === "land" && <LandPanel plots={plots} sel={sel} me={me} coins={Number(meP.coins)} profiles={profiles} rentals={d.rentals.data ?? []} run={run} />}
           {tab === "job" && <JobPanel me={meP} quests={d.quests.data ?? []} run={run} />}
+          {tab === "school" && <SchoolPanel me={meP} run={run} />}
+          {tab === "bank" && <TransferCard myCode={meP.player_code} me={me} transfers={d.transfers.data ?? []} profiles={profiles} run={run} />}
           {tab === "bank" && <BankPanel plots={plots} myPlots={myPlots} savings={Number(meP.savings)} loans={d.loans.data ?? []} run={run} />}
+          {tab === "admin" && isAdmin && <AdminPanel plots={plots} profiles={profiles} market={d.market.data} run={run} />}
           {tab === "invest" && <InvestPanel holdings={d.holdings.data ?? []} run={run} />}
           {tab === "rank" && <RankPanel plots={plots} profiles={profiles} me={me} />}
         </div>
       </aside>
     </main>
   );
-}
-
-type Run = (fn: () => PromiseLike<{ error: unknown; data?: unknown }>, ok?: string) => Promise<unknown>;
-
-function Stat({ label, value, hl }: { label: string; value: string; hl?: boolean }) {
-  return (
-    <div className={`rounded-xl border-2 px-3 py-1 shadow-card ${hl ? "bg-accent text-accent-foreground" : "bg-card"}`}>
-      <div className="text-[10px] uppercase tracking-wide opacity-70">{label}</div>
-      <div className="font-display text-lg font-extrabold leading-tight">{value}</div>
-    </div>
-  );
-}
-
-function Btn({ children, onClick, disabled, variant = "primary" }: { children: ReactNode; onClick: () => void; disabled?: boolean; variant?: "primary" | "soft" | "danger" }) {
-  const v = { primary: "bg-primary text-primary-foreground", soft: "bg-muted text-foreground border-2", danger: "bg-destructive text-destructive-foreground" }[variant];
-  return <button onClick={onClick} disabled={disabled} className={`flex w-full items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-sm font-bold shadow-tile transition active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40 ${v}`}>{children}</button>;
-}
-
-function Card({ title, children }: { title: string; children: ReactNode }) {
-  return <section className="rounded-2xl border-2 bg-background p-3"><h2 className="mb-2 text-lg font-bold">{title}</h2><div className="space-y-2 text-sm">{children}</div></section>;
-}
-
-function MoneyInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  return <input inputMode="numeric" className="w-full rounded-xl border-2 bg-card px-3 py-2" placeholder="Số tiền (VNĐ)" value={value} onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))} />;
 }
 
 function LandPanel({ plots, sel, me, coins, profiles, rentals, run }: {
@@ -325,5 +316,14 @@ function RankPanel({ plots, profiles, me }: { plots: Plot[]; profiles: { id: str
         </div>
       ))}
     </Card>
+  );
+}
+
+function Stat({ label, value, hl }: { label: string; value: string; hl?: boolean }) {
+  return (
+    <div className={`rounded-xl border-2 px-3 py-1 shadow-card ${hl ? "bg-accent text-accent-foreground" : "bg-card"}`}>
+      <div className="text-[10px] uppercase tracking-wide opacity-70">{label}</div>
+      <div className="font-display text-lg font-extrabold leading-tight">{value}</div>
+    </div>
   );
 }
