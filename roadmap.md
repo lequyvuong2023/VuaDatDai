@@ -15,4 +15,5 @@
 - [ ] Tốt nghiệp đại học thưởng 20 triệu
 - [ ] AI điều chỉnh chỉ số thị trường đất, chống lạm phát
 - [ ] Chuyển tiền trong game giữa người chơi qua ID
+- [ ] Trang quản trị riêng /admin: quản lý người chơi, phân quyền, duyệt tài khoản mới vào game
 - [ ] Bảng xếp hạng

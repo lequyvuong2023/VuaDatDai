@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { adjustMarket } from "@/server/market.functions";
+import { adjustMarket } from "@/lib/market.functions";
 import { LESSONS_PER_DAY, SCHOOL_DAYS, SCHOOL_DAY_SECONDS, SCHOOL_LEVELS, UNIVERSITY_BONUS, TERRAINS, BUILDINGS, plotValue, vnd, type Plot } from "@/lib/game";
 import { Btn, Card, MoneyInput, type Run } from "./ui";
 

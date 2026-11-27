@@ -111,6 +111,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          approved: boolean
           bank_accrual: string
           banned: boolean
           coins: number
@@ -132,6 +133,7 @@ export type Database = {
           username: string
         }
         Insert: {
+          approved?: boolean
           bank_accrual?: string
           banned?: boolean
           coins?: number
@@ -153,6 +155,7 @@ export type Database = {
           username: string
         }
         Update: {
+          approved?: boolean
           bank_accrual?: string
           banned?: boolean
           coins?: number
@@ -366,6 +369,16 @@ export type Database = {
           _user?: string
         }
         Returns: undefined
+      }
+      admin_list_users: {
+        Args: never
+        Returns: {
+          created_at: string
+          email: string
+          id: string
+          is_admin: boolean
+          last_sign_in_at: string
+        }[]
       }
       bank_action: {
         Args: {

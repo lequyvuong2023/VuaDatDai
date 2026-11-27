@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Plot } from "@/lib/game";
-import { adjustMarket } from "@/server/market.functions";
+import { adjustMarket } from "@/lib/market.functions";
 
 export function useGameData(uid: string) {
   const qc = useQueryClient();
@@ -11,7 +11,7 @@ export function useGameData(uid: string) {
     if (error) throw error; return data as Plot[];
   }});
   const profiles = useQuery({ queryKey: ["profiles"], queryFn: async () => {
-    const { data, error } = await supabase.from("profiles").select("id,username,coins,savings,job,quest_id,quest_ends_at,quests_done,player_code,banned,edu_level,school_level,school_started,school_day,school_done_today,school_repeats");
+    const { data, error } = await supabase.from("profiles").select("id,username,coins,savings,job,quest_id,quest_ends_at,quests_done,player_code,banned,edu_level,school_level,school_started,school_day,school_done_today,school_repeats,approved");
     if (error) throw error; return data;
   }});
   const rentals = useQuery({ queryKey: ["rentals"], queryFn: async () => {

@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Btn, Card, MoneyInput, type Run } from "@/components/game/ui";
 import { AdminPanel, SchoolPanel, TransferCard } from "@/components/game/extra-panels";
@@ -70,6 +70,14 @@ function Play() {
     </div>
   );
 
+  if (!meP.approved && !isAdmin) return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-3 px-4 text-center">
+      <h1 className="text-3xl font-extrabold text-primary">⏳ Đang chờ duyệt</h1>
+      <p className="max-w-md text-muted-foreground">Tài khoản <b>{meP.username}</b> (ID #{meP.player_code}) đã được tạo. Quản trị viên sẽ duyệt để bạn vào thành phố. Trang này tự cập nhật.</p>
+      <button onClick={signOut} className="underline">Đăng xuất</button>
+    </div>
+  );
+
   const myPlots = plots.filter((p) => p.owner_id === me);
   const worth = Number(meP.coins) + Number(meP.savings) + myPlots.reduce((a, p) => a + plotValue(plots, p), 0);
 
@@ -95,7 +103,10 @@ function Play() {
             <h1 className="text-2xl font-extrabold leading-none text-primary">Đế Chế Đất Vàng</h1>
             <p className="text-xs text-muted-foreground">{meP.username} · ID #{meP.player_code} · {meP.job ? `${JOBS[meP.job as Job].icon} ${JOBS[meP.job as Job].name}` : "Chưa có nghề"}</p>
           </div>
-          <button onClick={signOut} className="text-xs text-muted-foreground underline">Đăng xuất</button>
+          <div className="flex flex-col items-end gap-1">
+            {isAdmin && <Link to="/admin" className="text-xs font-bold text-primary underline">Trang quản trị</Link>}
+            <button onClick={signOut} className="text-xs text-muted-foreground underline">Đăng xuất</button>
+          </div>
         </header>
         <nav className="grid grid-cols-4 gap-1 border-b-2 p-2">
           {[...TABS, ...(isAdmin ? [["admin", "🛡️ Quản trị"] as [Tab, string]] : [])].map(([k, l]) => (

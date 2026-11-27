@@ -57,6 +57,13 @@
       "when": 1795770030446,
       "tag": "0007_admin_email_grant",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795770175756,
+      "tag": "0008_account_approval",
+      "breakpoints": true
     }
   ]
 }
