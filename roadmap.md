@@ -26,3 +26,7 @@
 - [x] Tiến lên miền Bắc, sâm lốc trực tuyến (hiện tên, nhân vật, tiền)
 - [x] Thuế VN + kho bạc nhà nước, sự kiện âm nhạc nhạc AI tiếng Việt
 - [x] Nhân vật riêng đi bằng phím, shop quần áo, shop xe do nhà nước AI quản lý
+- [x] Trang phục chi tiết (áo, quần, giày, trang sức), chat + bong bóng, chạm để đi, nghề ăn trộm + giam 3 ngày, nhà nước kiểm tra tài sản ≥10 tỷ
+- [ ] NPC tự vào bàn bài sau 5 giây không có người
+- [ ] Cờ tướng trực tuyến (có NPC)
+- [ ] Cờ cá ngựa trực tuyến (có NPC)

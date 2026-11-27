@@ -92,6 +92,13 @@
       "when": 1795797152026,
       "tag": "0012_card_money_and_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795798185683,
+      "tag": "0013_avatar_chat_thief_audit",
+      "breakpoints": true
     }
   ]
 }

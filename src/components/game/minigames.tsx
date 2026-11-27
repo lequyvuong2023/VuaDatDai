@@ -69,7 +69,7 @@ function TaiXiu({ profiles, amount }: { profiles: Profile[]; amount: number }) {
     <div className="space-y-2">
       <div className="flex items-center justify-between"><b>Ván #{s.round % 10000}</b><span className={`rounded-full px-3 py-0.5 text-sm font-bold ${s.betting ? "bg-primary text-primary-foreground" : "bg-destructive text-destructive-foreground"}`}>{s.betting ? `Đặt cửa · ${s.left}s` : `Đang lắc · ${s.left}s`}</span></div>
       <div className="flex h-16 items-center justify-center gap-2 rounded-xl bg-muted text-5xl">
-        {s.betting ? "🥣" : reveal ? dice.map((d, i) => <span key={i}>{DICE[d]}</span>) : <span className="animate-bounce">🎲🎲🎲</span>}
+        {s.betting ? "🥣" : reveal ? dice.map((d, i) => <span key={i} className="flex h-12 w-12 items-center justify-center rounded-lg bg-linear-to-br from-white to-[#e9e2d3] text-4xl text-[#c8102e] shadow-[inset_0_-3px_0_rgba(0,0,0,.15),0_3px_6px_rgba(0,0,0,.25)]">{DICE[d]}</span>) : <span className="animate-bounce">🎲🎲🎲</span>}
       </div>
       {reveal && <p className="text-center font-bold">Tổng {String(result["sum"])} — {result["result"] === "tai" ? "TÀI" : result["result"] === "xiu" ? "XỈU" : "BỘ BA (nhà cái ăn)"}</p>}
       <div className="grid grid-cols-2 gap-2">

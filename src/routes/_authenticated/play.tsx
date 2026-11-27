@@ -1,10 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Btn, Card, MoneyInput, type Run } from "@/components/game/ui";
 import { AdminPanel, SchoolPanel, TransferCard } from "@/components/game/extra-panels";
 import { CompanyPanel, MapPanel, ShopPanel, TreasuryPanel } from "@/components/game/world-panels";
 import { MiniGames } from "@/components/game/minigames";
 import { CardsPanel } from "@/components/game/cards-panel";
+import { Chat } from "@/components/game/chat";
 import { PROVINCES } from "@/lib/provinces";
 import song1 from "@/assets/songs/song1.mp3.asset.json";
 import song2 from "@/assets/songs/song2.mp3.asset.json";
@@ -35,6 +36,8 @@ type Tab = "land" | "map" | "job" | "company" | "school" | "bank" | "shop" | "ca
 const TABS: [Tab, string][] = [["land", "🏙️ Đất"], ["map", "🌏 Bản đồ"], ["job", "💼 Nghề"], ["company", "🏢 Công ty"], ["school", "🎓 Học"], ["bank", "🏦 Ngân hàng"], ["shop", "🛍️ Shop"], ["cards", "🃏 Đánh bài"], ["treasury", "🏛️ Kho bạc"], ["rank", "🏆 Hạng"]];
 const SONGS = [song1.url, song2.url];
 const OUTFIT_COLOR: Record<string, string> = { ao_thun: "#f4f4f4", ao_ba_ba: "#8b5a2b", hoodie: "#3b4a6b", dong_phuc: "#2fa84f", ao_dai: "#c8102e", vest: "#1c1c1c" };
+const PANTS_COLOR: Record<string, string> = { quan_jean: "#2c4a7a", quan_kaki: "#b59a6a", quan_au: "#1c1c1c", vay: "#c8102e" };
+const SHOES_COLOR: Record<string, string> = { dep_to_ong: "#4a90d9", giay_the_thao: "#f4f4f4", giay_da: "#5a3418", cao_got: "#c8102e" };
 const VEHICLE_SPEED: Record<string, number> = { xe_dap: 1.4, xe_may: 2, xe_ga: 2.2, o_to: 3, sieu_xe: 4 };
 const WEATHER = { sun: "☀️ Nắng", cloud: "☁️ Nhiều mây", rain: "🌧️ Mưa" } as const;
 
@@ -48,6 +51,17 @@ function Play() {
   const [tab, setTab] = useState<Tab>("land");
   const [sel, setSel] = useState<number | null>(null);
   const [, setNow] = useState(0);
+  const [bubbles, setBubbles] = useState<Record<string, string>>({});
+  const onBubbles = useCallback((b: Record<string, string>) => setBubbles((old) => JSON.stringify(old) === JSON.stringify(b) ? old : b), []);
+  useEffect(() => {
+    const t = setInterval(async () => {
+      const { data } = await supabase.rpc("state_audit");
+      const r = data as { result: string; amount: number } | null;
+      if (r?.result === "caught") toast.error(`🚨 Nhà nước kiểm tra: phát hiện tiền trộm! Tịch thu ${vnd(r.amount)} và tạm giam 3 ngày.`, { duration: 10000 });
+      else if (r?.result === "clean") toast.info(`🏛️ Nhà nước kiểm tra tài sản trên 10 tỷ: hợp pháp. Thuế tài sản ${vnd(r.amount)}.`, { duration: 8000 });
+    }, 30000);
+    return () => clearInterval(t);
+  }, []);
   useEffect(() => { const t = setInterval(() => setNow((n) => n + 1), 1000); return () => clearInterval(t); }, []);
 
   const plots = d.plots.data ?? [];
@@ -96,14 +110,15 @@ function Play() {
   const towers = [...owned.filter((p) => p.building === "tower" && p.owner_id === me),
     ...owned.filter((p) => p.building === "tower" && (d.rentals.data ?? []).some((r) => r.plot_id === p.id && r.tenant_id === me))];
   const hour = gameHour();
-  const avatar = { id: me, name: meP.username, color: OUTFIT_COLOR[meP.outfit ?? ""] ?? "#d94b3d", vehicle: meP.vehicle, speed: VEHICLE_SPEED[meP.vehicle ?? ""] ?? 1 };
+  const avatar = { id: me, name: meP.username, color: OUTFIT_COLOR[meP.outfit ?? ""] ?? "#d94b3d", pants: PANTS_COLOR[meP.pants ?? ""] ?? "#3b4a6b",
+    shoes: SHOES_COLOR[meP.shoes ?? ""] ?? "#2a2a2a", jewelry: meP.jewelry, vehicle: meP.vehicle, speed: VEHICLE_SPEED[meP.vehicle ?? ""] ?? 1 };
 
   return (
     <main className="flex min-h-screen flex-col lg:h-screen lg:flex-row">
       <section className="relative h-[55vh] lg:h-auto lg:flex-1">
         <Suspense fallback={<div className="flex h-full items-center justify-center bg-sky">Đang dựng thành phố…</div>}>
           <City3D plots={plots} me={me} selected={sel} onSelect={(id) => { setSel(id); setTab("land"); }}
-            decor={d.decor.data ?? []} avatar={avatar} province={province} concert={!!concert && concert.province === province} />
+            decor={d.decor.data ?? []} avatar={avatar} province={province} concert={!!concert && concert.province === province} bubbles={bubbles} />
         </Suspense>
         <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-2">
           <Stat label="Tiền mặt" value={vnd(Number(meP.coins))} hl />
@@ -113,8 +128,15 @@ function Play() {
         </div>
         {concert && <ConcertBar title={concert.title} where={PROVINCES[concert.province ?? 0]?.name ?? ""} song={SONGS[concert.song ?? 0] ?? SONGS[0]!} />}
         <MiniGames profiles={profiles} />
+        <Chat province={province} profiles={profiles} onBubbles={onBubbles} />
+        {meP.jail_until && new Date(meP.jail_until).getTime() > Date.now() && (
+          <div className="absolute inset-x-3 top-1/3 z-20 rounded-2xl bg-foreground/85 p-4 text-center text-background">
+            <p className="text-2xl font-extrabold">🚔 Bạn đang bị tạm giam</p>
+            <p className="text-sm">Còn {Math.ceil((new Date(meP.jail_until).getTime() - Date.now()) / 60000)} phút (3 ngày trong game). Không thể tiêu tiền, nhận việc hay đi tỉnh khác.</p>
+          </div>
+        )}
         <div className="pointer-events-none absolute bottom-3 left-3 rounded-xl bg-card/90 px-3 py-1.5 text-xs shadow-tile">
-          Đất <b>{(marketIndex() * 100).toFixed(1)}</b> · Xây <b>{(constructionIndex() * 100).toFixed(1)}</b> · WASD/mũi tên để đi
+          Đất <b>{(marketIndex() * 100).toFixed(1)}</b> · Xây <b>{(constructionIndex() * 100).toFixed(1)}</b> · Chạm đất để đi · WASD/mũi tên
         </div>
       </section>
 
@@ -141,6 +163,7 @@ function Play() {
           {tab === "cards" && <CardsPanel me={me} profiles={profiles} />}
           {tab === "treasury" && <TreasuryPanel events={d.events.data ?? []} />}
           {tab === "land" && <LandPanel owned={owned} plots={plots} sel={sel} me={me} coins={Number(meP.coins)} profiles={profiles} rentals={d.rentals.data ?? []} run={run} />}
+          {tab === "job" && meP.job === "thief" && <ThiefPanel me={me} province={province} profiles={profiles} run={run} />}
           {tab === "job" && <JobPanel me={meP} quests={d.quests.data ?? []} run={run} />}
           {tab === "school" && <SchoolPanel me={meP} run={run} />}
           {tab === "bank" && <TransferCard myCode={meP.player_code} me={me} transfers={d.transfers.data ?? []} profiles={profiles} run={run} />}
@@ -323,5 +346,21 @@ function ConcertBar({ title, where, song }: { title: string; where: string; song
       <button className="rounded-full bg-background/20 px-2" onClick={() => setOn((v) => !v)}>{on ? "🔇 Tắt" : "🔊 Nghe"}</button>
       {on && <audio src={song} autoPlay loop />}
     </div>
+  );
+}
+
+function ThiefPanel({ me, province, profiles, run }: { me: string; province: number; profiles: { id: string; username: string; coins: number; province: number; approved: boolean }[]; run: Run }) {
+  const targets = profiles.filter((p) => p.id !== me && p.province === province && p.approved && Number(p.coins) >= 1_000_000);
+  return (
+    <Card title="🥷 Ra tay (nghề Ăn trộm)">
+      <p className="text-xs text-muted-foreground">Trộm 1–5% tiền mặt (tối đa 20 triệu) của người cùng tỉnh. Mỗi 5 phút một lần. Bị bắt: phạt tới 5 triệu và giam 3 ngày game. Có tiền trộm mà giàu trên 10 tỷ sẽ bị nhà nước kiểm tra, tịch thu gấp đôi.</p>
+      {targets.length === 0 && <p className="text-muted-foreground">Không có ai đáng trộm quanh đây.</p>}
+      {targets.map((t) => (
+        <Btn key={t.id} variant="danger" onClick={async () => {
+          const r = (await run(() => supabase.rpc("steal", { _target: t.id }))) as { ok: boolean; amount?: number; fine?: number } | null;
+          if (r) r.ok ? toast.success(`Trót lọt! Lấy được ${vnd(r.amount ?? 0)}`) : toast.error(`🚔 Bị công an bắt! Phạt ${vnd(r.fine ?? 0)}, giam 3 ngày.`);
+        }}>Trộm của {t.username} <span>{vnd(Number(t.coins))}</span></Btn>
+      ))}
+    </Card>
   );
 }

@@ -193,36 +193,80 @@ function Walkers({ off }: { off: number }) {
     </group>))}</group>;
 }
 
-export interface Avatar { id: string; name: string; color: string; vehicle: string | null; speed: number }
-type Remote = Avatar & { x: number; z: number; ry: number; t: number };
+export interface Avatar { id: string; name: string; color: string; pants: string; shoes: string; jewelry: string | null; vehicle: string | null; speed: number }
+type Remote = Avatar & { x: number; z: number; ry: number; t: number; moving?: boolean };
 const VEH_COLOR: Record<string, string> = { xe_dap: "#2f6fb0", xe_may: "#c0392b", xe_ga: "#f1f1f1", o_to: "#d4a017", sieu_xe: "#e8491d" };
 export const keys: Record<string, boolean> = {};
+export const moveTarget: { x: number; z: number; on: boolean } = { x: 0, z: 0, on: false };
 
-function Person({ color, vehicle, name, me }: { color: string; vehicle: string | null; name: string; me?: boolean }) {
-  const car = vehicle === "o_to" || vehicle === "sieu_xe";
+function Bubble({ text }: { text: string }) {
+  return <div style={{ maxWidth: 160, whiteSpace: "normal", fontSize: 11, padding: "4px 8px", borderRadius: 10, background: "#fff", color: "#222", boxShadow: "0 2px 6px rgba(0,0,0,.25)", marginBottom: 4, position: "relative" }}>{text}</div>;
+}
+
+// Character with visible shirt, pants, shoes and jewelry; legs/arms swing while walking.
+function Person({ a, me, moving, bubble }: { a: Avatar; me?: boolean; moving?: boolean; bubble?: string | undefined }) {
+  const car = a.vehicle === "o_to" || a.vehicle === "sieu_xe";
+  const legL = useRef<THREE.Group>(null), legR = useRef<THREE.Group>(null), armL = useRef<THREE.Group>(null), armR = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    const sw = moving && !a.vehicle ? Math.sin(clock.elapsedTime * 10) * 0.6 : 0;
+    if (legL.current) legL.current.rotation.x = sw; if (legR.current) legR.current.rotation.x = -sw;
+    if (armL.current) armL.current.rotation.x = -sw * 0.8; if (armR.current) armR.current.rotation.x = sw * 0.8;
+  });
+  const y0 = a.vehicle ? 0.08 : 0;
+  const skin = "#f1c9a5";
   return (
     <group>
-      {vehicle && (car ? (
-        <group position={[0, 0.08, 0]}>
-          <mesh castShadow><boxGeometry args={[0.24, 0.1, 0.42]} /><meshStandardMaterial color={VEH_COLOR[vehicle] ?? "#d4a017"} metalness={0.5} roughness={0.3} /></mesh>
-          <mesh position={[0, 0.08, -0.03]}><boxGeometry args={[0.2, 0.08, 0.2]} /><meshStandardMaterial color="#9fd3e8" /></mesh>
+      {a.vehicle && (car ? (
+        <group position={[0, 0.09, 0]}>
+          <mesh castShadow><boxGeometry args={[0.28, 0.1, 0.5]} /><meshPhysicalMaterial color={VEH_COLOR[a.vehicle] ?? "#d4a017"} metalness={0.6} roughness={0.25} clearcoat={1} /></mesh>
+          <mesh position={[0, 0.09, -0.03]}><boxGeometry args={[0.24, 0.08, 0.24]} /><meshPhysicalMaterial color="#9fd3e8" roughness={0.05} transmission={0.4} /></mesh>
+          {[[-0.13, 0.15], [0.13, 0.15], [-0.13, -0.15], [0.13, -0.15]].map(([x, z], i) => <mesh key={i} position={[x!, -0.04, z!]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.045, 0.045, 0.04, 12]} /><meshStandardMaterial color="#111" /></mesh>)}
         </group>
       ) : (
-        <mesh position={[0, 0.06, 0]} castShadow><boxGeometry args={[0.06, 0.08, 0.3]} /><meshStandardMaterial color={VEH_COLOR[vehicle] ?? "#555"} /></mesh>
+        <group position={[0, 0.06, 0]}>
+          <mesh castShadow><boxGeometry args={[0.05, 0.06, 0.28]} /><meshStandardMaterial color={VEH_COLOR[a.vehicle] ?? "#555"} metalness={0.4} /></mesh>
+          {[0.12, -0.12].map((z) => <mesh key={z} position={[0, -0.02, z]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.045, 0.012, 6, 16]} /><meshStandardMaterial color="#111" /></mesh>)}
+        </group>
       ))}
-      {!car && <>
-        <mesh position={[0, vehicle ? 0.2 : 0.13, 0]} castShadow><capsuleGeometry args={[0.05, 0.12, 4, 8]} /><meshStandardMaterial color={color} /></mesh>
-        <mesh position={[0, vehicle ? 0.33 : 0.27, 0]}><sphereGeometry args={[0.045, 10, 10]} /><meshStandardMaterial color="#f1c9a5" /></mesh>
-      </>}
-      <Html position={[0, 0.5, 0]} center distanceFactor={8} style={{ pointerEvents: "none" }}>
-        <div style={{ whiteSpace: "nowrap", fontSize: 11, fontWeight: 700, padding: "1px 6px", borderRadius: 8, background: me ? "#f2b632" : "rgba(255,255,255,.85)", color: "#222" }}>{name}</div>
+      {!car && <group position={[0, y0, 0]}>
+        {/* legs with pants and shoes */}
+        {([[-0.028, legL], [0.028, legR]] as const).map(([x, r]) => (
+          <group key={x} ref={r} position={[x, 0.12, 0]}>
+            <mesh position={[0, -0.055, 0]} castShadow><capsuleGeometry args={[0.022, 0.08, 4, 8]} /><meshStandardMaterial color={a.pants} roughness={0.8} /></mesh>
+            <mesh position={[0, -0.112, 0.012]} castShadow><boxGeometry args={[0.035, 0.022, 0.06]} /><meshStandardMaterial color={a.shoes} roughness={0.5} /></mesh>
+          </group>
+        ))}
+        {/* torso (shirt) */}
+        <mesh position={[0, 0.17, 0]} castShadow><capsuleGeometry args={[0.048, 0.07, 4, 10]} /><meshStandardMaterial color={a.color} roughness={0.7} /></mesh>
+        {([[-0.062, armL], [0.062, armR]] as const).map(([x, r]) => (
+          <group key={x} ref={r} position={[x, 0.21, 0]}>
+            <mesh position={[0, -0.04, 0]} castShadow><capsuleGeometry args={[0.016, 0.06, 4, 8]} /><meshStandardMaterial color={a.color} /></mesh>
+            <mesh position={[0, -0.085, 0]}><sphereGeometry args={[0.015, 8, 8]} /><meshStandardMaterial color={skin} /></mesh>
+          </group>
+        ))}
+        {/* head + hair */}
+        <mesh position={[0, 0.275, 0]} castShadow><sphereGeometry args={[0.042, 16, 16]} /><meshStandardMaterial color={skin} roughness={0.6} /></mesh>
+        <mesh position={[0, 0.292, -0.006]}><sphereGeometry args={[0.044, 16, 16, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#1e1410" /></mesh>
+        {/* jewelry */}
+        {a.jewelry === "day_chuyen_vang" && <mesh position={[0, 0.225, 0.018]} rotation={[Math.PI / 2.4, 0, 0]}><torusGeometry args={[0.03, 0.005, 6, 20]} /><meshStandardMaterial color="#f2c230" metalness={1} roughness={0.2} emissive="#7a5a00" emissiveIntensity={0.3} /></mesh>}
+        {a.jewelry === "dong_ho" && <mesh position={[0.066, 0.135, 0]}><torusGeometry args={[0.014, 0.005, 6, 12]} /><meshStandardMaterial color="#e0e0e0" metalness={1} roughness={0.15} /></mesh>}
+        {a.jewelry === "kinh_ram" && <mesh position={[0, 0.28, 0.038]}><boxGeometry args={[0.07, 0.014, 0.01]} /><meshStandardMaterial color="#111" metalness={0.5} roughness={0.1} /></mesh>}
+        {a.jewelry === "vuong_mien" && <mesh position={[0, 0.33, 0]}><cylinderGeometry args={[0.032, 0.036, 0.03, 8, 1, true]} /><meshStandardMaterial color="#ffd700" metalness={1} roughness={0.15} emissive="#a07800" emissiveIntensity={0.4} side={THREE.DoubleSide} /></mesh>}
+      </group>}
+      <Html position={[0, 0.48, 0]} center distanceFactor={8} style={{ pointerEvents: "none" }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+          {bubble && <Bubble text={bubble} />}
+          <div style={{ whiteSpace: "nowrap", fontSize: 11, fontWeight: 700, padding: "1px 6px", borderRadius: 8, background: me ? "#f2b632" : "rgba(255,255,255,.85)", color: "#222" }}>{a.name}</div>
+        </div>
       </Html>
     </group>
   );
 }
 
 // Your own character: moves with WASD / arrow keys, camera follows, position is shared with players in the same province.
-function Player({ me, province, limit }: { me: Avatar; province: number; limit: number }) {
+function Player({ me, province, limit, bubbles }: { me: Avatar; province: number; limit: number; bubbles: Record<string, string> }) {
+  const [moving, setMoving] = useState(false);
+  const movingRef = useRef(false);
   const ref = useRef<THREE.Group>(null);
   const controls = useThree((s) => s.controls) as unknown as OrbitImpl | null;
   const camera = useThree((s) => s.camera);
@@ -250,10 +294,20 @@ function Player({ me, province, limit }: { me: Avatar; province: number; limit: 
     if (keys["s"] || keys["arrowdown"]) f -= 1;
     if (keys["a"] || keys["arrowleft"]) r -= 1;
     if (keys["d"] || keys["arrowright"]) r += 1;
+    let mv: THREE.Vector3 | null = null;
     if (f || r) {
+      moveTarget.on = false;
       const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
       const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0));
-      const mv = fwd.multiplyScalar(f).add(right.multiplyScalar(r)).normalize().multiplyScalar(1.6 * meRef.current.speed * dt);
+      mv = fwd.multiplyScalar(f).add(right.multiplyScalar(r)).normalize().multiplyScalar(1.6 * meRef.current.speed * dt);
+    } else if (moveTarget.on) {
+      const to = new THREE.Vector3(moveTarget.x - g.position.x, 0, moveTarget.z - g.position.z);
+      const dist = to.length(), step = 1.6 * meRef.current.speed * dt;
+      if (dist < 0.05) moveTarget.on = false; else mv = to.normalize().multiplyScalar(Math.min(step, dist));
+    }
+    const isMoving = !!mv;
+    if (isMoving !== movingRef.current) { movingRef.current = isMoving; setMoving(isMoving); }
+    if (mv) {
       const before = g.position.clone();
       g.position.add(mv);
       g.position.x = THREE.MathUtils.clamp(g.position.x, -limit, limit);
@@ -264,12 +318,13 @@ function Player({ me, province, limit }: { me: Avatar; province: number; limit: 
     const now = performance.now();
     if (chan.current && now - last.current > 200) {
       last.current = now;
-      chan.current.send({ type: "broadcast", event: "pos", payload: { ...meRef.current, x: g.position.x, z: g.position.z, ry: g.rotation.y } });
+      chan.current.send({ type: "broadcast", event: "pos", payload: { ...meRef.current, x: g.position.x, z: g.position.z, ry: g.rotation.y, moving: movingRef.current } });
     }
   });
   return (<>
-    <group ref={ref} position={[SIZE / 2, 0, SIZE / 2]}><Person color={me.color} vehicle={me.vehicle} name={`${me.name} (bạn)`} me /></group>
-    {others.map((o) => <group key={o.id} position={[o.x, 0, o.z]} rotation={[0, o.ry, 0]}><Person color={o.color} vehicle={o.vehicle} name={o.name} /></group>)}
+    <group ref={ref} position={[SIZE / 2, 0, SIZE / 2]}><Person a={{ ...me, name: `${me.name} (bạn)` }} me moving={moving} bubble={bubbles[me.id]} /></group>
+    {moveTarget.on && <mesh position={[moveTarget.x, 0.01, moveTarget.z]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.08, 0.12, 24]} /><meshBasicMaterial color="#f2b632" /></mesh>}
+    {others.map((o) => <group key={o.id} position={[o.x, 0, o.z]} rotation={[0, o.ry, 0]}><Person a={o} moving={!!o.moving} bubble={bubbles[o.id]} /></group>)}
   </>);
 }
 
@@ -301,9 +356,9 @@ function Stage({ x, z }: { x: number; z: number }) {
   );
 }
 
-export default function City3D({ plots, me, selected, onSelect, decor, avatar, province, concert }: {
+export default function City3D({ plots, me, selected, onSelect, decor, avatar, province, concert, bubbles }: {
   plots: Plot[]; me: string; selected: number | null; onSelect: (id: number) => void;
-  decor: { plot_id: number; slot: number; item_id: string }[]; avatar: Avatar; province: number; concert: boolean;
+  decor: { plot_id: number; slot: number; item_id: string }[]; avatar: Avatar; province: number; concert: boolean; bubbles: Record<string, string>;
 }) {
   const off = ((GRID - 1) * SIZE) / 2;
   const trees = useMemo(() => plots.filter((p) => p.terrain === "forest" && !p.building), [plots]);
@@ -321,7 +376,7 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
   );
   return (
     <div className="relative h-full w-full" data-scene-ready>
-      <Canvas shadows camera={{ position: [10, 11, 13], fov: 42 }} dpr={[1, 1.75]}>
+      <Canvas shadows="soft" camera={{ position: [10, 11, 13], fov: 42 }} dpr={[1, 1.75]}>
         <color attach="background" args={["#cfe6f2"]} />
         <fog attach="fog" args={["#cfe6f2", 26, 52]} />
         <DayNight />
@@ -333,7 +388,7 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
           <Lightformer intensity={1.5} position={[0, 5, 0]} scale={[10, 10, 1]} />
           <Lightformer intensity={0.8} color="#ffd9a0" position={[-5, 1, -1]} rotation-y={Math.PI / 2} scale={[20, 1, 1]} />
         </Environment>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.16, 0]} receiveShadow>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.16, 0]} receiveShadow onClick={(e) => { e.stopPropagation(); moveTarget.x = e.point.x; moveTarget.z = e.point.z; moveTarget.on = true; }}>
           <planeGeometry args={[90, 90]} /><meshStandardMaterial color="#8fb06a" />
         </mesh>
         {plots.map((p) => {
@@ -341,7 +396,7 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
           const ring = selected === p.id ? SELECT : p.owner_id === me ? OWN : p.owner_id ? OTHER : null;
           return (
             <group key={p.id} position={[x, 0, z]}
-              onClick={(e) => { e.stopPropagation(); onSelect(p.id); }}
+              onClick={(e) => { e.stopPropagation(); onSelect(p.id); moveTarget.x = e.point.x; moveTarget.z = e.point.z; moveTarget.on = true; }}
               onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = "pointer"; }}
               onPointerOut={() => { document.body.style.cursor = ""; }}>
               <mesh position={[0, -0.08, 0]} receiveShadow>
@@ -364,7 +419,7 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
           return [<Tree key={`${p.id}a`} x={x - 0.3} z={z - 0.2} />, <Tree key={`${p.id}b`} x={x + 0.3} z={z + 0.3} />, <Tree key={`${p.id}c`} x={x + 0.25} z={z - 0.35} />];
         })}
         {concert && <Stage x={0} z={off + SIZE * 1.4} />}
-        <Player me={avatar} province={province} limit={off + SIZE} />
+        <Player me={avatar} province={province} limit={off + SIZE} bubbles={bubbles} />
         <ContactShadows position={[0, 0.01, 0]} opacity={0.25} scale={20} blur={2} far={4} />
         <OrbitControls makeDefault maxPolarAngle={1.25} minDistance={4} maxDistance={32} enablePan />
       </Canvas>

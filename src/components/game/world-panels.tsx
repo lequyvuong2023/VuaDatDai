@@ -41,7 +41,7 @@ export function MapPanel({ province, coins, run }: { province: number; coins: nu
 
 type Item = { id: string; kind: string; name: string; icon: string; price: number; speed: number };
 
-export function ShopPanel({ me, myPlots, shopIndex, run }: { me: { outfit: string | null; vehicle: string | null }; myPlots: Plot[]; shopIndex: number; run: Run }) {
+export function ShopPanel({ me, myPlots, shopIndex, run }: { me: { outfit: string | null; vehicle: string | null; pants: string | null; shoes: string | null; jewelry: string | null }; myPlots: Plot[]; shopIndex: number; run: Run }) {
   const items = useQuery({ queryKey: ["shopItems"], staleTime: Infinity, queryFn: async () => (await supabase.from("shop_items").select("*").order("sort")).data as Item[] ?? [] });
   const owned = useQuery({ queryKey: ["owned"], queryFn: async () => (await supabase.from("owned_items").select("item_id")).data?.map((r) => r.item_id) ?? [] });
   const [plot, setPlot] = useState<number | null>(myPlots[0]?.id ?? null);
@@ -56,7 +56,7 @@ export function ShopPanel({ me, myPlots, shopIndex, run }: { me: { outfit: strin
       )}
       {(items.data ?? []).filter((i) => i.kind === kind).map((i) => {
         const has = owned.data?.includes(i.id);
-        const on = me.outfit === i.id || me.vehicle === i.id;
+        const on = [me.outfit, me.vehicle, me.pants, me.shoes, me.jewelry].includes(i.id);
         return (
           <div key={i.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border-2 bg-card p-2">
             <div className="min-w-0"><b>{i.icon} {i.name}</b>{kind === "vehicle" && <span className="text-xs text-muted-foreground"> · tốc độ x{i.speed}</span>}</div>
@@ -72,6 +72,9 @@ export function ShopPanel({ me, myPlots, shopIndex, run }: { me: { outfit: strin
     <>
       <p className="text-xs text-muted-foreground">Cửa hàng do nhà nước ảo (AI) quản lý giá · chỉ số giá {(shopIndex * 100).toFixed(1)} · giá đã gồm VAT 10% nộp kho bạc.</p>
       {section("outfit", "👕 Shop quần áo")}
+      {section("pants", "👖 Quần / váy")}
+      {section("shoes", "👟 Giày dép")}
+      {section("jewelry", "💍 Trang sức & phụ kiện")}
       {section("vehicle", "🛵 Shop phương tiện")}
       {section("decor", "🏮 Đồ trang trí nhà")}
     </>
@@ -98,7 +101,7 @@ export function CompanyPanel({ me, towers, profiles, demand, note, run }: {
     <>
       <Card title="📊 Nhu cầu NPC hôm nay (AI)">
         <div className="grid grid-cols-5 gap-1 text-center text-xs">
-          {(Object.keys(JOBS) as Job[]).map((j) => <div key={j} className="rounded-lg bg-card p-1">{JOBS[j].icon}<br /><b className={(demand[j] ?? 1) >= 1 ? "text-primary" : "text-destructive"}>x{(demand[j] ?? 1).toFixed(2)}</b></div>)}
+          {(Object.keys(JOBS) as Job[]).filter((j) => j !== "thief").map((j) => <div key={j} className="rounded-lg bg-card p-1">{JOBS[j].icon}<br /><b className={(demand[j] ?? 1) >= 1 ? "text-primary" : "text-destructive"}>x{(demand[j] ?? 1).toFixed(2)}</b></div>)}
         </div>
         {note && <p className="text-xs text-muted-foreground">📰 {note}</p>}
       </Card>
@@ -110,7 +113,7 @@ export function CompanyPanel({ me, towers, profiles, demand, note, run }: {
           </select>
           <input className="w-full rounded-xl border-2 bg-card px-3 py-2" placeholder="Tên công ty" value={name} onChange={(e) => setName(e.target.value)} />
           <select className="w-full rounded-xl border-2 bg-card px-3 py-2" value={ind} onChange={(e) => setInd(e.target.value as Job)}>
-            {(Object.keys(JOBS) as Job[]).map((j) => <option key={j} value={j}>{JOBS[j].icon} Ngành {JOBS[j].name}</option>)}
+            {(Object.keys(JOBS) as Job[]).filter((j) => j !== "thief").map((j) => <option key={j} value={j}>{JOBS[j].icon} Ngành {JOBS[j].name}</option>)}
           </select>
           <MoneyInput value={cap} onChange={setCap} placeholder="Vốn (tối thiểu 200 triệu)" />
           <Btn disabled={plot === null} onClick={() => act({ _action: "create", _plot: plot, _name: name, _industry: ind, _amount: Number(cap) }, "Đã mở công ty!")}>Mở công ty <span>+ lệ phí 3 tr</span></Btn>

@@ -100,6 +100,38 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: number
+          province: number
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: number
+          province: number
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: number
+          province?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       city_events: {
         Row: {
           cost: number
@@ -521,9 +553,14 @@ export type Database = {
           created_at: string
           edu_level: number
           id: string
+          jail_until: string | null
+          jewelry: string | null
           job: string | null
+          last_audit: string
           last_collect: string
+          last_steal: string | null
           outfit: string | null
+          pants: string | null
           player_code: number | null
           province: number
           quest_ends_at: string | null
@@ -535,6 +572,9 @@ export type Database = {
           school_level: number | null
           school_repeats: number
           school_started: string | null
+          shoes: string | null
+          stolen_unaudited: number
+          times_caught: number
           username: string
           vehicle: string | null
         }
@@ -546,9 +586,14 @@ export type Database = {
           created_at?: string
           edu_level?: number
           id: string
+          jail_until?: string | null
+          jewelry?: string | null
           job?: string | null
+          last_audit?: string
           last_collect?: string
+          last_steal?: string | null
           outfit?: string | null
+          pants?: string | null
           player_code?: number | null
           province?: number
           quest_ends_at?: string | null
@@ -560,6 +605,9 @@ export type Database = {
           school_level?: number | null
           school_repeats?: number
           school_started?: string | null
+          shoes?: string | null
+          stolen_unaudited?: number
+          times_caught?: number
           username: string
           vehicle?: string | null
         }
@@ -571,9 +619,14 @@ export type Database = {
           created_at?: string
           edu_level?: number
           id?: string
+          jail_until?: string | null
+          jewelry?: string | null
           job?: string | null
+          last_audit?: string
           last_collect?: string
+          last_steal?: string | null
           outfit?: string | null
+          pants?: string | null
           player_code?: number | null
           province?: number
           quest_ends_at?: string | null
@@ -585,6 +638,9 @@ export type Database = {
           school_level?: number | null
           school_repeats?: number
           school_started?: string | null
+          shoes?: string | null
+          stolen_unaudited?: number
+          times_caught?: number
           username?: string
           vehicle?: string | null
         }
@@ -1065,9 +1121,12 @@ export type Database = {
       school_enroll: { Args: never; Returns: undefined }
       school_question: { Args: never; Returns: string }
       school_sync: { Args: never; Returns: undefined }
+      send_chat: { Args: { _body: string }; Returns: undefined }
       shop_buy: { Args: { _item: string; _plot?: number }; Returns: number }
       shop_equip: { Args: { _item: string; _kind: string }; Returns: undefined }
       start_quest: { Args: { _quest: string }; Returns: undefined }
+      state_audit: { Args: never; Returns: Json }
+      steal: { Args: { _target: string }; Returns: Json }
       trade_stock: {
         Args: { _qty: number; _ticker: string }
         Returns: undefined

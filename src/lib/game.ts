@@ -3,7 +3,7 @@ import { PROVINCES } from "./provinces";
 // Client mirror of the server game rules (SQL functions are the authority).
 export type Terrain = "plain" | "river" | "forest" | "center";
 export type BuildingType = "farm" | "house" | "shop" | "tower";
-export type Job = "shipper" | "seller" | "builder" | "farmer" | "chef";
+export type Job = "shipper" | "seller" | "builder" | "farmer" | "chef" | "thief";
 
 export interface Plot {
   id: number;
@@ -42,6 +42,7 @@ export const JOBS: Record<Job, { name: string; icon: string; desc: string }> = {
   builder: { name: "Thầy xây dựng", icon: "👷", desc: "Sửa nhà, xây nhà, giám sát công trình" },
   farmer: { name: "Nông dân", icon: "🧑‍🌾", desc: "Trồng trọt, thu hoạch" },
   chef: { name: "Đầu bếp", icon: "👨‍🍳", desc: "Nấu ăn cho quán và nhà hàng" },
+  thief: { name: "Ăn trộm", icon: "🥷", desc: "Trộm tiền người cùng tỉnh, bị bắt thì giam 3 ngày" },
 };
 
 export const STOCKS = [
@@ -143,3 +144,6 @@ export function roundState(game: keyof typeof ROUNDS, now = Date.now()) {
   const { len, bet } = ROUNDS[game]; const e = now / 1000; const round = Math.floor(e / len); const t = e - round * len;
   return { round, betting: t < bet, left: Math.ceil(t < bet ? bet - t : len - t), phaseT: t - bet };
 }
+
+export const AUDIT_THRESHOLD = 10_000_000_000;
+export const JAIL_GAME_DAYS = 3;

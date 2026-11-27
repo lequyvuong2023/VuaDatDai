@@ -14,7 +14,12 @@ type Table = { id: string; game: string; name: string; stake: number; seats: (st
 const OUTFIT_ICON: Record<string, string> = { ao_thun: "👕", ao_ba_ba: "👚", hoodie: "🧥", dong_phuc: "🦺", ao_dai: "👘", vest: "🤵" };
 
 function CardFace({ c, on, onClick }: { c: number; on?: boolean; onClick?: () => void }) {
-  return <button onClick={onClick} className={`h-14 w-10 shrink-0 rounded-lg border-2 bg-background text-sm font-bold shadow-card transition ${isRed(c) ? "text-destructive" : "text-foreground"} ${on ? "-translate-y-2 border-primary" : ""}`}>{label(c)}</button>;
+  return (
+    <button onClick={onClick} className={`relative h-16 w-11 shrink-0 rounded-md border bg-linear-to-br from-white to-[#f1ede4] font-bold shadow-md transition ${isRed(c) ? "text-[#c8102e]" : "text-[#111]"} ${on ? "-translate-y-3 ring-2 ring-primary" : ""}`}>
+      <span className="absolute left-1 top-0.5 text-[11px] leading-none">{label(c)}</span>
+      <span className="text-xl">{label(c).slice(-1)}</span>
+    </button>
+  );
 }
 
 export function CardsPanel({ me, profiles }: { me: string; profiles: Profile[] }) {
