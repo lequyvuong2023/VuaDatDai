@@ -75,7 +75,7 @@ function Play() {
       const { data } = await supabase.from("notices").select("id,body").eq("seen", false).order("created_at").limit(10);
       if (!alive || !data?.length) return;
       data.forEach((n) => toast.warning(n.body, { duration: 12000 }));
-      setPersonal(data[data.length - 1].body);
+      setPersonal(data[data.length - 1]?.body ?? null);
       await supabase.from("notices").update({ seen: true }).in("id", data.map((n) => n.id));
     };
     pull();
