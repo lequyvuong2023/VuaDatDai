@@ -1124,6 +1124,7 @@ export type Database = {
       g_cost: { Args: { b: string }; Returns: number }
       g_distance_km: { Args: { a: number; b: number }; Returns: number }
       g_income: { Args: { b: string; lvl: number; t: string }; Returns: number }
+      g_is_player: { Args: never; Returns: boolean }
       g_land_price: { Args: { pid: number }; Returns: number }
       g_market_index: { Args: never; Returns: number }
       g_plot_value: {
