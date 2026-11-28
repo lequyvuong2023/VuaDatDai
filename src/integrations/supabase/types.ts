@@ -603,6 +603,30 @@ export type Database = {
         }
         Relationships: []
       }
+      notices: {
+        Row: {
+          body: string
+          created_at: string
+          id: number
+          seen: boolean
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: never
+          seen?: boolean
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: never
+          seen?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
       owned_items: {
         Row: {
           item_id: string
@@ -738,6 +762,8 @@ export type Database = {
           school_repeats: number
           school_started: string | null
           shoes: string | null
+          steal_day: string | null
+          steals_today: number
           stolen_unaudited: number
           times_caught: number
           title: string | null
@@ -773,6 +799,8 @@ export type Database = {
           school_repeats?: number
           school_started?: string | null
           shoes?: string | null
+          steal_day?: string | null
+          steals_today?: number
           stolen_unaudited?: number
           times_caught?: number
           title?: string | null
@@ -808,6 +836,8 @@ export type Database = {
           school_repeats?: number
           school_started?: string | null
           shoes?: string | null
+          steal_day?: string | null
+          steals_today?: number
           stolen_unaudited?: number
           times_caught?: number
           title?: string | null

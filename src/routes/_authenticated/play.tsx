@@ -68,6 +68,20 @@ function Play() {
   const [active, setActive] = useState<Feature | null>(null);
   const [menu, setMenu] = useState(true);
   const [noticeOff, setNoticeOff] = useState<string | null>(null);
+  const [personal, setPersonal] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const pull = async () => {
+      const { data } = await supabase.from("notices").select("id,body").eq("seen", false).order("created_at").limit(10);
+      if (!alive || !data?.length) return;
+      data.forEach((n) => toast.warning(n.body, { duration: 12000 }));
+      setPersonal(data[data.length - 1].body);
+      await supabase.from("notices").update({ seen: true }).in("id", data.map((n) => n.id));
+    };
+    pull();
+    const t = setInterval(pull, 8000);
+    return () => { alive = false; clearInterval(t); };
+  }, []);
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") setActive(null); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
   const [sel, setSel] = useState<number | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
@@ -124,7 +138,7 @@ function Play() {
   const province = meP.province;
   const concert = (d.events.data ?? []).find((e) => e.kind === "concert" && new Date(e.ends_at).getTime() > Date.now());
   const lastEvent = (d.events.data ?? [])[0];
-  const noticeText = lastEvent ? `${lastEvent.title} · ${PROVINCES[lastEvent.province ?? 0]?.name ?? "toàn quốc"}` : "Chào mừng tới Đế Chế Đất Vàng! Bấm ✕ để xem thành phố, chạm đất để đi.";
+  const noticeText = personal ?? (lastEvent ? `${lastEvent.title} · ${PROVINCES[lastEvent.province ?? 0]?.name ?? "toàn quốc"}` : "Chào mừng tới Đế Chế Đất Vàng! Bấm ✕ để xem thành phố, chạm đất để đi.");
   const notice = noticeOff === noticeText ? null : noticeText;
   const towers = [...owned.filter((p) => p.building === "tower" && p.owner_id === me),
     ...owned.filter((p) => p.building === "tower" && (d.rentals.data ?? []).some((r) => r.plot_id === p.id && r.tenant_id === me))];
@@ -463,12 +477,12 @@ function ThiefPanel({ me, province, profiles, run }: { me: string; province: num
   const targets = profiles.filter((p) => p.id !== me && p.province === province && p.approved && Number(p.coins) >= 1_000_000);
   return (
     <Card title="🥷 Ra tay (nghề Ăn trộm)">
-      <p className="text-xs text-muted-foreground">Trộm 1–5% tiền mặt (tối đa 20 triệu) của người cùng tỉnh. Mỗi 5 phút một lần. Bị bắt: phạt tới 5 triệu và giam 3 ngày game. Có tiền trộm mà giàu trên 10 tỷ sẽ bị nhà nước kiểm tra, tịch thu gấp đôi.</p>
+      <p className="text-xs text-muted-foreground">Trộm 1–5% tiền mặt (tối đa 20 triệu) của người cùng tỉnh. Mỗi 5 phút một lần, tối đa 10 lần/ngày, chỉ lấy tiền mặt. Bị bắt: giam 5 phút, phạt gấp 5 lần số định trộm (2 phần bồi thường nạn nhân, 3 phần vào kho bạc); thiếu tiền thì trừ tiết kiệm rồi tịch thu đất. Có tiền trộm mà giàu trên 10 tỷ sẽ bị nhà nước kiểm tra, tịch thu gấp đôi.</p>
       {targets.length === 0 && <p className="text-muted-foreground">Không có ai đáng trộm quanh đây.</p>}
       {targets.map((t) => (
         <Btn key={t.id} variant="danger" onClick={async () => {
           const r = (await run(() => supabase.rpc("steal", { _target: t.id }))) as { ok: boolean; amount?: number; fine?: number } | null;
-          if (r) r.ok ? toast.success(`Trót lọt! Lấy được ${vnd(r.amount ?? 0)}`) : toast.error(`🚔 Bị công an bắt! Phạt ${vnd(r.fine ?? 0)}, giam 3 ngày.`);
+          if (r) r.ok ? toast.success(`Trót lọt! Lấy được ${vnd(r.amount ?? 0)}`) : toast.error(`🚔 Bị công an bắt! Phạt ${vnd(r.fine ?? 0)}, giam 5 phút.`);
         }}>Trộm của {t.username} <span>{vnd(Number(t.coins))}</span></Btn>
       ))}
     </Card>

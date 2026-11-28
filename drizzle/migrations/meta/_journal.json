@@ -141,6 +141,13 @@
       "when": 1795832496545,
       "tag": "0019_auto_approve_players",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795832804848,
+      "tag": "0020_thief_fines_notices",
+      "breakpoints": true
     }
   ]
 }
