@@ -3,8 +3,6 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
-import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
-import { JOBS, type Job } from "@/lib/game";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -30,9 +28,7 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
-  const [job, setJob] = useState<Job>("shipper");
   const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState(false);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => { if (data.user) navigate({ to: "/play", replace: true }); });
@@ -47,10 +43,10 @@ function AuthPage() {
       if (!username.trim()) { toast.error("Nhập tên nhân vật"); setBusy(false); return; }
       const { data, error } = await supabase.auth.signUp({
         email, password,
-        options: { emailRedirectTo: window.location.origin + "/play", data: { username: username.trim(), job } },
+        options: { emailRedirectTo: window.location.origin + "/play", data: { username: username.trim() } },
       });
       if (error) toast.error(error.message);
-      else if (!data.session) setSent(true);
+      else if (!data.session) toast.error("Không tạo được phiên, thử đăng nhập lại");
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) toast.error("Sai email hoặc mật khẩu");
@@ -68,9 +64,6 @@ function AuthPage() {
       <div className="w-full max-w-md rounded-3xl border-2 bg-card p-6 shadow-card">
         <h1 className="text-center text-4xl font-extrabold text-primary">Đế Chế Đất Vàng</h1>
         <p className="mb-5 text-center text-sm text-muted-foreground">Khởi nghiệp với 100 triệu và một mảnh đất</p>
-        {sent ? (
-          <p className="rounded-xl bg-secondary p-4 text-center">📧 Kiểm tra email <b>{email}</b> và bấm vào đường dẫn xác nhận để vào game.</p>
-        ) : (
           <>
             <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
               {(["up", "in"] as const).map((m) => (
@@ -85,19 +78,6 @@ function AuthPage() {
               )}
               <input className="w-full rounded-xl border-2 bg-background px-3 py-2" type="email" placeholder="Email" required value={email} onChange={(e) => setEmail(e.target.value)} />
               <input className="w-full rounded-xl border-2 bg-background px-3 py-2" type="password" placeholder="Mật khẩu (ít nhất 6 ký tự)" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
-              {mode === "up" && (
-                <div>
-                  <p className="mb-2 text-sm font-bold">Chọn nghề khởi đầu</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(Object.keys(JOBS) as Job[]).map((j) => (
-                      <button type="button" key={j} onClick={() => setJob(j)}
-                        className={`rounded-xl border-2 p-2 text-left text-sm ${job === j ? "border-primary bg-secondary" : "bg-background"}`}>
-                        <span className="text-lg">{JOBS[j].icon}</span> <b>{JOBS[j].name}</b>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
               <button disabled={busy} className="w-full rounded-xl bg-primary py-3 font-bold text-primary-foreground shadow-tile disabled:opacity-50">
                 {mode === "up" ? "Tạo tài khoản" : "Vào game"}
               </button>
@@ -107,12 +87,9 @@ function AuthPage() {
               <button onClick={() => social("google")} className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-google-border bg-google py-2.5 font-medium text-google-foreground">
                 {GOOGLE_SVG} Continue with Google
               </button>
-              <button onClick={() => social("lovable")} className="flex w-full items-center justify-center gap-2.5 rounded-xl border-2 bg-card py-2.5 font-medium">
-                <LovableMark className="size-[18px]" /> Continue with Lovable
-              </button>
+
             </div>
           </>
-        )}
       </div>
     </main>
   );

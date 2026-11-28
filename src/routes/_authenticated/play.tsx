@@ -119,14 +119,6 @@ function Play() {
     </div>
   );
 
-  if (!meP.approved && !isAdmin) return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-3 px-4 text-center">
-      <h1 className="text-3xl font-extrabold text-primary">⏳ Đang chờ duyệt</h1>
-      <p className="max-w-md text-muted-foreground">Tài khoản <b>{meP.username}</b> (ID #{meP.player_code}) đã được tạo. Quản trị viên sẽ duyệt để bạn vào thành phố. Trang này tự cập nhật.</p>
-      <button onClick={signOut} className="underline">Đăng xuất</button>
-    </div>
-  );
-
   const myPlots = owned.filter((p) => p.owner_id === me);
   const worth = Number(meP.coins) + Number(meP.savings) + myPlots.reduce((a, p) => a + plotValue(owned, p), 0);
   const province = meP.province;

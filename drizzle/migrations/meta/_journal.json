@@ -134,6 +134,13 @@
       "when": 1795832175569,
       "tag": "0018_fix_achievements_append",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795832496545,
+      "tag": "0019_auto_approve_players",
+      "breakpoints": true
     }
   ]
 }
