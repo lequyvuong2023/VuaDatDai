@@ -63,6 +63,7 @@ export function useGameData(uid: string) {
     const pending = new Set<string>();
     const bump = (k: string) => { pending.add(k); clearTimeout(t); t = setTimeout(() => { for (const key of pending) void qc.invalidateQueries({ queryKey: [key] }); pending.clear(); }, 300); };
     const ch = supabase.channel(`city-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles" }, () => bump("profiles"))
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "plots" }, () => { bump("plots"); bump("ownedPlots"); })
       .on("postgres_changes", { event: "*", schema: "public", table: "rentals" }, () => bump("rentals"))
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "city_events" }, () => bump("events"))

@@ -1809,6 +1809,10 @@ export type Database = {
         Returns: undefined
       }
       quest_board: { Args: never; Returns: Json }
+      rename_character: {
+        Args: { _expected: string; _name: string }
+        Returns: Json
+      }
       round_bet: {
         Args: { _amount: number; _game: string; _pick: string }
         Returns: number

@@ -7,6 +7,8 @@ import { CardsPanel } from "@/components/game/cards-panel";
 import { BoardsPanel } from "@/components/game/boards-panel";
 import { MiniGames } from "@/components/game/minigames";
 import { Button } from "@/components/ui/button";
+import { Pencil } from "lucide-react";
+import { RenameDialog } from "@/components/game/rename-dialog";
 import { useTableDriver } from "@/hooks/use-table-driver";
 import { Chat } from "@/components/game/chat";
 import { WardrobePanel } from "@/components/game/wardrobe";
@@ -69,6 +71,7 @@ function Play() {
   useTableDriver();
   const [active, setActive] = useState<Feature | null>(null);
   const [menu, setMenu] = useState(true);
+  const [renaming, setRenaming] = useState(false);
   const [noticeOff, setNoticeOff] = useState<string | null>(null);
   const [personal, setPersonal] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
@@ -183,7 +186,10 @@ function Play() {
               <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-xl border bg-background/70 p-2">
                 <button onClick={() => open("profile")} aria-label="Hồ sơ" className="flex size-11 items-center justify-center rounded-full border-2 border-teal text-xl" style={{ background: avatar.color }}>🧑</button>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-extrabold">{meP.username} <span className="text-xs font-normal text-muted-foreground">#{meP.player_code}</span></p>
+                  <div className="flex min-w-0 items-center gap-1">
+                    <p className="min-w-0 truncate text-sm font-extrabold">{meP.username} <span className="text-xs font-normal text-muted-foreground">#{meP.player_code}</span></p>
+                    <Button variant="ghost" size="icon" aria-label="Đổi tên" title="Đổi tên" className="size-7 shrink-0 text-primary" onClick={() => setRenaming(true)}><Pencil /></Button>
+                  </div>
                   <p className="truncate text-[11px] text-muted-foreground">📍 {PROVINCES[province]?.name} · {meP.job ? `${JOBS[meP.job as Job].icon} ${JOBS[meP.job as Job].name}` : "Chưa có nghề"} · 👥 {profiles.length}</p>
                   <p className="truncate text-[11px] font-bold text-primary">{titleLabel(meP.title) ?? titleOf(worth)}</p>
                 </div>
@@ -288,6 +294,7 @@ function Play() {
             {active === "family" && <p className="text-muted-foreground">👨‍👩‍👧 Tính năng Gia đình (kết hôn, con cái, thừa kế) đang được xây dựng.</p>}
             {active === "profile" && <Card title="Tài khoản">
               <p>{meP.username} · ID #{meP.player_code} · {titleLabel(meP.title) ?? "Chưa đeo danh hiệu"}</p>
+              <Button variant="outline" onClick={() => setRenaming(true)}><Pencil />Đổi tên</Button>
               <p>Tài sản: <b>{vnd(worth)}</b> · {myPlots.length} ô đất · Tiết kiệm {vnd(Number(meP.savings))}</p>
               <Btn variant="soft" onClick={() => setViewing(me)}>Xem hồ sơ như người khác thấy</Btn>
               <Btn variant="soft" onClick={() => open("rewards")}>Thành tựu & danh hiệu</Btn>
@@ -297,6 +304,7 @@ function Play() {
         </div>
       </div>
       <ProfileDialog id={viewing} profiles={profiles} plots={owned} onClose={() => setViewing(null)} />
+      {renaming && <RenameDialog id={me} current={meP.username} coins={Number(meP.coins)} onClose={() => setRenaming(false)} />}
     </main>
   );
 }

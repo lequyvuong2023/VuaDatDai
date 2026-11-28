@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Đổi tên từ Hồ sơ/thẻ nhân vật: phí 5 triệu, kiểm tra tên/số dư, lưu và đồng bộ ngay
 - [ ] Đồng hồ mọi lượt bài/cờ; hết giờ bỏ lượt tự động; gọn chat và khu trò chơi
 - [ ] Nhiều người chơi chung bản đồ, đăng nhập (email, Google, Lovable)
 - [ ] Lưu game theo tài khoản trên máy chủ

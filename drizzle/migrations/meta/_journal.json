@@ -225,6 +225,13 @@
       "when": 1795857040072,
       "tag": "0031_savings_profit_and_business_relief",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1795857752980,
+      "tag": "0032_character_rename",
+      "breakpoints": true
     }
   ]
 }
