@@ -38,3 +38,7 @@ use the editor.
 - NPC players use fixed ids in src/lib/npc.ts; clients call npc_tick every 2s to let NPCs join (after 5s) and move. NPC stakes come from / return to the treasury. Why: no cron, no fake accounts.
 - Cờ tướng/cờ cá ngựa are server-authoritative in src/lib/board.functions.ts with rules in src/lib/xiangqi.ts and src/lib/ludo.ts. Why: same anti-cheat model as cards.
 - Turn deadlines and skip transitions live in src/lib/turns.ts; the play screen drives table clocks even when panels are closed. Why: late moves cannot bypass deadlines and timeouts never play a move on the user's behalf.
+- Main /play screen is one locked viewport (h-dvh overflow-hidden): city in the background, menu card with a 4-column feature grid, and every feature opens in one feature window (activeFeature state) that scrolls internally. Why: user wants no page scrolling and no content pushed below the menu.
+- Land auctions (auction_*) and direct land transfers (offer_*) are server RPCs; a plot under an open auction can only change owner through auction_settle (trigger g_block_auctioned). Why: no double-sales or bypass.
+- Achievements are computed by public.g_achievements(); labels live in src/lib/achievements.ts; quest/wheel rewards are paid from the treasury. Why: titles cannot be faked and rewards do not inflate money.
+- Leaving a card/board table mid-game forfeits the stake and an NPC takes the seat. Why: remaining players never get stuck.

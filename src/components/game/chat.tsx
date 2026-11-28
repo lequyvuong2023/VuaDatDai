@@ -2,13 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { titleLabel } from "@/lib/achievements";
+import { PROVINCES } from "@/lib/provinces";
 import { ChevronDown, ChevronUp, MessageCircle, Send } from "lucide-react";
 
 type Msg = { id: number; user_id: string; province: number; body: string; created_at: string };
 const BUBBLE_MS = 7000;
 
-// Province chat; recent messages also show as speech bubbles over each player.
-export function Chat({ province, profiles, onBubbles }: { province: number; profiles: { id: string; username: string }[]; onBubbles: (b: Record<string, string>) => void }) {
+// Server-wide chat; recent messages also show as speech bubbles over each player.
+export function Chat({ profiles, onBubbles, onView }: { profiles: { id: string; username: string; title?: string | null }[]; onBubbles: (b: Record<string, string>) => void; onView: (id: string) => void }) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [open, setOpen] = useState(true);
@@ -19,13 +21,13 @@ export function Chat({ province, profiles, onBubbles }: { province: number; prof
     let alive = true;
     setMsgs([]);
     onBubbles({});
-    supabase.from("chat_messages").select("*").eq("province", province).order("id", { ascending: false }).limit(40)
+    supabase.from("chat_messages").select("*").order("id", { ascending: false }).limit(40)
       .then(({ data }) => { if (alive) setMsgs((data ?? []).reverse()); });
-    const ch = supabase.channel(`chat-${province}-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: `province=eq.${province}` },
+    const ch = supabase.channel(`chat-all-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" },
         ({ new: m }) => setMsgs((x) => x.some(item => item.id === (m as Msg).id) ? x : [...x.slice(-59), m as Msg])).subscribe();
     return () => { alive = false; supabase.removeChannel(ch); };
-  }, [province]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (nearBottom.current) box.current?.scrollTo({ top: box.current.scrollHeight });
     const calc = () => {
@@ -49,13 +51,13 @@ export function Chat({ province, profiles, onBubbles }: { province: number; prof
   return (
     <div className="min-w-0 shrink-0 border-b bg-background/60">
       <Button variant="ghost" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="h-10 w-full justify-between rounded-none px-4 text-xs">
-        <span className="flex items-center gap-2"><MessageCircle className="size-4" /> Chat tỉnh <span className="text-muted-foreground">· {msgs.length}</span></span>{open ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+        <span className="flex items-center gap-2"><MessageCircle className="size-4" /> Chat toàn server <span className="text-muted-foreground">· {msgs.length}</span></span>{open ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
       </Button>
       {open && (
         <div className="px-3 pb-3">
           <div ref={box} onScroll={() => { const el = box.current; if (el) nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40; }} className="h-28 space-y-2 overflow-y-auto overscroll-contain pr-1 text-xs">
             {msgs.length === 0 && <p className="text-muted-foreground">Chưa có tin nhắn.</p>}
-            {msgs.map((m) => <div key={m.id} className="min-w-0"><p className="flex items-center justify-between gap-2"><b className="truncate text-primary">{name(m.user_id)}</b><time className="shrink-0 text-[10px] text-muted-foreground">{new Date(m.created_at).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}</time></p><p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{m.body}</p></div>)}
+            {msgs.map((m) => <div key={m.id} className="min-w-0"><p className="flex items-center justify-between gap-2"><button type="button" onClick={() => onView(m.user_id)} className="min-w-0 truncate text-left font-bold text-primary hover:underline">{name(m.user_id)}{titleLabel(profiles.find((p) => p.id === m.user_id)?.title) ? <span className="ml-1 text-[10px] font-semibold text-muted-foreground">{titleLabel(profiles.find((p) => p.id === m.user_id)?.title)}</span> : null}<span className="ml-1 text-[10px] font-normal text-muted-foreground">· {PROVINCES[m.province]?.name}</span></button><time className="shrink-0 text-[10px] text-muted-foreground">{new Date(m.created_at).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}</time></p><p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{m.body}</p></div>)}
           </div>
           <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); void send(); }}>
             <input aria-label="Tin nhắn" disabled={sending} value={text} onChange={(e) => setText(e.target.value)} maxLength={200} placeholder="Nhập tin nhắn…" className="h-10 min-w-0 flex-1 rounded-lg border bg-card px-3 text-sm" />

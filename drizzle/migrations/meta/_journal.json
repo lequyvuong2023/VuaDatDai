@@ -120,6 +120,20 @@
       "when": 1795831152022,
       "tag": "0016_restrict_shared_reads_to_players",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795831802737,
+      "tag": "0017_auctions_offers_titles_quests_wheel",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795832175569,
+      "tag": "0018_fix_achievements_append",
+      "breakpoints": true
     }
   ]
 }

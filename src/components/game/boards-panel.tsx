@@ -95,7 +95,7 @@ export function BoardsPanel({ me, profiles }: { me: string; profiles: Profile[] 
   const [game, setGame] = useState<"xiangqi" | "ludo">("xiangqi");
   const [stake, setStake] = useState("1000000");
   const tables = useQuery({ queryKey: ["boardTables"], queryFn: async () => (await supabase.from("board_tables").select("*").order("created_at", { ascending: false }).limit(30)).data as Table[] ?? [] });
-  const table = tables.data?.find((t) => t.id === openId) ?? tables.data?.find((t) => t.seats.includes(me));
+  const table = tables.data?.find((t) => t.id === openId) ?? tables.data?.find((t) => t.seats.includes(me) && t.status === "playing");
   async function go(data: Act, ok?: string) {
     try {
       const r = await act({ data });
@@ -149,10 +149,15 @@ export function BoardsPanel({ me, profiles }: { me: string; profiles: Profile[] 
       {table.status === "waiting" && mySeat >= 0 && (
         <div className="grid grid-cols-2 gap-2">
           <Btn disabled={table.seats.filter(Boolean).length < 2} onClick={() => go({ action: "start", tableId: table.id }, "Bắt đầu!")}>Bắt đầu ván</Btn>
-          <Btn variant="soft" onClick={async () => { await go({ action: "leave", tableId: table.id }); setOpenId(null); }}>Rời bàn</Btn>
         </div>
       )}
-      {mySeat < 0 && <Btn variant="soft" onClick={() => setOpenId(null)}>← Danh sách bàn</Btn>}
+      <Btn variant="soft" onClick={async () => {
+        if (mySeat >= 0) {
+          if (table.status === "playing" && !window.confirm("Thoát khi đang chơi sẽ mất tiền cược, NPC sẽ chơi thay bạn. Thoát?")) return;
+          if (!(await go({ action: "leave", tableId: table.id }))) return;
+        }
+        setOpenId(null); qc.invalidateQueries({ queryKey: ["boardTables"] });
+      }}>🚪 Thoát phòng về sảnh</Btn>
       <p className="text-xs text-muted-foreground">{table.game === "xiangqi" ? "Đỏ đi trước. Chạm quân rồi chạm ô sáng để đi. Chiếu bí hoặc đối phương hết nước là thắng." : "Gieo 6 mới ra quân, được 6 hoặc đá ngựa thì đi tiếp. Đưa đủ 4 ngựa về chuồng là thắng."}</p>
     </Card>
   );

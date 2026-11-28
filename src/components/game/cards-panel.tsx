@@ -35,7 +35,7 @@ export function CardsPanel({ me, profiles }: { me: string; profiles: Profile[] }
   const [pick, setPick] = useState<number[]>([]);
 
   const tables = useQuery({ queryKey: ["cardTables"], queryFn: async () => (await supabase.from("card_tables").select("*").order("created_at", { ascending: false }).limit(30)).data as Table[] ?? [] });
-  const table = tables.data?.find((t) => t.id === openId) ?? tables.data?.find((t) => t.seats.includes(me));
+  const table = tables.data?.find((t) => t.id === openId) ?? tables.data?.find((t) => t.seats.includes(me) && t.status === "playing");
   const hand = useQuery({ queryKey: ["hand", table?.id, table?.updated_at], enabled: !!table, queryFn: async () => { if (!table) return []; return (await supabase.from("card_hands").select("cards").eq("table_id", table.id).eq("user_id", me).maybeSingle()).data?.cards ?? []; } });
   async function go(data: { action: "create" | "join" | "leave" | "start" | "play" | "pass" | "timeout" | "npc_tick"; tableId?: string; game?: CardGame; stake?: number; name?: string; cards?: number[] }, ok?: string) {
     try {
@@ -120,10 +120,15 @@ export function CardsPanel({ me, profiles }: { me: string; profiles: Profile[] }
       {table.status === "waiting" && mySeat >= 0 && (
         <div className="grid grid-cols-2 gap-2">
           <Btn disabled={table.seats.filter(Boolean).length < 2} onClick={() => go({ action: "start", tableId: table.id }, "Chia bài!")}>Bắt đầu ván</Btn>
-          <Btn variant="soft" onClick={async () => { await go({ action: "leave", tableId: table.id }); setOpenId(null); }}>Rời bàn</Btn>
         </div>
       )}
-      {mySeat < 0 && <Btn variant="soft" onClick={() => setOpenId(null)}>← Danh sách bàn</Btn>}
+      <Btn variant="soft" onClick={async () => {
+        if (mySeat >= 0) {
+          if (table.status === "playing" && !window.confirm("Thoát khi đang chơi sẽ mất tiền cược, NPC sẽ chơi thay bạn. Thoát?")) return;
+          if (!(await go({ action: "leave", tableId: table.id }))) return;
+        }
+        setOpenId(null); setPick([]); qc.invalidateQueries({ queryKey: ["cardTables"] });
+      }}>🚪 Thoát phòng về sảnh</Btn>
       <p className="text-xs text-muted-foreground">{table.game === "tienlen" ? "Miền Bắc: chặn lá đơn phải cùng chất, đôi cùng màu, sảnh cùng chất. Tứ quý / 3 đôi thông chặt heo." : "Sâm lốc: 10 lá, so theo số, không xét chất. Tứ quý chặt heo."}</p>
     </Card>
   );

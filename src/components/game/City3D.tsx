@@ -1,6 +1,6 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { Environment, Lightformer, OrbitControls, ContactShadows, Html } from "@react-three/drei";
+import { Environment, Lightformer, OrbitControls, Html } from "@react-three/drei";
 import type { OrbitControls as OrbitImpl } from "three-stdlib";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -63,6 +63,9 @@ function Building({ type, level, seed }: { type: string; level: number; seed: nu
         ))}
         <mesh position={[0, h + 0.14, -0.05]} rotation={[0, Math.PI / 4, 0]} castShadow><coneGeometry args={[0.6, 0.28, 4]} /><meshStandardMaterial color={roof} flatShading /></mesh>
         <mesh position={[0, 0.13, 0.376]}><planeGeometry args={[0.18, 0.26]} /><meshStandardMaterial color="#6b4428" /></mesh>
+        <mesh position={[0, 0.015, 0.43]} receiveShadow><boxGeometry args={[0.3, 0.03, 0.12]} /><meshStandardMaterial color="#c9c2b5" /></mesh>
+        <mesh position={[0.2, h + 0.2, -0.2]} castShadow><boxGeometry args={[0.08, 0.22, 0.08]} /><meshStandardMaterial color="#8a5a44" /></mesh>
+        <mesh position={[-0.42, 0.08, 0.3]} castShadow><sphereGeometry args={[0.1, 8, 8]} /><meshStandardMaterial color="#4f8a3f" roughness={1} /></mesh>
       </group>
     );
   }
@@ -105,6 +108,18 @@ function Decor({ item, slot }: { item: string; slot: number }) {
     }
   })();
   return <group position={[x, 0, z]}>{body}</group>;
+}
+
+// Clock offset so DOM click handlers can stamp burst times on the three.js clock.
+let startT = 0;
+function ClockSync() { useFrame(({ clock }) => { startT = performance.now() / 1000 - clock.elapsedTime; }); return null; }
+
+// Speckled grass so the big ground plane does not read as a flat placeholder.
+function grassTexture() {
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const g = c.getContext("2d")!; g.fillStyle = "#8fb06a"; g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 900; i++) { g.fillStyle = ["#7fa25c", "#9cbd72", "#86a862", "#a6c47c"][i % 4]!; g.fillRect(Math.random() * 128, Math.random() * 128, 2, 2); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(30, 30); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
 const DAY_SKY = new THREE.Color("#cfe6f2"), DUSK_SKY = new THREE.Color("#f0a873"), NIGHT_SKY = new THREE.Color("#0f1a33"), RAIN_SKY = new THREE.Color("#8e9aa6");
@@ -170,6 +185,25 @@ function Lamps({ off }: { off: number }) {
     </group>))}</>;
 }
 
+// Short golden burst where the player taps, as feedback for the move order.
+export const burst = { x: 0, z: 0, t: -10 };
+function TapBurst() {
+  const ref = useRef<THREE.Points>(null);
+  const n = 24;
+  const geo = useMemo(() => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3)); return g; }, []);
+  const mat = useRef<THREE.PointsMaterial>(null);
+  useFrame(({ clock }) => {
+    const age = clock.elapsedTime - burst.t;
+    if (!ref.current || !mat.current) return;
+    ref.current.visible = age >= 0 && age < 0.6;
+    if (!ref.current.visible) return;
+    const pos = geo.attributes["position"] as THREE.BufferAttribute;
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, r = age * 0.9; pos.setXYZ(i, burst.x + Math.cos(a) * r, 0.05 + Math.sin(age * 5) * 0.15 * (i % 2), burst.z + Math.sin(a) * r); }
+    pos.needsUpdate = true; mat.current.opacity = 1 - age / 0.6;
+  });
+  return <points ref={ref} geometry={geo} visible={false}><pointsMaterial ref={mat} color="#ffd24d" size={0.07} transparent depthWrite={false} /></points>;
+}
+
 // Townsfolk walking along the gaps between plots.
 function Walkers({ off }: { off: number }) {
   const group = useRef<THREE.Group>(null);
@@ -193,7 +227,7 @@ function Walkers({ off }: { off: number }) {
     </group>))}</group>;
 }
 
-export interface Avatar { id: string; name: string; color: string; pants: string; shoes: string; jewelry: string | null; vehicle: string | null; speed: number }
+export interface Avatar { id: string; name: string; title?: string | null; color: string; pants: string; shoes: string; jewelry: string | null; vehicle: string | null; speed: number }
 type Remote = Avatar & { x: number; z: number; ry: number; t: number; moving?: boolean };
 const VEH_COLOR: Record<string, string> = { xe_dap: "#2f6fb0", xe_may: "#c0392b", xe_ga: "#f1f1f1", o_to: "#d4a017", sieu_xe: "#e8491d" };
 export const keys: Record<string, boolean> = {};
@@ -207,8 +241,11 @@ function Bubble({ text }: { text: string }) {
 function Person({ a, me, moving, bubble }: { a: Avatar; me?: boolean; moving?: boolean; bubble?: string | undefined }) {
   const car = a.vehicle === "o_to" || a.vehicle === "sieu_xe";
   const legL = useRef<THREE.Group>(null), legR = useRef<THREE.Group>(null), armL = useRef<THREE.Group>(null), armR = useRef<THREE.Group>(null);
+  const body = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
-    const sw = moving && !a.vehicle ? Math.sin(clock.elapsedTime * 10) * 0.6 : 0;
+    const t = clock.elapsedTime;
+    const sw = moving && !a.vehicle ? Math.sin(t * 10) * 0.6 : 0;
+    if (body.current) body.current.position.y = (a.vehicle ? 0.08 : 0) + (moving ? Math.abs(Math.sin(t * 10)) * 0.012 : Math.sin(t * 2) * 0.003);
     if (legL.current) legL.current.rotation.x = sw; if (legR.current) legR.current.rotation.x = -sw;
     if (armL.current) armL.current.rotation.x = -sw * 0.8; if (armR.current) armR.current.rotation.x = sw * 0.8;
   });
@@ -216,6 +253,7 @@ function Person({ a, me, moving, bubble }: { a: Avatar; me?: boolean; moving?: b
   const skin = "#f1c9a5";
   return (
     <group>
+      <mesh position={[0, 0.003, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[car ? 0.24 : 0.08, 16]} /><meshBasicMaterial color="#000" transparent opacity={0.28} depthWrite={false} /></mesh>
       {a.vehicle && (car ? (
         <group position={[0, 0.09, 0]}>
           <mesh castShadow><boxGeometry args={[0.28, 0.1, 0.5]} /><meshPhysicalMaterial color={VEH_COLOR[a.vehicle] ?? "#d4a017"} metalness={0.6} roughness={0.25} clearcoat={1} /></mesh>
@@ -228,7 +266,7 @@ function Person({ a, me, moving, bubble }: { a: Avatar; me?: boolean; moving?: b
           {[0.12, -0.12].map((z) => <mesh key={z} position={[0, -0.02, z]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.045, 0.012, 6, 16]} /><meshStandardMaterial color="#111" /></mesh>)}
         </group>
       ))}
-      {!car && <group position={[0, y0, 0]}>
+      {!car && <group ref={body} position={[0, y0, 0]}>
         {/* legs with pants and shoes */}
         {([[-0.028, legL], [0.028, legR]] as const).map(([x, r]) => (
           <group key={x} ref={r} position={[x, 0.12, 0]}>
@@ -247,6 +285,7 @@ function Person({ a, me, moving, bubble }: { a: Avatar; me?: boolean; moving?: b
         {/* head + hair */}
         <mesh position={[0, 0.275, 0]} castShadow><sphereGeometry args={[0.042, 16, 16]} /><meshStandardMaterial color={skin} roughness={0.6} /></mesh>
         <mesh position={[0, 0.292, -0.006]}><sphereGeometry args={[0.044, 16, 16, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#1e1410" /></mesh>
+        {[-0.015, 0.015].map((x) => <mesh key={x} position={[x, 0.28, 0.039]}><sphereGeometry args={[0.006, 6, 6]} /><meshBasicMaterial color="#1a1a1a" /></mesh>)}
         {/* jewelry */}
         {a.jewelry === "day_chuyen_vang" && <mesh position={[0, 0.225, 0.018]} rotation={[Math.PI / 2.4, 0, 0]}><torusGeometry args={[0.03, 0.005, 6, 20]} /><meshStandardMaterial color="#f2c230" metalness={1} roughness={0.2} emissive="#7a5a00" emissiveIntensity={0.3} /></mesh>}
         {a.jewelry === "dong_ho" && <mesh position={[0.066, 0.135, 0]}><torusGeometry args={[0.014, 0.005, 6, 12]} /><meshStandardMaterial color="#e0e0e0" metalness={1} roughness={0.15} /></mesh>}
@@ -256,6 +295,7 @@ function Person({ a, me, moving, bubble }: { a: Avatar; me?: boolean; moving?: b
       <Html position={[0, 0.48, 0]} center distanceFactor={8} style={{ pointerEvents: "none" }}>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
           {bubble && <Bubble text={bubble} />}
+          {a.title && <div style={{ whiteSpace: "nowrap", fontSize: 9, fontWeight: 800, padding: "0 5px", borderRadius: 6, background: "#7a1fa2", color: "#fff", marginBottom: 1 }}>{a.title}</div>}
           <div style={{ whiteSpace: "nowrap", fontSize: 11, fontWeight: 700, padding: "1px 6px", borderRadius: 8, background: me ? "#f2b632" : "rgba(255,255,255,.85)", color: "#222" }}>{a.name}</div>
         </div>
       </Html>
@@ -361,6 +401,7 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
   decor: { plot_id: number; slot: number; item_id: string }[]; avatar: Avatar; province: number; concert: boolean; bubbles: Record<string, string>;
 }) {
   const off = ((GRID - 1) * SIZE) / 2;
+  const grass = useMemo(() => grassTexture(), []);
   const trees = useMemo(() => plots.filter((p) => p.terrain === "forest" && !p.building), [plots]);
   const pos = (id: number) => [((id % 100) % GRID) * SIZE - off, Math.floor((id % 100) / GRID) * SIZE - off] as const;
   useEffect(() => {
@@ -388,21 +429,22 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
           <Lightformer intensity={1.5} position={[0, 5, 0]} scale={[10, 10, 1]} />
           <Lightformer intensity={0.8} color="#ffd9a0" position={[-5, 1, -1]} rotation-y={Math.PI / 2} scale={[20, 1, 1]} />
         </Environment>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.16, 0]} receiveShadow onClick={(e) => { e.stopPropagation(); moveTarget.x = e.point.x; moveTarget.z = e.point.z; moveTarget.on = true; }}>
-          <planeGeometry args={[90, 90]} /><meshStandardMaterial color="#8fb06a" />
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.16, 0]} receiveShadow onClick={(e) => { e.stopPropagation(); moveTarget.x = e.point.x; moveTarget.z = e.point.z; moveTarget.on = true; burst.x = e.point.x; burst.z = e.point.z; burst.t = performance.now() / 1000 - startT; }}>
+          <planeGeometry args={[90, 90]} /><meshStandardMaterial color="#ffffff" map={grass} roughness={1} />
         </mesh>
         {plots.map((p) => {
           const [x, z] = pos(p.id);
           const ring = selected === p.id ? SELECT : p.owner_id === me ? OWN : p.owner_id ? OTHER : null;
           return (
             <group key={p.id} position={[x, 0, z]}
-              onClick={(e) => { e.stopPropagation(); onSelect(p.id); moveTarget.x = e.point.x; moveTarget.z = e.point.z; moveTarget.on = true; }}
+              onClick={(e) => { e.stopPropagation(); onSelect(p.id); moveTarget.x = e.point.x; moveTarget.z = e.point.z; moveTarget.on = true; burst.x = e.point.x; burst.z = e.point.z; burst.t = performance.now() / 1000 - startT; }}
               onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = "pointer"; }}
               onPointerOut={() => { document.body.style.cursor = ""; }}>
               <mesh position={[0, -0.08, 0]} receiveShadow>
                 <boxGeometry args={[SIZE * 0.86, p.terrain === "river" ? 0.1 : 0.16, SIZE * 0.86]} />
                 <meshStandardMaterial color={TERRAIN_COLOR[p.terrain]} roughness={p.terrain === "river" ? 0.2 : 0.9} />
               </mesh>
+              <mesh position={[0, -0.155, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[SIZE * 0.95, SIZE * 0.95]} /><meshStandardMaterial color="#c9c4b8" roughness={0.95} /></mesh>
               {ring && (
                 <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
                   <ringGeometry args={[SIZE * 0.36, SIZE * 0.43, 4, 1, Math.PI / 4]} />
@@ -420,7 +462,8 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
         })}
         {concert && <Stage x={0} z={off + SIZE * 1.4} />}
         <Player me={avatar} province={province} limit={off + SIZE} bubbles={bubbles} />
-        <ContactShadows position={[0, 0.01, 0]} opacity={0.25} scale={20} blur={2} far={4} />
+        <TapBurst />
+        <ClockSync />
         <OrbitControls makeDefault maxPolarAngle={1.25} minDistance={4} maxDistance={32} enablePan />
       </Canvas>
       <div className="pointer-events-none absolute bottom-14 left-3 grid grid-cols-3 gap-1 sm:bottom-12">

@@ -425,6 +425,119 @@ export type Database = {
         }
         Relationships: []
       }
+      land_auctions: {
+        Row: {
+          created_at: string
+          current_bid: number | null
+          ends_at: string
+          id: string
+          leader_id: string | null
+          plot_id: number
+          seller_id: string
+          start_price: number
+          status: string
+          step: number
+        }
+        Insert: {
+          created_at?: string
+          current_bid?: number | null
+          ends_at: string
+          id?: string
+          leader_id?: string | null
+          plot_id: number
+          seller_id: string
+          start_price: number
+          status?: string
+          step: number
+        }
+        Update: {
+          created_at?: string
+          current_bid?: number | null
+          ends_at?: string
+          id?: string
+          leader_id?: string | null
+          plot_id?: number
+          seller_id?: string
+          start_price?: number
+          status?: string
+          step?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "land_auctions_leader_id_fkey"
+            columns: ["leader_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "land_auctions_plot_id_fkey"
+            columns: ["plot_id"]
+            isOneToOne: false
+            referencedRelation: "plots"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "land_auctions_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      land_offers: {
+        Row: {
+          created_at: string
+          from_id: string
+          id: string
+          plot_id: number
+          price: number
+          status: string
+          to_id: string
+        }
+        Insert: {
+          created_at?: string
+          from_id: string
+          id?: string
+          plot_id: number
+          price: number
+          status?: string
+          to_id: string
+        }
+        Update: {
+          created_at?: string
+          from_id?: string
+          id?: string
+          plot_id?: number
+          price?: number
+          status?: string
+          to_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "land_offers_from_id_fkey"
+            columns: ["from_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "land_offers_plot_id_fkey"
+            columns: ["plot_id"]
+            isOneToOne: false
+            referencedRelation: "plots"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "land_offers_to_id_fkey"
+            columns: ["to_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       loans: {
         Row: {
           balance: number
@@ -609,6 +722,7 @@ export type Database = {
           job: string | null
           last_audit: string
           last_collect: string
+          last_spin: string | null
           last_steal: string | null
           outfit: string | null
           pants: string | null
@@ -626,6 +740,7 @@ export type Database = {
           shoes: string | null
           stolen_unaudited: number
           times_caught: number
+          title: string | null
           username: string
           vehicle: string | null
         }
@@ -642,6 +757,7 @@ export type Database = {
           job?: string | null
           last_audit?: string
           last_collect?: string
+          last_spin?: string | null
           last_steal?: string | null
           outfit?: string | null
           pants?: string | null
@@ -659,6 +775,7 @@ export type Database = {
           shoes?: string | null
           stolen_unaudited?: number
           times_caught?: number
+          title?: string | null
           username: string
           vehicle?: string | null
         }
@@ -675,6 +792,7 @@ export type Database = {
           job?: string | null
           last_audit?: string
           last_collect?: string
+          last_spin?: string | null
           last_steal?: string | null
           outfit?: string | null
           pants?: string | null
@@ -692,6 +810,7 @@ export type Database = {
           shoes?: string | null
           stolen_unaudited?: number
           times_caught?: number
+          title?: string | null
           username?: string
           vehicle?: string | null
         }
@@ -785,6 +904,35 @@ export type Database = {
             foreignKeyName: "rentals_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reward_claims: {
+        Row: {
+          created_at: string
+          key: string
+          period: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          key: string
+          period: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          key?: string
+          period?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reward_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -1070,6 +1218,16 @@ export type Database = {
           last_sign_in_at: string
         }[]
       }
+      auction_bid: {
+        Args: { _amount: number; _id: string }
+        Returns: undefined
+      }
+      auction_cancel: { Args: { _id: string }; Returns: undefined }
+      auction_create: {
+        Args: { _minutes: number; _plot: number; _start: number; _step: number }
+        Returns: string
+      }
+      auction_settle: { Args: { _id: string }; Returns: string }
       bank_action: {
         Args: {
           _action: string
@@ -1099,6 +1257,7 @@ export type Database = {
       }
       choose_job: { Args: { _job: string }; Returns: undefined }
       claim_quest: { Args: never; Returns: number }
+      claim_reward: { Args: { _key: string }; Returns: number }
       company_action: {
         Args: {
           _action: string
@@ -1114,6 +1273,8 @@ export type Database = {
         Returns: undefined
       }
       company_settle_all: { Args: never; Returns: number }
+      equip_title: { Args: { _key: string }; Returns: undefined }
+      g_achievements: { Args: { _user: string }; Returns: string[] }
       g_allowed: { Args: { b: string; t: string }; Returns: boolean }
       g_assert_active: { Args: { uid: string }; Returns: undefined }
       g_bank_accrue: { Args: { uid: string }; Returns: undefined }
@@ -1127,6 +1288,10 @@ export type Database = {
       g_is_player: { Args: never; Returns: boolean }
       g_land_price: { Args: { pid: number }; Returns: number }
       g_market_index: { Args: never; Returns: number }
+      g_pay_from_treasury: {
+        Args: { _amount: number; uid: string }
+        Returns: number
+      }
       g_plot_value: {
         Args: { b: string; lvl: number; t: string }
         Returns: number
@@ -1152,6 +1317,16 @@ export type Database = {
       }
       g_terrain_mult: { Args: { t: string }; Returns: number }
       g_valid_job: { Args: { j: string }; Returns: boolean }
+      gamble_leaderboard: {
+        Args: never
+        Returns: {
+          bets: number
+          net: number
+          title: string
+          user_id: string
+          username: string
+        }[]
+      }
       game_action: {
         Args: { _action: string; _building?: string; _plot: number }
         Returns: undefined
@@ -1166,6 +1341,15 @@ export type Database = {
       }
       npc_stake: { Args: { _amount: number }; Returns: boolean }
       npc_win: { Args: { _pot: number }; Returns: undefined }
+      offer_create: {
+        Args: { _code: number; _plot: number; _price: number }
+        Returns: undefined
+      }
+      offer_respond: {
+        Args: { _accept: boolean; _id: string }
+        Returns: undefined
+      }
+      quest_board: { Args: never; Returns: Json }
       round_bet: {
         Args: { _amount: number; _game: string; _pick: string }
         Returns: number
@@ -1178,6 +1362,7 @@ export type Database = {
       send_chat: { Args: { _body: string }; Returns: undefined }
       shop_buy: { Args: { _item: string; _plot?: number }; Returns: number }
       shop_equip: { Args: { _item: string; _kind: string }; Returns: undefined }
+      spin_wheel: { Args: never; Returns: Json }
       start_quest: { Args: { _quest: string }; Returns: undefined }
       state_audit: { Args: never; Returns: Json }
       steal: { Args: { _target: string }; Returns: Json }

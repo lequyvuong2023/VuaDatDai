@@ -31,3 +31,6 @@
 - [x] NPC tự vào bàn bài sau 5 giây không có người
 - [x] Cờ tướng trực tuyến (có NPC)
 - [x] Cờ cá ngựa trực tuyến (có NPC)
+- [x] Thoát phòng mọi trò chơi, sửa cuộn, HUD gọn, đồ họa đẹp hơn
+- [x] Đấu giá & chuyển nhượng đất, chat toàn server, nhiệm vụ ngày/tuần, thành tựu đeo danh hiệu, vòng quay, xem hồ sơ
+- [x] Menu chính 1 màn hình: thẻ người dùng, lưới 4 cột, nút dưới, thanh đáy; mỗi mục mở cửa sổ riêng

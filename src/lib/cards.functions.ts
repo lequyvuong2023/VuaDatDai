@@ -69,9 +69,18 @@ export const cardAction = createServerFn({ method: "POST" })
     }
     if (data.action === "leave") {
       if (mySeat < 0) return { ok: true as const };
-      if (t.status === "playing") return fail("Đang chơi, không rời bàn được");
+      if (t.status === "playing") {
+        // Leaving mid-game forfeits the stake; an NPC takes over the seat so the others are not stuck.
+        const others = seats.filter((s, i) => i !== mySeat && s && !isNpc(s));
+        if (!others.length) { await db.from("card_hands").delete().eq("table_id", t.id); await db.from("card_tables").delete().eq("id", t.id); if (t.pot) await db.rpc("npc_win", { _pot: t.pot }); return { ok: true as const }; }
+        const npc = NPCS.find((n) => !seats.includes(n.id));
+        if (!npc) return fail("Chưa rời được, thử lại");
+        seats[mySeat] = npc.id;
+        await db.from("card_hands").update({ user_id: npc.id }).eq("table_id", t.id).eq("seat", mySeat);
+        return save({ seats, log: `Một người rời bàn, ${npc.name} chơi thay` });
+      }
       seats[mySeat] = null;
-      if (seats.every((s) => !s || isNpc(s))) { await db.from("card_tables").delete().eq("id", t.id); return { ok: true as const }; }
+      if (seats.every((s) => !s || isNpc(s))) { await db.from("card_hands").delete().eq("table_id", t.id); await db.from("card_tables").delete().eq("id", t.id); return { ok: true as const }; }
       return save({ seats });
     }
     if (data.action === "start") {

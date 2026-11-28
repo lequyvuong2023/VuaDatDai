@@ -30,6 +30,8 @@
  */
 
 @theme inline {
+  --color-teal: var(--teal);
+  --color-teal-foreground: var(--teal-foreground);
   --color-playing-card: var(--playing-card);
   --color-playing-card-shade: var(--playing-card-shade);
   --color-piece-red: var(--piece-red);
@@ -115,6 +117,8 @@
   --background: oklch(0.95 0.03 85);
   --foreground: oklch(0.28 0.05 50);
   --card: oklch(0.98 0.02 85);
+  --teal: oklch(0.68 0.13 185);
+  --teal-foreground: oklch(0.99 0.01 185);
   --card-foreground: oklch(0.28 0.05 50);
   --popover: oklch(0.98 0.02 85);
   --popover-foreground: oklch(0.28 0.05 50);
