@@ -428,6 +428,47 @@ export type Database = {
         }
         Relationships: []
       }
+      home_items: {
+        Row: {
+          created_at: string
+          id: string
+          item_id: string
+          placed: boolean
+          rot: number
+          user_id: string
+          x: number
+          z: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          item_id: string
+          placed?: boolean
+          rot?: number
+          user_id: string
+          x?: number
+          z?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          item_id?: string
+          placed?: boolean
+          rot?: number
+          user_id?: string
+          x?: number
+          z?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "home_items_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "shop_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       land_auctions: {
         Row: {
           created_at: string
@@ -613,6 +654,7 @@ export type Database = {
           id: number
           seen: boolean
           user_id: string
+          visit: string | null
         }
         Insert: {
           body: string
@@ -620,6 +662,7 @@ export type Database = {
           id?: never
           seen?: boolean
           user_id: string
+          visit?: string | null
         }
         Update: {
           body?: string
@@ -627,6 +670,7 @@ export type Database = {
           id?: never
           seen?: boolean
           user_id?: string
+          visit?: string | null
         }
         Relationships: []
       }
@@ -738,11 +782,14 @@ export type Database = {
       profiles: {
         Row: {
           approved: boolean
+          backpack: string | null
           bank_accrual: string
           banned: boolean
           coins: number
           created_at: string
           edu_level: number
+          glasses: string | null
+          hat: string | null
           id: string
           jail_until: string | null
           jewelry: string | null
@@ -753,6 +800,7 @@ export type Database = {
           last_steal: string | null
           outfit: string | null
           pants: string | null
+          pet: string | null
           player_code: number | null
           province: number
           quest_ends_at: string | null
@@ -772,14 +820,18 @@ export type Database = {
           title: string | null
           username: string
           vehicle: string | null
+          wings: string | null
         }
         Insert: {
           approved?: boolean
+          backpack?: string | null
           bank_accrual?: string
           banned?: boolean
           coins?: number
           created_at?: string
           edu_level?: number
+          glasses?: string | null
+          hat?: string | null
           id: string
           jail_until?: string | null
           jewelry?: string | null
@@ -790,6 +842,7 @@ export type Database = {
           last_steal?: string | null
           outfit?: string | null
           pants?: string | null
+          pet?: string | null
           player_code?: number | null
           province?: number
           quest_ends_at?: string | null
@@ -809,14 +862,18 @@ export type Database = {
           title?: string | null
           username: string
           vehicle?: string | null
+          wings?: string | null
         }
         Update: {
           approved?: boolean
+          backpack?: string | null
           bank_accrual?: string
           banned?: boolean
           coins?: number
           created_at?: string
           edu_level?: number
+          glasses?: string | null
+          hat?: string | null
           id?: string
           jail_until?: string | null
           jewelry?: string | null
@@ -827,6 +884,7 @@ export type Database = {
           last_steal?: string | null
           outfit?: string | null
           pants?: string | null
+          pet?: string | null
           player_code?: number | null
           province?: number
           quest_ends_at?: string | null
@@ -846,6 +904,7 @@ export type Database = {
           title?: string | null
           username?: string
           vehicle?: string | null
+          wings?: string | null
         }
         Relationships: []
       }
@@ -1043,6 +1102,7 @@ export type Database = {
           price: number
           sort: number
           speed: number
+          style: string | null
         }
         Insert: {
           color?: string | null
@@ -1053,6 +1113,7 @@ export type Database = {
           price: number
           sort?: number
           speed?: number
+          style?: string | null
         }
         Update: {
           color?: string | null
@@ -1063,6 +1124,7 @@ export type Database = {
           price?: number
           sort?: number
           speed?: number
+          style?: string | null
         }
         Relationships: []
       }
@@ -1371,6 +1433,17 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      home_invite: { Args: { _code: number }; Returns: undefined }
+      home_place: {
+        Args: {
+          _id: string
+          _placed: boolean
+          _rot: number
+          _x: number
+          _z: number
+        }
+        Returns: undefined
       }
       npc_stake: { Args: { _amount: number }; Returns: boolean }
       npc_win: { Args: { _pot: number }; Returns: undefined }

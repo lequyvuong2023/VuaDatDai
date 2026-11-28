@@ -45,6 +45,10 @@
   --color-game-felt: var(--game-felt);
   --color-game-felt-foreground: var(--game-felt-foreground);
   --color-felt-deep: var(--felt-deep);
+  --color-style-cute: var(--style-cute);
+  --color-style-street: var(--style-street);
+  --color-style-royal: var(--style-royal);
+  --color-style-edgy: var(--style-edgy);
   --color-felt-glow: var(--felt-glow);
   --color-table-wood: var(--table-wood);
   --color-table-wood-dark: var(--table-wood-dark);
@@ -119,6 +123,10 @@
   --game-felt: oklch(0.4 0.07 165);
   --game-felt-foreground: oklch(0.98 0.01 100);
   --felt-deep: oklch(0.3 0.07 165);
+  --style-cute: oklch(0.78 0.14 355);
+  --style-street: oklch(0.68 0.15 245);
+  --style-royal: oklch(0.8 0.15 85);
+  --style-edgy: oklch(0.5 0.17 300);
   --felt-glow: oklch(0.52 0.1 160);
   --table-wood: oklch(0.36 0.06 50);
   --table-wood-dark: oklch(0.22 0.04 45);
@@ -197,3 +205,5 @@
 @utility animate-card-fly { animation: card-fly 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes banner-glow { 0% { transform: scale(0.5); opacity: 0; } 20% { transform: scale(1.1); opacity: 1; } 35% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(1.05); } }
 @utility animate-banner-glow { animation: banner-glow 2.2s ease-out both; }
+@keyframes emote-pop { 0% { transform: translateY(8px) scale(0.3); opacity: 0; } 12% { transform: translateY(-4px) scale(1.25); opacity: 1; } 22% { transform: translateY(0) scale(1); } 85% { opacity: 1; } 100% { transform: translateY(-14px); opacity: 0; } }
+@keyframes drop-in { 0% { transform: translateY(-14px); opacity: 0; } 60% { transform: translateY(2px); opacity: 1; } 80% { transform: translateY(-2px); } 100% { transform: translateY(0); } }

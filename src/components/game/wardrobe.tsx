@@ -1,0 +1,103 @@
+import { Suspense, useEffect, useRef, useState } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
+import * as THREE from "three";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { vnd } from "@/lib/game";
+import { STYLES, WEAR_KINDS, wear, type Look, type Style, type WearKind } from "@/lib/fashion";
+import { Chibi } from "./chibi";
+import type { Run } from "./ui";
+
+type Item = { id: string; kind: string; name: string; icon: string; price: number; style: string | null };
+const FRAME: Record<Style, string> = {
+  cute: "border-style-cute bg-linear-to-b from-style-cute/25 to-card", street: "border-style-street bg-linear-to-b from-style-street/25 to-card",
+  royal: "border-style-royal bg-linear-to-b from-style-royal/30 to-card", edgy: "border-style-edgy bg-linear-to-b from-style-edgy/25 to-card",
+};
+const BADGE: Record<Style, string> = { cute: "bg-style-cute", street: "bg-style-street", royal: "bg-style-royal", edgy: "bg-style-edgy" };
+
+function Spinner({ angle, children }: { angle: number; children: React.ReactNode }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame((_, d) => { if (g.current) g.current.rotation.y += (angle - g.current.rotation.y) * Math.min(1, d * 8); });
+  return <group ref={g}>{children}</group>;
+}
+
+/** Try-on stage: podium, soft light, the character updates instantly and can be turned left/right. */
+export function TryOnStage({ look, sparkleKey }: { look: Look; sparkleKey: number }) {
+  const [angle, setAngle] = useState(0);
+  const [sparkle, setSparkle] = useState(false);
+  useEffect(() => { if (!sparkleKey) return; setSparkle(true); const t = setTimeout(() => setSparkle(false), 1400); return () => clearTimeout(t); }, [sparkleKey]);
+  return (
+    <div className="relative h-56 shrink-0 overflow-hidden rounded-2xl border-2 border-style-royal/60 bg-linear-to-b from-style-cute/30 via-card to-style-street/20">
+      <Canvas camera={{ position: [0, 0.32, 1.05], fov: 32 }} dpr={[1, 1.75]}>
+        <ambientLight intensity={0.7} />
+        <directionalLight position={[1, 2, 2]} intensity={1.6} />
+        <Environment resolution={32}><Lightformer intensity={1.2} position={[0, 3, 2]} scale={[5, 5, 1]} /></Environment>
+        <group position={[0, -0.12, 0]}>
+          <mesh position={[0, -0.02, 0]}><cylinderGeometry args={[0.28, 0.31, 0.04, 40]} /><meshStandardMaterial color="#fff3d6" roughness={0.35} metalness={0.1} /></mesh>
+          <mesh position={[0, -0.001, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.24, 0.27, 40]} /><meshBasicMaterial color="#f2c14e" /></mesh>
+          <ContactShadows position={[0, 0.001, 0]} opacity={0.4} scale={0.8} blur={2} far={0.5} />
+          <Suspense fallback={null}><Spinner angle={angle}><Chibi look={look} sparkle={sparkle} /></Spinner></Suspense>
+        </group>
+      </Canvas>
+      <button type="button" aria-label="Xoay trái" onClick={() => setAngle((a) => a - Math.PI / 4)} className="absolute left-2 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-card/90 text-lg shadow-card">⟲</button>
+      <button type="button" aria-label="Xoay phải" onClick={() => setAngle((a) => a + Math.PI / 4)} className="absolute right-2 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-card/90 text-lg shadow-card">⟳</button>
+    </div>
+  );
+}
+
+export function WardrobePanel({ me, shopIndex, run }: { me: Look; shopIndex: number; run: Run }) {
+  const items = useQuery({ queryKey: ["shopItems"], staleTime: Infinity, queryFn: async () => (await supabase.from("shop_items").select("*").order("sort")).data as Item[] ?? [] });
+  const owned = useQuery({ queryKey: ["owned"], queryFn: async () => (await supabase.from("owned_items").select("item_id")).data?.map((r) => r.item_id) ?? [] });
+  const [kind, setKind] = useState<WearKind>("outfit");
+  const [style, setStyle] = useState<Style | null>(null);
+  const [preview, setPreview] = useState<Look>(me);
+  const [sel, setSel] = useState<string | null>(null);
+  const [sparkle, setSparkle] = useState(0);
+  useEffect(() => { setPreview(me); }, [me]);
+  const price = (i: Item) => { const p = Math.round(i.price * shopIndex); return p + Math.round(p * 0.1); };
+  const list = (items.data ?? []).filter((i) => i.kind === kind && (!style || i.style === style));
+  const selItem = (items.data ?? []).find((i) => i.id === sel);
+  const has = (id: string) => owned.data?.includes(id);
+  const worn = (id: string) => me[kind] === id;
+  async function act(i: Item) {
+    const r = has(i.id)
+      ? await run(() => supabase.rpc("shop_equip", { _kind: i.kind, _item: (worn(i.id) ? null : i.id) as string }), worn(i.id) ? "Đã cởi" : "Đã mặc ✨")
+      : await run(() => supabase.rpc("shop_buy", { _item: i.id }), "Đã mua và mặc ✨");
+    if (r !== null) setSparkle(Date.now());
+  }
+  return (
+    <div className="space-y-3">
+      <TryOnStage look={preview} sparkleKey={sparkle} />
+      <div className="flex gap-1.5 overflow-x-auto pb-1">
+        {WEAR_KINDS.map((k) => <button key={k.kind} type="button" onClick={() => { setKind(k.kind); setSel(null); setPreview(me); }}
+          className={`shrink-0 rounded-full border-2 px-3 py-1 text-xs font-bold ${kind === k.kind ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}>{k.icon} {k.name}</button>)}
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        <button type="button" onClick={() => setStyle(null)} className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${!style ? "bg-foreground text-background" : "bg-muted"}`}>Tất cả</button>
+        {(Object.keys(STYLES) as Style[]).map((s) => <button key={s} type="button" onClick={() => setStyle(s)} className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${style === s ? `${BADGE[s]} text-foreground` : "bg-muted"}`}>{STYLES[s].icon} {STYLES[s].name}</button>)}
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {list.length === 0 && <p className="col-span-3 text-center text-xs text-muted-foreground">Chưa có món nào ở mục này.</p>}
+        {list.map((i) => {
+          const st = (i.style ?? "street") as Style;
+          return <button key={i.id} type="button" onClick={() => { setSel(i.id); setPreview(wear(me, kind, i.id)); }}
+            className={`relative rounded-2xl border-2 p-2 text-center shadow-tile transition active:scale-95 ${FRAME[st]} ${sel === i.id ? "-translate-y-1 ring-4 ring-primary/50" : ""}`}>
+            <span className={`absolute left-1 top-1 rounded-full px-1.5 text-[9px] font-bold text-foreground ${BADGE[st]}`}>{STYLES[st].name}</span>
+            {worn(i.id) && <span className="absolute right-1 top-1 rounded-full bg-primary px-1.5 text-[9px] font-bold text-primary-foreground">Đang mặc</span>}
+            <span className="mt-3 block text-3xl drop-shadow">{i.icon}</span>
+            <span className="block truncate text-[11px] font-bold">{i.name}</span>
+            <span className="block text-[10px] text-muted-foreground">{has(i.id) ? "Đã có" : vnd(price(i))}</span>
+          </button>;
+        })}
+      </div>
+      {selItem && (
+        <div className="sticky bottom-0 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border-2 bg-card p-2 shadow-card">
+          <p className="min-w-0 truncate text-sm font-bold">{selItem.icon} {selItem.name}</p>
+          <button type="button" onClick={() => act(selItem)} className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">
+            {has(selItem.id) ? (worn(selItem.id) ? "Cởi ra" : "Mặc") : `Mua ${vnd(price(selItem))}`}</button>
+        </div>
+      )}
+    </div>
+  );
+}

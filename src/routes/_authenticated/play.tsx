@@ -9,6 +9,9 @@ import { MiniGames } from "@/components/game/minigames";
 import { Button } from "@/components/ui/button";
 import { useTableDriver } from "@/hooks/use-table-driver";
 import { Chat } from "@/components/game/chat";
+import { WardrobePanel } from "@/components/game/wardrobe";
+import { HomePanel } from "@/components/game/home";
+import { EMOTES, OUTFIT_COLOR, PANTS_COLOR, SHOES_COLOR, VEHICLE_SPEED, type Emote } from "@/lib/fashion";
 import { AuctionPanel, FunPanel, GambleRank, OffersCard, ProfileDialog, SellPlotTools } from "@/components/game/fun-panels";
 import { titleLabel } from "@/lib/achievements";
 import { PROVINCES } from "@/lib/provinces";
@@ -39,19 +42,15 @@ export const Route = createFileRoute("/_authenticated/play")({
   component: Play,
 });
 
-type Feature = "map" | "land" | "bank" | "job" | "company" | "stock" | "cards" | "boards" | "school" | "family" | "tax" | "stats" | "chat" | "profile" | "corp" | "newbie" | "shop" | "social" | "baucua" | "taixiu" | "horse" | "admin" | "donate" | "inbox" | "rewards" | "rank";
+type Feature = "map" | "land" | "bank" | "job" | "company" | "stock" | "cards" | "boards" | "school" | "family" | "tax" | "stats" | "chat" | "profile" | "corp" | "newbie" | "shop" | "social" | "baucua" | "taixiu" | "horse" | "wardrobe" | "home" | "admin" | "donate" | "inbox" | "rewards" | "rank";
 const FEATURES: [Feature, string, string][] = [["map", "🗺️", "Bản đồ"], ["land", "🏘️", "Bất động sản"], ["bank", "🏦", "Ngân hàng"], ["job", "💼", "Việc làm"],
   ["company", "🏢", "Doanh nghiệp"], ["stock", "📈", "Chứng khoán"], ["cards", "🃏", "Bài"], ["boards", "♟️", "Cờ"],
   ["school", "🎓", "Giáo dục"], ["family", "👨‍👩‍👧", "Gia đình"], ["tax", "🏛️", "Thuế"], ["stats", "📊", "Thống kê"],
   ["chat", "💬", "Chat"], ["profile", "🪪", "Hồ sơ"], ["corp", "🤝", "Tập đoàn & cổ phần"], ["newbie", "🎁", "Ưu đãi người mới"],
-  ["shop", "🛍️", "Cửa hàng nạp tiền"], ["social", "👥", "Xã hội"], ["baucua", "🦀", "Bầu cua"], ["taixiu", "🎲", "Tài xỉu"], ["horse", "🐎", "Đua ngựa"]];
+  ["shop", "🛍️", "Cửa hàng nạp tiền"], ["social", "👥", "Xã hội"], ["baucua", "🦀", "Bầu cua"], ["taixiu", "🎲", "Tài xỉu"], ["horse", "🐎", "Đua ngựa"], ["wardrobe", "👗", "Tủ đồ"], ["home", "🏠", "Nhà riêng"]];
 const EXTRA: [Feature, string, string][] = [["donate", "❤️", "Donate"], ["inbox", "📬", "Hộp thư"], ["rewards", "🎟️", "Đổi thưởng"], ["rank", "🏆", "Xếp hạng"]];
 const QUICK: Feature[] = ["map", "land", "bank", "job"];
 const SONGS = [song1.url, song2.url];
-const OUTFIT_COLOR: Record<string, string> = { ao_thun: "#f4f4f4", ao_ba_ba: "#8b5a2b", hoodie: "#3b4a6b", dong_phuc: "#2fa84f", ao_dai: "#c8102e", vest: "#1c1c1c" };
-const PANTS_COLOR: Record<string, string> = { quan_jean: "#2c4a7a", quan_kaki: "#b59a6a", quan_au: "#1c1c1c", vay: "#c8102e" };
-const SHOES_COLOR: Record<string, string> = { dep_to_ong: "#4a90d9", giay_the_thao: "#f4f4f4", giay_da: "#5a3418", cao_got: "#c8102e" };
-const VEHICLE_SPEED: Record<string, number> = { xe_dap: 1.4, xe_may: 2, xe_ga: 2.2, o_to: 3, sieu_xe: 4 };
 const WEATHER = { sun: "☀️ Nắng", cloud: "☁️ Nhiều mây", rain: "🌧️ Mưa" } as const;
 
 // Re-render only the component that shows a countdown, not the whole screen.
@@ -70,13 +69,18 @@ function Play() {
   const [noticeOff, setNoticeOff] = useState<string | null>(null);
   const [personal, setPersonal] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
+  const [emote, setEmote] = useState<{ key: Emote; id: number; at: number } | null>(null);
+  const [emoteOpen, setEmoteOpen] = useState(false);
+  const [homeOf, setHomeOf] = useState<string | null>(null);
   useEffect(() => { if (active === "chat") { setChatOpen(true); setActive(null); } }, [active]);
   useEffect(() => {
     let alive = true;
     const pull = async () => {
-      const { data } = await supabase.from("notices").select("id,body").eq("seen", false).order("created_at").limit(10);
+      const { data } = await supabase.from("notices").select("id,body,visit").eq("seen", false).order("created_at").limit(10);
       if (!alive || !data?.length) return;
-      data.forEach((n) => toast.warning(n.body, { duration: 12000 }));
+      data.forEach((n) => n.visit
+        ? toast(n.body, { duration: 20000, action: { label: "Đến thăm", onClick: () => { setHomeOf(n.visit); setActive("home"); } } })
+        : toast.warning(n.body, { duration: 12000 }));
       setPersonal(data[data.length - 1]?.body ?? null);
       await supabase.from("notices").update({ seen: true }).in("id", data.map((n) => n.id));
     };
@@ -101,8 +105,10 @@ function Play() {
 
   const meRow = d.profiles.data?.find((p) => p.id === me);
   const avatar = useMemo(() => meRow ? { id: me, name: meRow.username, title: titleLabel(meRow.title), color: OUTFIT_COLOR[meRow.outfit ?? ""] ?? "#d94b3d", pants: PANTS_COLOR[meRow.pants ?? ""] ?? "#3b4a6b",
-    shoes: SHOES_COLOR[meRow.shoes ?? ""] ?? "#2a2a2a", jewelry: meRow.jewelry, vehicle: meRow.vehicle, speed: VEHICLE_SPEED[meRow.vehicle ?? ""] ?? 1 } : null,
-    [me, meRow?.username, meRow?.title, meRow?.outfit, meRow?.pants, meRow?.shoes, meRow?.jewelry, meRow?.vehicle]); // eslint-disable-line react-hooks/exhaustive-deps
+    shoes: SHOES_COLOR[meRow.shoes ?? ""] ?? "#2a2a2a", jewelry: meRow.jewelry, vehicle: meRow.vehicle, speed: VEHICLE_SPEED[meRow.vehicle ?? ""] ?? 1,
+    look: { outfit: meRow.outfit, pants: meRow.pants, shoes: meRow.shoes, jewelry: meRow.jewelry, hat: meRow.hat, glasses: meRow.glasses, wings: meRow.wings, backpack: meRow.backpack, pet: meRow.pet },
+    emote: emote?.key ?? null, emoteId: emote?.id ?? 0, emoteAt: emote?.at ?? 0 } : null,
+    [me, meRow?.username, meRow?.title, meRow?.outfit, meRow?.pants, meRow?.shoes, meRow?.jewelry, meRow?.vehicle, meRow?.hat, meRow?.glasses, meRow?.wings, meRow?.backpack, meRow?.pet, emote]); // eslint-disable-line react-hooks/exhaustive-deps
   const onSelect = useCallback((id: number) => { setSel(id); setActive("land"); }, []);
   const plots = d.plots.data ?? [];
   const owned = d.ownedPlots.data ?? [];
@@ -229,6 +235,14 @@ function Play() {
         </div>
       )}
 
+      {/* emotes: float above your character for everyone nearby */}
+      <div className="fixed bottom-20 right-2 z-30 flex flex-col items-end gap-1.5">
+        {emoteOpen && <div className="flex flex-col gap-1 rounded-2xl border bg-card/95 p-1.5 shadow-card">
+          {EMOTES.map((e) => <button key={e.key} type="button" aria-label={`Cảm xúc ${e.key}`} onClick={() => { setEmote({ key: e.key, id: Date.now(), at: performance.now() }); setEmoteOpen(false); }} className="flex size-10 items-center justify-center rounded-xl text-xl transition active:scale-90">{e.icon}</button>)}
+        </div>}
+        <button type="button" aria-label="Cảm xúc" aria-expanded={emoteOpen} onClick={() => setEmoteOpen((o) => !o)} className="flex size-12 items-center justify-center rounded-full border-2 border-card bg-teal text-2xl shadow-card">😊</button>
+      </div>
+
       {/* floating chat dock on the main screen; collapsible */}
       <div className="fixed bottom-20 left-2 z-30 w-[min(20rem,calc(100vw-1rem))]">
         <Chat profiles={profiles} onBubbles={onBubbles} onView={setViewing} open={chatOpen} onOpenChange={setChatOpen} />
@@ -248,6 +262,8 @@ function Play() {
             {active === "cards" && <CardsPanel me={me} profiles={profiles} />}
             {active === "boards" && <BoardsPanel me={me} profiles={profiles} />}
             {active === "stock" && <MiniGames game="stock" profiles={profiles} />}
+            {active === "wardrobe" && <WardrobePanel me={{ outfit: meP.outfit, pants: meP.pants, shoes: meP.shoes, jewelry: meP.jewelry, hat: meP.hat, glasses: meP.glasses, wings: meP.wings, backpack: meP.backpack, pet: meP.pet }} shopIndex={Number(d.market.data?.shop_index ?? 1)} run={run} />}
+            {active === "home" && <HomePanel me={me} owner={homeOf ?? me} profiles={profiles} run={run} onVisit={(id) => setHomeOf(id)} />}
             {active === "taixiu" && <MiniGames game="taixiu" profiles={profiles} />}
             {active === "horse" && <MiniGames game="horse" profiles={profiles} />}
             {active === "baucua" && <MiniGames game="baucua" profiles={profiles} />}

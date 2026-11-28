@@ -6,6 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Plot, Terrain } from "@/lib/game";
 import { GRID, gameHour, weatherAt } from "@/lib/game";
+import { Chibi } from "./chibi";
+import type { Emote, Look } from "@/lib/fashion";
 
 // Scene colors live here because three.js materials need literal colors, not CSS classes.
 const TERRAIN_COLOR: Record<Terrain, string> = {
@@ -227,7 +229,7 @@ function Walkers({ off }: { off: number }) {
     </group>))}</group>;
 }
 
-export interface Avatar { id: string; name: string; title?: string | null; color: string; pants: string; shoes: string; jewelry: string | null; vehicle: string | null; speed: number }
+export interface Avatar { id: string; name: string; title?: string | null; color: string; pants: string; shoes: string; jewelry: string | null; vehicle: string | null; speed: number; look: Look; emote?: Emote | null; emoteId?: number; emoteAt?: number }
 type Remote = Avatar & { x: number; z: number; ry: number; t: number; moving?: boolean };
 const VEH_COLOR: Record<string, string> = { xe_dap: "#2f6fb0", xe_may: "#c0392b", xe_ga: "#f1f1f1", o_to: "#d4a017", sieu_xe: "#e8491d" };
 export const keys: Record<string, boolean> = {};
@@ -240,17 +242,7 @@ function Bubble({ text }: { text: string }) {
 // Character with visible shirt, pants, shoes and jewelry; legs/arms swing while walking.
 function Person({ a, me, moving, bubble }: { a: Avatar; me?: boolean; moving?: boolean; bubble?: string | undefined }) {
   const car = a.vehicle === "o_to" || a.vehicle === "sieu_xe";
-  const legL = useRef<THREE.Group>(null), legR = useRef<THREE.Group>(null), armL = useRef<THREE.Group>(null), armR = useRef<THREE.Group>(null);
-  const body = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
-    const sw = moving && !a.vehicle ? Math.sin(t * 10) * 0.6 : 0;
-    if (body.current) body.current.position.y = (a.vehicle ? 0.08 : 0) + (moving ? Math.abs(Math.sin(t * 10)) * 0.012 : Math.sin(t * 2) * 0.003);
-    if (legL.current) legL.current.rotation.x = sw; if (legR.current) legR.current.rotation.x = -sw;
-    if (armL.current) armL.current.rotation.x = -sw * 0.8; if (armR.current) armR.current.rotation.x = sw * 0.8;
-  });
   const y0 = a.vehicle ? 0.08 : 0;
-  const skin = "#f1c9a5";
   return (
     <group>
       <mesh position={[0, 0.003, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[car ? 0.24 : 0.08, 16]} /><meshBasicMaterial color="#000" transparent opacity={0.28} depthWrite={false} /></mesh>
@@ -266,32 +258,7 @@ function Person({ a, me, moving, bubble }: { a: Avatar; me?: boolean; moving?: b
           {[0.12, -0.12].map((z) => <mesh key={z} position={[0, -0.02, z]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.045, 0.012, 6, 16]} /><meshStandardMaterial color="#111" /></mesh>)}
         </group>
       ))}
-      {!car && <group ref={body} position={[0, y0, 0]}>
-        {/* legs with pants and shoes */}
-        {([[-0.028, legL], [0.028, legR]] as const).map(([x, r]) => (
-          <group key={x} ref={r} position={[x, 0.12, 0]}>
-            <mesh position={[0, -0.055, 0]} castShadow><capsuleGeometry args={[0.022, 0.08, 4, 8]} /><meshStandardMaterial color={a.pants} roughness={0.8} /></mesh>
-            <mesh position={[0, -0.112, 0.012]} castShadow><boxGeometry args={[0.035, 0.022, 0.06]} /><meshStandardMaterial color={a.shoes} roughness={0.5} /></mesh>
-          </group>
-        ))}
-        {/* torso (shirt) */}
-        <mesh position={[0, 0.17, 0]} castShadow><capsuleGeometry args={[0.048, 0.07, 4, 10]} /><meshStandardMaterial color={a.color} roughness={0.7} /></mesh>
-        {([[-0.062, armL], [0.062, armR]] as const).map(([x, r]) => (
-          <group key={x} ref={r} position={[x, 0.21, 0]}>
-            <mesh position={[0, -0.04, 0]} castShadow><capsuleGeometry args={[0.016, 0.06, 4, 8]} /><meshStandardMaterial color={a.color} /></mesh>
-            <mesh position={[0, -0.085, 0]}><sphereGeometry args={[0.015, 8, 8]} /><meshStandardMaterial color={skin} /></mesh>
-          </group>
-        ))}
-        {/* head + hair */}
-        <mesh position={[0, 0.275, 0]} castShadow><sphereGeometry args={[0.042, 16, 16]} /><meshStandardMaterial color={skin} roughness={0.6} /></mesh>
-        <mesh position={[0, 0.292, -0.006]}><sphereGeometry args={[0.044, 16, 16, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#1e1410" /></mesh>
-        {[-0.015, 0.015].map((x) => <mesh key={x} position={[x, 0.28, 0.039]}><sphereGeometry args={[0.006, 6, 6]} /><meshBasicMaterial color="#1a1a1a" /></mesh>)}
-        {/* jewelry */}
-        {a.jewelry === "day_chuyen_vang" && <mesh position={[0, 0.225, 0.018]} rotation={[Math.PI / 2.4, 0, 0]}><torusGeometry args={[0.03, 0.005, 6, 20]} /><meshStandardMaterial color="#f2c230" metalness={1} roughness={0.2} emissive="#7a5a00" emissiveIntensity={0.3} /></mesh>}
-        {a.jewelry === "dong_ho" && <mesh position={[0.066, 0.135, 0]}><torusGeometry args={[0.014, 0.005, 6, 12]} /><meshStandardMaterial color="#e0e0e0" metalness={1} roughness={0.15} /></mesh>}
-        {a.jewelry === "kinh_ram" && <mesh position={[0, 0.28, 0.038]}><boxGeometry args={[0.07, 0.014, 0.01]} /><meshStandardMaterial color="#111" metalness={0.5} roughness={0.1} /></mesh>}
-        {a.jewelry === "vuong_mien" && <mesh position={[0, 0.33, 0]}><cylinderGeometry args={[0.032, 0.036, 0.03, 8, 1, true]} /><meshStandardMaterial color="#ffd700" metalness={1} roughness={0.15} emissive="#a07800" emissiveIntensity={0.4} side={THREE.DoubleSide} /></mesh>}
-      </group>}
+      {!car && <group position={[0, y0, 0]}><Chibi look={a.look} moving={!!moving && !a.vehicle} emote={a.emote ?? null} emoteAt={a.emoteAt ?? 0} /></group>}
       <Html position={[0, 0.48, 0]} center distanceFactor={8} style={{ pointerEvents: "none" }}>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
           {bubble && <Bubble text={bubble} />}
@@ -317,7 +284,7 @@ function Player({ me, province, limit, bubbles }: { me: Avatar; province: number
   const meRef = useRef(me); meRef.current = me;
   useEffect(() => {
     const ch = supabase.channel(`walk-${province}`, { config: { broadcast: { self: false } } });
-    ch.on("broadcast", { event: "pos" }, ({ payload }) => { const r = payload as Remote; remote.current.set(r.id, { ...r, t: Date.now() }); }).subscribe();
+    ch.on("broadcast", { event: "pos" }, ({ payload }) => { const r = payload as Remote; const old = remote.current.get(r.id); const emoteAt = r.emoteId && r.emoteId !== old?.emoteId ? performance.now() : old?.emoteAt ?? 0; remote.current.set(r.id, { ...r, emoteAt, t: Date.now() }); }).subscribe();
     chan.current = ch;
     const iv = setInterval(() => {
       const now = Date.now();

@@ -8,7 +8,7 @@ import { npcEconomy } from "@/lib/economy.functions";
 export function useGameData(uid: string) {
   const qc = useQueryClient();
   const profiles = useQuery({ queryKey: ["profiles"], queryFn: async () => {
-    const { data, error } = await supabase.from("profiles").select("id,username,coins,savings,job,quest_id,quest_ends_at,quests_done,player_code,banned,edu_level,school_level,school_started,school_day,school_done_today,school_repeats,approved,province,outfit,vehicle,pants,shoes,jewelry,jail_until,title,last_spin");
+    const { data, error } = await supabase.from("profiles").select("id,username,coins,savings,job,quest_id,quest_ends_at,quests_done,player_code,banned,edu_level,school_level,school_started,school_day,school_done_today,school_repeats,approved,province,outfit,vehicle,pants,shoes,jewelry,jail_until,title,last_spin,hat,glasses,wings,backpack,pet");
     if (error) throw error; return data;
   }});
   const province = profiles.data?.find((p) => p.id === uid)?.province;

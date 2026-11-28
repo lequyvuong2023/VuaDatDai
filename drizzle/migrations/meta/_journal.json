@@ -162,6 +162,13 @@
       "when": 1795833506335,
       "tag": "0022_card_tables_sam_caller",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795834269872,
+      "tag": "0023_wardrobe_home",
+      "breakpoints": true
     }
   ]
 }
