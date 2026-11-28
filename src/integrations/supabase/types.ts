@@ -106,6 +106,7 @@ export type Database = {
           name: string
           passed: number[]
           pot: number
+          sam_caller: number | null
           seats: string[]
           stake: number
           status: string
@@ -124,6 +125,7 @@ export type Database = {
           name: string
           passed?: number[]
           pot?: number
+          sam_caller?: number | null
           seats?: string[]
           stake: number
           status?: string
@@ -142,6 +144,7 @@ export type Database = {
           name?: string
           passed?: number[]
           pot?: number
+          sam_caller?: number | null
           seats?: string[]
           stake?: number
           status?: string

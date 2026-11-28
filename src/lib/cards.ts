@@ -67,7 +67,7 @@ export function nextSeat(from: number, seats: (string | null)[], passed: number[
 }
 
 // NPC move: the cheapest combo that beats the table, or null to pass. Leads with its lowest card(s).
-export function findMove(hand: number[], prev: Combo | null, game: CardGame): number[] | null {
+function candidates(hand: number[]): number[][] {
   const h = [...hand].sort((a, b) => a - b);
   const byRank = new Map<number, number[]>();
   for (const c of h) byRank.set(rank(c), [...(byRank.get(rank(c)) ?? []), c]);
@@ -88,9 +88,21 @@ export function findMove(hand: number[], prev: Combo | null, game: CardGame): nu
       }
     }
   }
-  const ok = cands.map((c) => classify(c)).filter((c): c is Combo => !!c && beats(prev, c, game));
+  return cands;
+}
+
+export function findMove(hand: number[], prev: Combo | null, game: CardGame): number[] | null {
+  const h = [...hand].sort((a, b) => a - b);
+  const ok = candidates(h).map((c) => classify(c)).filter((c): c is Combo => !!c && beats(prev, c, game));
   if (!ok.length) return null;
   if (!prev) { const low = h[0]!; const withLow = ok.filter((c) => c.cards.includes(low)).sort((a, b) => b.len - a.len); return (withLow[0] ?? ok[0]!).cards; }
   ok.sort((a, b) => (a.type === "quad" || a.type === "pairs3" ? 1 : 0) - (b.type === "quad" || b.type === "pairs3" ? 1 : 0) || a.top - b.top);
   return ok[0]!.cards;
+}
+
+// Hint: cards that belong to at least one combo that can be played on `prev`.
+export function playableCards(hand: number[], prev: Combo | null, game: CardGame): Set<number> {
+  const out = new Set<number>();
+  for (const c of candidates(hand)) { const k = classify(c); if (k && beats(prev, k, game)) c.forEach((x) => out.add(x)); }
+  return out;
 }

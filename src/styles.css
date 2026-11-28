@@ -44,6 +44,11 @@
   --color-board-line: var(--board-line);
   --color-game-felt: var(--game-felt);
   --color-game-felt-foreground: var(--game-felt-foreground);
+  --color-felt-deep: var(--felt-deep);
+  --color-felt-glow: var(--felt-glow);
+  --color-table-wood: var(--table-wood);
+  --color-table-wood-dark: var(--table-wood-dark);
+  --color-table-gold: var(--table-gold);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -113,6 +118,11 @@
   --board-line: oklch(0.46 0.07 65);
   --game-felt: oklch(0.4 0.07 165);
   --game-felt-foreground: oklch(0.98 0.01 100);
+  --felt-deep: oklch(0.3 0.07 165);
+  --felt-glow: oklch(0.52 0.1 160);
+  --table-wood: oklch(0.36 0.06 50);
+  --table-wood-dark: oklch(0.22 0.04 45);
+  --table-gold: oklch(0.8 0.13 85);
   --radius: 0.9rem;
   --background: oklch(0.95 0.03 85);
   --foreground: oklch(0.28 0.05 50);
@@ -182,3 +192,8 @@
   100% { transform: rotateX(720deg) rotateY(720deg) translateY(0); }
 }
 @utility animate-dice-roll { animation: dice-roll 0.7s linear infinite; }
+
+@keyframes card-fly { from { transform: translate(var(--fx, 0), var(--fy, 0)) scale(0.6) rotate(var(--r, 0deg)); opacity: 0; } to { transform: translate(0, 0) scale(1) rotate(var(--r, 0deg)); opacity: 1; } }
+@utility animate-card-fly { animation: card-fly 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes banner-glow { 0% { transform: scale(0.5); opacity: 0; } 20% { transform: scale(1.1); opacity: 1; } 35% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(1.05); } }
+@utility animate-banner-glow { animation: banner-glow 2.2s ease-out both; }

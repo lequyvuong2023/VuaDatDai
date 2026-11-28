@@ -25,3 +25,18 @@ describe("sâm lốc", () => {
     expect(beats(classify([c(5, 3)]), classify([c(5, 0)])!, "sam")).toBe(false);
   });
 });
+
+import { playableCards as _pc } from "@/lib/cards";
+describe("playable card hints", () => {
+  // card id = rank*4 + suit; rank 0 = "3", rank 12 = "2"
+  it("sâm: only higher singles can beat a single", () => {
+    const prev = { type: "single" as const, len: 1, top: 5 * 4, cards: [5 * 4] }; // an 8
+    const p = _pc([0, 4 * 4, 6 * 4 + 1, 12 * 4], prev, "sam");
+    expect([...p].sort((a, b) => a - b)).toEqual([6 * 4 + 1, 12 * 4]);
+  });
+  it("sâm: a quad can chop a lone 2", () => {
+    const prev = { type: "single" as const, len: 1, top: 12 * 4 + 3, cards: [12 * 4 + 3] };
+    const quad = [8, 9, 10, 11];
+    expect([...(_pc([...quad, 0], prev, "sam"))].sort((a, b) => a - b)).toEqual(quad);
+  });
+});

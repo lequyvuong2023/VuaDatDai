@@ -1,0 +1,1 @@
+ALTER TABLE public.card_tables ADD COLUMN sam_caller integer;

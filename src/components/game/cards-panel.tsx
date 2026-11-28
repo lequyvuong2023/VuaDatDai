@@ -11,9 +11,10 @@ import { Btn, Card, MoneyInput } from "./ui";
 import { TurnClock } from "./turn-clock";
 import { turnStart, turnExpired, type TimedGame } from "@/lib/turns";
 import { Button } from "@/components/ui/button";
+import { CardTable } from "./card-table";
 
 type Profile = { id: string; username: string; coins: number; outfit: string | null };
-type Table = { id: string; game: string; name: string; stake: number; seats: (string | null)[]; status: string; turn: number; last_play: { seat: number; cards: number[] } | null; passed: number[]; counts: number[]; pot: number; winner: string | null; log: string | null; updated_at: string };
+type Table = { id: string; game: string; name: string; stake: number; seats: (string | null)[]; status: string; turn: number; last_play: { seat: number; cards: number[] } | null; passed: number[]; counts: number[]; pot: number; winner: string | null; log: string | null; updated_at: string; sam_caller?: number | null };
 
 const OUTFIT_ICON: Record<string, string> = { ao_thun: "👕", ao_ba_ba: "👚", hoodie: "🧥", dong_phuc: "🦺", ao_dai: "👘", vest: "🤵" };
 
@@ -37,7 +38,7 @@ export function CardsPanel({ me, profiles }: { me: string; profiles: Profile[] }
   const tables = useQuery({ queryKey: ["cardTables"], queryFn: async () => (await supabase.from("card_tables").select("*").order("created_at", { ascending: false }).limit(30)).data as Table[] ?? [] });
   const table = tables.data?.find((t) => t.id === openId) ?? tables.data?.find((t) => t.seats.includes(me) && t.status === "playing");
   const hand = useQuery({ queryKey: ["hand", table?.id, table?.updated_at], enabled: !!table, queryFn: async () => { if (!table) return []; return (await supabase.from("card_hands").select("cards").eq("table_id", table.id).eq("user_id", me).maybeSingle()).data?.cards ?? []; } });
-  async function go(data: { action: "create" | "join" | "leave" | "start" | "play" | "pass" | "timeout" | "npc_tick"; tableId?: string; game?: CardGame; stake?: number; name?: string; cards?: number[] }, ok?: string) {
+  async function go(data: { action: "create" | "join" | "leave" | "start" | "play" | "pass" | "timeout" | "npc_tick" | "bao_sam"; tableId?: string; game?: CardGame; stake?: number; name?: string; cards?: number[] }, ok?: string) {
     try {
       const r = await act({ data });
       if (!r.ok) { toast.error(r.message); return null; }
@@ -82,54 +83,12 @@ export function CardsPanel({ me, profiles }: { me: string; profiles: Profile[] }
   );
 
   const mySeat = table.seats.indexOf(me);
-  const myTurn = table.status === "playing" && table.turn === mySeat;
-  const expired = () => turnExpired(table.game as TimedGame, turnStart(table.updated_at));
   const cards = (hand.data ?? []) as number[];
-  return (
-    <Card title={`🃏 ${GAME_NAME[table.game as CardGame]} · cược ${vnd(table.stake)}`}>
-      {table.status === "playing" && <TurnClock game={table.game as TimedGame} start={turnStart(table.updated_at)} name={person(table.seats[table.turn] ?? null)?.username ?? "Đang chơi"} mine={myTurn} />}
-      <div className="grid grid-cols-2 gap-2">
-        {table.seats.map((s, i) => {
-          const p = person(s);
-          return (
-            <div key={i} className={`rounded-lg border-2 p-2 text-xs ${table.status === "playing" && table.turn === i ? "border-primary bg-secondary" : "bg-card"}`}>
-              {p ? <>
-                <p className="truncate text-sm font-bold">{p.coins < 0 ? "🤖" : OUTFIT_ICON[p.outfit ?? ""] ?? "🧑"} {p.username}{s === me ? " (bạn)" : ""}</p>
-                {p.coins >= 0 ? <p>💰 {vnd(Number(p.coins))}</p> : <p>🤖 Người chơi máy</p>}
-                <p>{table.status === "playing" ? `🂠 ${table.counts[i]} lá${table.passed.includes(i) ? " · bỏ lượt" : ""}` : table.winner === s ? "🏆 Về nhất ván trước" : "Sẵn sàng"}</p>
-              </> : <p className="text-muted-foreground">Ghế trống · NPC vào sau 5s</p>}
-            </div>
-          );
-        })}
-      </div>
-      {table.status === "playing" && <p className="text-center">Tiền bàn: <b>{vnd(table.pot)}</b></p>}
-      <div className="flex min-h-16 flex-wrap items-center justify-center gap-1 rounded-lg bg-game-felt p-2">
-        {table.last_play ? <>{table.last_play.cards.map((c) => <CardFace key={c} c={c} />)}<span className="w-full text-center text-xs text-game-felt-foreground">{person(table.seats[table.last_play.seat] ?? null)?.username} vừa đánh</span></> : <span className="text-xs text-game-felt-foreground">{table.status === "playing" ? "Vòng mới — người đi đầu đánh bất kỳ" : table.log ?? "Chờ bắt đầu"}</span>}
-      </div>
-      {mySeat >= 0 && cards.length > 0 && (
-        <div className="flex gap-1 overflow-x-auto pb-1 pt-3">
-          {cards.map((c) => <CardFace key={c} c={c} on={pick.includes(c)} onClick={() => setPick((x) => x.includes(c) ? x.filter((y) => y !== c) : [...x, c])} />)}
-        </div>
-      )}
-      {table.status === "playing" && mySeat >= 0 && (
-        <div className="grid grid-cols-2 gap-2">
-          <Btn disabled={!myTurn || !pick.length} onClick={async () => { if (expired()) return; if (await go({ action: "play", tableId: table.id, cards: pick })) setPick([]); }}>{myTurn ? "Đánh" : "Chờ lượt"}</Btn>
-          <Btn variant="soft" disabled={!myTurn || !table.last_play} onClick={() => go({ action: "pass", tableId: table.id })}>Bỏ lượt</Btn>
-        </div>
-      )}
-      {table.status === "waiting" && mySeat >= 0 && (
-        <div className="grid grid-cols-2 gap-2">
-          <Btn disabled={table.seats.filter(Boolean).length < 2} onClick={() => go({ action: "start", tableId: table.id }, "Chia bài!")}>Bắt đầu ván</Btn>
-        </div>
-      )}
-      <Btn variant="soft" onClick={async () => {
-        if (mySeat >= 0) {
-          if (table.status === "playing" && !window.confirm("Thoát khi đang chơi sẽ mất tiền cược, NPC sẽ chơi thay bạn. Thoát?")) return;
-          if (!(await go({ action: "leave", tableId: table.id }))) return;
-        }
-        setOpenId(null); setPick([]); qc.invalidateQueries({ queryKey: ["cardTables"] });
-      }}>🚪 Thoát phòng về sảnh</Btn>
-      <p className="text-xs text-muted-foreground">{table.game === "tienlen" ? "Miền Bắc: chặn lá đơn phải cùng chất, đôi cùng màu, sảnh cùng chất. Tứ quý / 3 đôi thông chặt heo." : "Sâm lốc: 10 lá, so theo số, không xét chất. Tứ quý chặt heo."}</p>
-    </Card>
-  );
+  return <CardTable table={table} me={me} cards={cards} person={person} go={go} onExit={async () => {
+    if (mySeat >= 0) {
+      if (table.status === "playing" && !window.confirm("Thoát khi đang chơi sẽ mất tiền cược, NPC sẽ chơi thay bạn. Thoát?")) return;
+      if (!(await go({ action: "leave", tableId: table.id }))) return;
+    }
+    setOpenId(null); setPick([]); qc.invalidateQueries({ queryKey: ["cardTables"] });
+  }} />;
 }

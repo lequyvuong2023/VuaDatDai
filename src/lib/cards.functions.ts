@@ -6,7 +6,7 @@ import { NPCS, NPC_JOIN_MS, NPC_THINK_MS, isNpc } from "./npc";
 import { skipCardTurn, turnExpired, turnStart } from "./turns";
 
 const Input = z.object({
-  action: z.enum(["create", "join", "leave", "start", "play", "pass", "timeout", "npc_tick"]),
+  action: z.enum(["create", "join", "leave", "start", "play", "pass", "timeout", "npc_tick", "bao_sam"]),
   tableId: z.string().uuid().optional(),
   game: z.enum(["tienlen", "sam"]).optional(),
   stake: z.number().int().optional(),
@@ -108,7 +108,7 @@ export const cardAction = createServerFn({ method: "POST" })
       });
       await db.from("card_hands").delete().eq("table_id", t.id);
       await db.from("card_hands").insert(hands);
-      return save({ status: "playing", counts, turn: lowSeat, last_play: null, passed: [], pot: t.stake * humans.length + npcPaid, winner: null, log: "Ván mới bắt đầu" });
+      return save({ status: "playing", counts, turn: lowSeat, last_play: null, passed: [], pot: t.stake * humans.length + npcPaid, winner: null, sam_caller: null, log: "Ván mới bắt đầu" });
     }
 
     if (t.status !== "playing") return fail("Ván chưa bắt đầu");
@@ -118,6 +118,15 @@ export const cardAction = createServerFn({ method: "POST" })
       return save({ ...skipCardTurn(t.turn, seats, passed, last), log: "Hết giờ — bỏ lượt" });
     }
     if (data.action === "timeout") return fail("Chưa hết giờ");
+    const samCaller = (t as { sam_caller?: number | null }).sam_caller ?? null;
+    if (data.action === "bao_sam") {
+      // Báo Sâm: only before anyone plays; caller leads and must go out without being blocked.
+      if (game !== "sam") return fail("Chỉ Sâm lốc mới báo sâm");
+      if (mySeat < 0) return fail("Bạn chưa ngồi vào bàn");
+      if (samCaller !== null) return fail("Đã có người báo sâm");
+      if (last || (t.counts as number[]).some((c, i) => seats[i] && c !== HAND_SIZE.sam)) return fail("Đã hết thời gian báo sâm");
+      return save({ sam_caller: mySeat, turn: mySeat, passed: [], log: "BÁO SÂM!" });
+    }
     let seat = mySeat;
     let action = data.action;
     let cards = data.cards ?? [];
@@ -143,13 +152,24 @@ export const cardAction = createServerFn({ method: "POST" })
     const combo = classify(cards);
     const prev: Combo | null = last ? classify(last.cards) : null;
     if (!combo || !beats(prev, combo, game)) return fail(game === "tienlen" ? "Không chặn được (miền Bắc phải cùng chất / cùng màu)" : "Không chặn được");
+    if (samCaller !== null && seat !== samCaller && last) {
+      // Someone blocked the Sâm call: the blocker takes the whole pot.
+      const winner = seats[seat];
+      if (!winner) return fail("Ghế không có người chơi");
+      const r = await save({ status: "waiting", last_play: { seat, cards }, winner, pot: 0, log: "Chặn được Sâm! Người báo sâm thua" });
+      if (r.ok) {
+        if (isNpc(winner)) await db.rpc("npc_win", { _pot: t.pot });
+        else await db.rpc("card_payout", { _user: winner, _pot: t.pot, _stake: t.stake });
+      }
+      return r;
+    }
     const rest = have.filter((c) => !cards.includes(c));
     await db.from("card_hands").update({ cards: rest }).eq("table_id", t.id).eq("seat", seat);
     const counts = [...(t.counts as number[])]; counts[seat] = rest.length;
     if (rest.length === 0) {
       const winner = seats[seat];
       if (!winner) return fail("Ghế không có người chơi");
-      const r = await save({ status: "waiting", counts, last_play: { seat, cards }, winner, pot: 0, log: "Có người về nhất!" });
+      const r = await save({ status: "waiting", counts, last_play: { seat, cards }, winner, pot: 0, log: samCaller === seat ? "Thắng Sâm!" : "Có người về nhất!" });
       if (r.ok) {
         if (isNpc(winner)) await db.rpc("npc_win", { _pot: t.pot });
         else await db.rpc("card_payout", { _user: winner, _pot: t.pot, _stake: t.stake });
