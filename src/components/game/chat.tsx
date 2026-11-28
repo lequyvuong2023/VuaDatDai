@@ -10,10 +10,12 @@ type Msg = { id: number; user_id: string; province: number; body: string; create
 const BUBBLE_MS = 7000;
 
 // Server-wide chat; recent messages also show as speech bubbles over each player.
-export function Chat({ profiles, onBubbles, onView }: { profiles: { id: string; username: string; title?: string | null }[]; onBubbles: (b: Record<string, string>) => void; onView: (id: string) => void }) {
+export function Chat({ profiles, onBubbles, onView, open: openProp, onOpenChange }: { profiles: { id: string; username: string; title?: string | null }[]; onBubbles: (b: Record<string, string>) => void; onView: (id: string) => void; open?: boolean; onOpenChange?: (o: boolean) => void }) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
-  const [open, setOpen] = useState(true);
+  const [openLocal, setOpenLocal] = useState(true);
+  const open = openProp ?? openLocal;
+  const setOpen = (f: (o: boolean) => boolean) => { const v = f(open); setOpenLocal(v); onOpenChange?.(v); };
   const [sending, setSending] = useState(false);
   const nearBottom = useRef(true);
   const box = useRef<HTMLDivElement>(null);
@@ -49,7 +51,7 @@ export function Chat({ profiles, onBubbles, onView }: { profiles: { id: string; 
   }
   const name = (id: string) => profiles.find((p) => p.id === id)?.username ?? "?";
   return (
-    <div className="min-w-0 shrink-0 border-b bg-background/60">
+    <div className="min-w-0 shrink-0 overflow-hidden rounded-2xl border bg-card/95 shadow-card backdrop-blur-sm">
       <Button variant="ghost" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="h-10 w-full justify-between rounded-none px-4 text-xs">
         <span className="flex items-center gap-2"><MessageCircle className="size-4" /> Chat toàn server <span className="text-muted-foreground">· {msgs.length}</span></span>{open ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
       </Button>

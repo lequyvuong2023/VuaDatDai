@@ -69,6 +69,8 @@ function Play() {
   const [menu, setMenu] = useState(true);
   const [noticeOff, setNoticeOff] = useState<string | null>(null);
   const [personal, setPersonal] = useState<string | null>(null);
+  const [chatOpen, setChatOpen] = useState(false);
+  useEffect(() => { if (active === "chat") { setChatOpen(true); setActive(null); } }, [active]);
   useEffect(() => {
     let alive = true;
     const pull = async () => {
@@ -227,7 +229,12 @@ function Play() {
         </div>
       )}
 
-      {/* feature window: always mounted so chat keeps feeding speech bubbles */}
+      {/* floating chat dock on the main screen; collapsible */}
+      <div className="fixed bottom-20 left-2 z-30 w-[min(20rem,calc(100vw-1rem))]">
+        <Chat profiles={profiles} onBubbles={onBubbles} onView={setViewing} open={chatOpen} onOpenChange={setChatOpen} />
+      </div>
+
+      {/* feature window */}
       <div className={active ? "fixed inset-0 z-40 flex items-center justify-center bg-foreground/30 p-2 backdrop-blur-[2px] sm:p-6" : "hidden"} onClick={() => setActive(null)}>
         <div role="dialog" aria-label={featureTitle?.[2] ?? ""} onClick={(e) => e.stopPropagation()} className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-2xl border bg-card shadow-card">
           <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2.5">
@@ -235,7 +242,6 @@ function Play() {
             <button onClick={() => setActive(null)} aria-label="Đóng cửa sổ" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-teal text-teal-foreground">✕</button>
           </div>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
-            <div className={active === "chat" || active === "social" ? "" : "hidden"}><Chat profiles={profiles} onBubbles={onBubbles} onView={setViewing} /></div>
             {active === "map" && <MapPanel province={province} coins={Number(meP.coins)} run={run} />}
             {(active === "company" || active === "corp") && <CompanyPanel me={me} towers={towers} profiles={profiles} demand={(d.market.data?.demand ?? {}) as Record<string, number>} note={d.market.data?.npc_note ?? null} run={run} />}
             {active === "shop" && <><p className="rounded-lg bg-secondary p-2 text-xs">Cửa hàng dùng tiền ảo trong game. Game không nhận nạp tiền thật.</p><ShopPanel me={meP} myPlots={myPlots} shopIndex={Number(d.market.data?.shop_index ?? 1)} run={run} /></>}
