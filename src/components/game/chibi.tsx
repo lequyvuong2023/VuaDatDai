@@ -124,7 +124,7 @@ export function Chibi({ look, moving = false, emote, emoteAt = 0, sparkle = fals
     <group>
       <mesh position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.08, 20]} /><meshBasicMaterial color="#000" transparent opacity={0.22} depthWrite={false} /></mesh>
       <group ref={trail}>{Array.from({ length: 6 }, (_, i) => (
-        <mesh key={i}><octahedronGeometry args={[0.012]} /><meshBasicMaterial color={["#ffd84a", "#ff8fb8", "#8fe3ff", "#ffffff", "#c49bff", "#9cff8f"][i]} transparent opacity={0.85} /></mesh>
+        <mesh key={i}><octahedronGeometry args={[0.012]} /><meshBasicMaterial color={["#ffd84a", "#ff8fb8", "#8fe3ff", "#ffffff", "#c49bff", "#9cff8f"][i] ?? "#ffffff"} transparent opacity={0.85} /></mesh>
       ))}</group>
       {look.pet && <Pet id={look.pet} />}
       <group ref={body}>
