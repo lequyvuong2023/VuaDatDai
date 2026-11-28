@@ -45,3 +45,4 @@
 - [x] Cải cách thuế lợi nhuận lũy tiến, miễn giảm thu nhập thấp, cảnh báo & lịch sử
 - [x] AI điều tiết thuế/trợ cấp/lương/giá cá/cổ tức và hợp đồng vừa sức; thông báo trong cửa sổ Thuế
 - [x] Đưa bong bóng/cửa sổ chat sát dưới thanh thông tin phía trên, tách khỏi nút di chuyển
+- [x] Thêm nút Câu cá vào menu chính, mở màn hình câu riêng
