@@ -39,12 +39,12 @@ export const Route = createFileRoute("/_authenticated/play")({
   component: Play,
 });
 
-type Feature = "map" | "land" | "bank" | "job" | "company" | "stock" | "cards" | "boards" | "school" | "family" | "tax" | "stats" | "chat" | "profile" | "corp" | "newbie" | "shop" | "social" | "baucua" | "horse" | "admin" | "donate" | "inbox" | "rewards" | "rank";
+type Feature = "map" | "land" | "bank" | "job" | "company" | "stock" | "cards" | "boards" | "school" | "family" | "tax" | "stats" | "chat" | "profile" | "corp" | "newbie" | "shop" | "social" | "baucua" | "taixiu" | "horse" | "admin" | "donate" | "inbox" | "rewards" | "rank";
 const FEATURES: [Feature, string, string][] = [["map", "🗺️", "Bản đồ"], ["land", "🏘️", "Bất động sản"], ["bank", "🏦", "Ngân hàng"], ["job", "💼", "Việc làm"],
   ["company", "🏢", "Doanh nghiệp"], ["stock", "📈", "Chứng khoán"], ["cards", "🃏", "Bài"], ["boards", "♟️", "Cờ"],
   ["school", "🎓", "Giáo dục"], ["family", "👨‍👩‍👧", "Gia đình"], ["tax", "🏛️", "Thuế"], ["stats", "📊", "Thống kê"],
   ["chat", "💬", "Chat"], ["profile", "🪪", "Hồ sơ"], ["corp", "🤝", "Tập đoàn & cổ phần"], ["newbie", "🎁", "Ưu đãi người mới"],
-  ["shop", "🛍️", "Cửa hàng nạp tiền"], ["social", "👥", "Xã hội"], ["baucua", "🦀", "Bầu cua"], ["horse", "🐎", "Đua ngựa"]];
+  ["shop", "🛍️", "Cửa hàng nạp tiền"], ["social", "👥", "Xã hội"], ["baucua", "🦀", "Bầu cua"], ["taixiu", "🎲", "Tài xỉu"], ["horse", "🐎", "Đua ngựa"]];
 const EXTRA: [Feature, string, string][] = [["donate", "❤️", "Donate"], ["inbox", "📬", "Hộp thư"], ["rewards", "🎟️", "Đổi thưởng"], ["rank", "🏆", "Xếp hạng"]];
 const QUICK: Feature[] = ["map", "land", "bank", "job"];
 const SONGS = [song1.url, song2.url];
@@ -248,8 +248,9 @@ function Play() {
             {active === "cards" && <CardsPanel me={me} profiles={profiles} />}
             {active === "boards" && <BoardsPanel me={me} profiles={profiles} />}
             {active === "stock" && <MiniGames game="stock" profiles={profiles} />}
+            {active === "taixiu" && <MiniGames game="taixiu" profiles={profiles} />}
             {active === "horse" && <MiniGames game="horse" profiles={profiles} />}
-            {active === "baucua" && <><p className="rounded-lg bg-secondary p-2 text-xs">Bàn Bầu cua đang dựng — tạm chơi Tài xỉu ván chung.</p><MiniGames game="taixiu" profiles={profiles} /></>}
+            {active === "baucua" && <MiniGames game="baucua" profiles={profiles} />}
             {active === "tax" && <TreasuryPanel events={d.events.data ?? []} />}
             {(active === "newbie" || active === "rewards") && <FunPanel me={me} title={meP.title} lastSpin={meP.last_spin} run={run} />}
             {(active === "land" || active === "inbox") && <OffersCard me={me} profiles={profiles} run={run} />}

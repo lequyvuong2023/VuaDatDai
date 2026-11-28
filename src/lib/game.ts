@@ -139,7 +139,20 @@ export const weatherAt = (now = Date.now()): Weather => {
 // Taxes paid to the state treasury (mirrors the SQL functions).
 export const TAX = { landBuyFee: 0.005, landSell: 0.02, stockSell: 0.001, winnings: 0.1, vat: 0.1, dividend: 0.05, corporate: 0.2, wageWithhold: 0.1 };
 export const winningsAfterTax = (stake: number, mult: number) => { const g = Math.round(stake * mult); return g - Math.round((g - stake) * TAX.winnings); };
-export const ROUNDS = { taixiu: { len: 60, bet: 45 }, horse: { len: 90, bet: 60 } } as const;
+export const ROUNDS = { taixiu: { len: 60, bet: 45 }, horse: { len: 90, bet: 60 }, baucua: { len: 60, bet: 45 } } as const;
+// Bầu cua: 3 dice with 6 animals; each matching die pays 1x stake on top of the stake back.
+export const BAUCUA = [
+  { key: "bau", name: "Bầu", icon: "🎃" }, { key: "cua", name: "Cua", icon: "🦀" }, { key: "tom", name: "Tôm", icon: "🦐" },
+  { key: "ca", name: "Cá", icon: "🐟" }, { key: "ga", name: "Gà", icon: "🐓" }, { key: "nai", name: "Nai", icon: "🦌" },
+] as const;
+export function baucuaGross(stake: number, pick: string, faces: readonly string[]) {
+  const k = faces.filter((f) => f === pick).length;
+  return k > 0 ? stake * (1 + k) : 0;
+}
+export function taixiuResult(dice: readonly number[]) {
+  const s = dice.reduce((a, b) => a + b, 0);
+  return dice.every((d) => d === dice[0]) ? "bo3" : s >= 11 ? "tai" : "xiu";
+}
 export function roundState(game: keyof typeof ROUNDS, now = Date.now()) {
   const { len, bet } = ROUNDS[game]; const e = now / 1000; const round = Math.floor(e / len); const t = e - round * len;
   return { round, betting: t < bet, left: Math.ceil(t < bet ? bet - t : len - t), phaseT: t - bet };

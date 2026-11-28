@@ -148,6 +148,13 @@
       "when": 1795832804848,
       "tag": "0020_thief_fines_notices",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795833029445,
+      "tag": "0021_baucua_rounds",
+      "breakpoints": true
     }
   ]
 }

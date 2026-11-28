@@ -3,7 +3,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { ROUNDS, STOCKS, TAX, roundState, stockPrice, vnd, winningsAfterTax } from "@/lib/game";
+import { DiceBowl } from "@/components/game/dice3d";
+import { BAUCUA, ROUNDS, STOCKS, TAX, roundState, stockPrice, vnd, winningsAfterTax } from "@/lib/game";
 
 type Profile = { id: string; username: string; coins: number };
 type Bet = { id: number; user_id: string; pick: string; amount: number; payout: number; settled: boolean };
@@ -16,7 +17,7 @@ function useRound(game: Game, round: number) {
   useEffect(() => {
     const ch = supabase.channel(`rb-${game}-${round}-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "round_bets", filter: `game=eq.${game}` }, () => qc.invalidateQueries({ queryKey: ["bets", game, round] }))
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "game_rounds", filter: `game=eq.${game}` }, () => qc.invalidateQueries({ queryKey: ["roundResult", game, round] }))
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "game_rounds", filter: `game=eq.${game}` }, () => { qc.invalidateQueries({ queryKey: ["roundResult", game, round] }); qc.invalidateQueries({ queryKey: ["history", game] }); })
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [game, round, qc]);
@@ -57,7 +58,6 @@ function bet(game: Game, pick: string, amount: number, qc: ReturnType<typeof use
   });
 }
 
-const DICE = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 function TaiXiu({ profiles, amount }: { profiles: Profile[]; amount: number }) {
   const qc = useQueryClient();
   const s = roundState("taixiu");
@@ -69,9 +69,7 @@ function TaiXiu({ profiles, amount }: { profiles: Profile[]; amount: number }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between"><b>Ván #{s.round % 10000}</b><span className={`rounded-full px-3 py-0.5 text-sm font-bold ${s.betting ? "bg-primary text-primary-foreground" : "bg-destructive text-destructive-foreground"}`}>{s.betting ? `Đặt cửa · ${s.left}s` : `${reveal ? "Kết quả" : "Đang lắc"} · ${s.left}s`}</span></div>
-      <div className="flex h-16 items-center justify-center gap-2 rounded-lg bg-muted text-5xl">
-        {s.betting ? "🥣" : reveal ? dice.map((d, i) => <span key={i} className="flex h-12 w-12 items-center justify-center rounded-lg bg-linear-to-br from-playing-card to-playing-card-shade text-4xl text-piece-red shadow-tile">{DICE[d]}</span>) : <span className="animate-bounce">🎲🎲🎲</span>}
-      </div>
+      <DiceBowl phase={s.betting ? "bet" : reveal ? "show" : "roll"} dice={dice} />
       {reveal && <p className="text-center font-bold">Tổng {String(result["sum"])} — {result["result"] === "tai" ? "TÀI" : result["result"] === "xiu" ? "XỈU" : "BỘ BA (nhà cái ăn)"}</p>}
       <div className="grid grid-cols-2 gap-2">
         {(["tai", "xiu"] as const).map((side) => (
@@ -82,6 +80,57 @@ function TaiXiu({ profiles, amount }: { profiles: Profile[]; amount: number }) {
       </div>
       <p className="text-[11px] text-muted-foreground">Thắng x2, thực nhận {vnd(winningsAfterTax(amount, 2))} sau thuế {TAX.winnings * 100}%.</p>
       <BetList bets={bets} profiles={profiles} label={(p) => (p === "tai" ? "Tài" : "Xỉu")} />
+      <History game="taixiu" round={s.round} />
+    </div>
+  );
+}
+
+function History({ game, round }: { game: "taixiu" | "baucua"; round: number }) {
+  const h = useQuery({ queryKey: ["history", game, round], queryFn: async () => (await supabase.from("game_rounds").select("round,result").eq("game", game).lt("round", round + 1).order("round", { ascending: false }).limit(20)).data ?? [] });
+  const rows = (h.data ?? []).filter((r) => r.round < round || !roundState(game).betting);
+  const tai = rows.filter((r) => (r.result as Record<string, unknown>)["result"] === "tai").length;
+  return (
+    <div className="space-y-1.5 rounded-xl border bg-background/60 p-2">
+      <p className="flex justify-between text-xs font-bold"><span>📜 Kết quả {rows.length} ván gần nhất</span>{game === "taixiu" && <span className="font-normal text-muted-foreground">Tài {tai} · Xỉu {rows.length - tai}</span>}</p>
+      {rows.length === 0 && <p className="text-xs text-muted-foreground">Chưa có ván nào.</p>}
+      {game === "taixiu" ? (
+        <div className="flex flex-wrap gap-1">{rows.slice().reverse().map((r) => { const res = r.result as { result: string; sum: number }; return (
+          <span key={r.round} title={`Ván #${r.round % 10000}`} className={`flex size-7 items-center justify-center rounded-full text-[11px] font-bold ${res.result === "tai" ? "bg-primary text-primary-foreground" : res.result === "xiu" ? "bg-destructive text-destructive-foreground" : "bg-muted-foreground text-background"}`}>{res.sum}</span>); })}</div>
+      ) : (
+        <div className="space-y-0.5 text-xs">{rows.map((r) => { const f = ((r.result as { faces?: string[] }).faces ?? []); return (
+          <p key={r.round} className="flex justify-between gap-2"><span className="text-muted-foreground">#{r.round % 10000}</span><span className="text-base">{f.map((k) => BAUCUA.find((x) => x.key === k)?.icon).join(" ")}</span></p>); })}</div>
+      )}
+    </div>
+  );
+}
+
+function BauCua({ profiles, amount }: { profiles: Profile[]; amount: number }) {
+  const qc = useQueryClient();
+  const s = roundState("baucua");
+  const { bets, result } = useRound("baucua", s.round);
+  useSettle("baucua", s.round, s.betting);
+  const reveal = !s.betting && s.phaseT >= 6 && result;
+  const dice = (result?.["dice"] as number[] | undefined) ?? [];
+  const faces = (result?.["faces"] as string[] | undefined) ?? [];
+  const sum = (k: string) => bets.filter((b) => b.pick === k).reduce((a, b) => a + Number(b.amount), 0);
+  const label = (k: string) => BAUCUA.find((f) => f.key === k)?.name ?? k;
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between"><b>Ván #{s.round % 10000}</b><span className={`rounded-full px-3 py-0.5 text-sm font-bold ${s.betting ? "bg-primary text-primary-foreground" : "bg-destructive text-destructive-foreground"}`}>{s.betting ? `Đặt cửa · ${s.left}s` : `${reveal ? "Mở bát" : "Đang lắc"} · ${s.left}s`}</span></div>
+      <DiceBowl phase={s.betting ? "bet" : reveal ? "show" : "roll"} dice={dice} face={(n) => BAUCUA[n - 1]?.icon} />
+      {reveal && <p className="text-center font-bold">Ra: {faces.map(label).join(" · ")}</p>}
+      <div className="grid grid-cols-3 gap-2">
+        {BAUCUA.map((f) => {
+          const hits = reveal ? faces.filter((x) => x === f.key).length : 0;
+          return <button type="button" key={f.key} disabled={!s.betting} onClick={() => bet("baucua", f.key, amount, qc)}
+            className={`rounded-xl border-2 bg-background p-2 text-center transition active:scale-95 disabled:opacity-60 ${hits ? "border-primary bg-secondary animate-[coin-pop_0.6s_ease-in-out_2]" : ""}`}>
+            <span className="block text-3xl">{f.icon}</span><b className="text-sm">{f.name}{hits ? ` x${hits}` : ""}</b>
+            <span className="block text-[10px] text-muted-foreground">{vnd(sum(f.key))}</span></button>;
+        })}
+      </div>
+      <p className="text-[11px] text-muted-foreground">Lắc 3 xúc xắc. Con bạn chọn ra 1 viên: nhận x2, 2 viên: x3, 3 viên: x4 (tính cả vốn). Không ra: mất cược. Tiền lãi chịu thuế {TAX.winnings * 100}%. Được đặt nhiều con trong một ván.</p>
+      <BetList bets={bets} profiles={profiles} label={label} />
+      <History game="baucua" round={s.round} />
     </div>
   );
 }
@@ -161,14 +210,15 @@ function Stocks({ profiles }: { profiles: Profile[] }) {
   );
 }
 
-export function MiniGames({ profiles, game }: { profiles: Profile[]; game: "taixiu" | "horse" | "stock" }) {
+export function MiniGames({ profiles, game }: { profiles: Profile[]; game: "taixiu" | "horse" | "stock" | "baucua" }) {
   const [amount, setAmount] = useState("1000000");
   const [, tick] = useState(0);
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 500); return () => clearInterval(t); }, []);
   return <section className="min-w-0 space-y-3">
-    <h2 className="text-base font-bold">{game === "taixiu" ? "🎲 Tài xỉu" : game === "horse" ? "🐎 Đua ngựa" : "📈 Chứng khoán"}</h2>
+    <h2 className="text-base font-bold">{game === "taixiu" ? "🎲 Tài xỉu" : game === "baucua" ? "🦀 Bầu cua tôm cá" : game === "horse" ? "🐎 Đua ngựa" : "📈 Chứng khoán"}</h2>
     {game !== "stock" && <label className="block space-y-1 text-xs text-muted-foreground"><span>Tiền cược mỗi cửa (VNĐ ảo)</span><input aria-label="Tiền cược" inputMode="numeric" className="h-10 w-full rounded-lg border bg-background px-3 text-sm text-foreground" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} /></label>}
     {game === "taixiu" && <TaiXiu profiles={profiles} amount={Number(amount)} />}
+    {game === "baucua" && <BauCua profiles={profiles} amount={Number(amount)} />}
     {game === "horse" && <Horses profiles={profiles} amount={Number(amount)} />}
     {game === "stock" && <Stocks profiles={profiles} />}
   </section>;
