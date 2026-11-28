@@ -53,7 +53,8 @@ export function CardsPanel({ me, profiles }: { me: string; profiles: Profile[] }
   };
   useEffect(() => { setPick([]); }, [table?.id, table?.turn, table?.updated_at]);
 
-  if (!table) return;
+  useEffect(() => {
+    if (!table) return;
     const iv = setInterval(() => { act({ data: { action: "npc_tick", tableId: table.id } }).catch(() => null); }, 2000);
     return () => clearInterval(iv);
   }, [table?.id]); // eslint-disable-line react-hooks/exhaustive-deps
