@@ -407,6 +407,280 @@ export type Database = {
           },
         ]
       }
+      economy_policy: {
+        Row: {
+          fish_contract: string
+          fish_goal: number
+          fish_multiplier: number
+          id: number
+          lease_until: string | null
+          next_run_at: string
+          note: string
+          pause_reason: string | null
+          paused: boolean
+          rate_failures: number
+          relief_multiplier: number
+          rent_multiplier: number
+          updated_at: string
+          wage_multiplier: number
+          work_contract: string
+          work_goal: number
+        }
+        Insert: {
+          fish_contract?: string
+          fish_goal?: number
+          fish_multiplier?: number
+          id?: number
+          lease_until?: string | null
+          next_run_at?: string
+          note?: string
+          pause_reason?: string | null
+          paused?: boolean
+          rate_failures?: number
+          relief_multiplier?: number
+          rent_multiplier?: number
+          updated_at?: string
+          wage_multiplier?: number
+          work_contract?: string
+          work_goal?: number
+        }
+        Update: {
+          fish_contract?: string
+          fish_goal?: number
+          fish_multiplier?: number
+          id?: number
+          lease_until?: string | null
+          next_run_at?: string
+          note?: string
+          pause_reason?: string | null
+          paused?: boolean
+          rate_failures?: number
+          relief_multiplier?: number
+          rent_multiplier?: number
+          updated_at?: string
+          wage_multiplier?: number
+          work_contract?: string
+          work_goal?: number
+        }
+        Relationships: []
+      }
+      fishing_catches: {
+        Row: {
+          bait_cost: number
+          caught_at: string
+          fish_id: string
+          id: string
+          kept: boolean
+          session_id: string
+          size_cm: number
+          sold: boolean
+          user_id: string
+          value: number
+        }
+        Insert: {
+          bait_cost?: number
+          caught_at?: string
+          fish_id: string
+          id?: string
+          kept?: boolean
+          session_id: string
+          size_cm: number
+          sold?: boolean
+          user_id: string
+          value: number
+        }
+        Update: {
+          bait_cost?: number
+          caught_at?: string
+          fish_id?: string
+          id?: string
+          kept?: boolean
+          session_id?: string
+          size_cm?: number
+          sold?: boolean
+          user_id?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fishing_catches_fish_id_fkey"
+            columns: ["fish_id"]
+            isOneToOne: false
+            referencedRelation: "fishing_species"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fishing_catches_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fishing_gear: {
+        Row: {
+          rod_level: number
+          shrimp: number
+          user_id: string
+          worms: number
+        }
+        Insert: {
+          rod_level?: number
+          shrimp?: number
+          user_id: string
+          worms?: number
+        }
+        Update: {
+          rod_level?: number
+          shrimp?: number
+          user_id?: string
+          worms?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fishing_gear_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fishing_presence: {
+        Row: {
+          aim: number
+          spot: string
+          stage: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          aim?: number
+          spot: string
+          stage: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          aim?: number
+          spot?: string
+          stage?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fishing_presence_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fishing_sessions: {
+        Row: {
+          bait_cost: number
+          bite_at: string | null
+          cursor: number
+          fish_id: string | null
+          hook_at: string | null
+          id: string
+          last_step: string | null
+          progress: number
+          rod_level: number
+          seed: number
+          size_cm: number | null
+          spot: string
+          stage: string
+          tension: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bait_cost?: number
+          bite_at?: string | null
+          cursor?: number
+          fish_id?: string | null
+          hook_at?: string | null
+          id?: string
+          last_step?: string | null
+          progress?: number
+          rod_level?: number
+          seed?: number
+          size_cm?: number | null
+          spot?: string
+          stage?: string
+          tension?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bait_cost?: number
+          bite_at?: string | null
+          cursor?: number
+          fish_id?: string | null
+          hook_at?: string | null
+          id?: string
+          last_step?: string | null
+          progress?: number
+          rod_level?: number
+          seed?: number
+          size_cm?: number | null
+          spot?: string
+          stage?: string
+          tension?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fishing_sessions_fish_id_fkey"
+            columns: ["fish_id"]
+            isOneToOne: false
+            referencedRelation: "fishing_species"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fishing_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fishing_species: {
+        Row: {
+          id: string
+          max_cm: number
+          min_cm: number
+          name: string
+          price: number
+          rarity: number
+          spot: string
+        }
+        Insert: {
+          id: string
+          max_cm: number
+          min_cm: number
+          name: string
+          price: number
+          rarity: number
+          spot: string
+        }
+        Update: {
+          id?: string
+          max_cm?: number
+          min_cm?: number
+          name?: string
+          price?: number
+          rarity?: number
+          spot?: string
+        }
+        Relationships: []
+      }
       game_rounds: {
         Row: {
           created_at: string
@@ -465,6 +739,44 @@ export type Database = {
             columns: ["item_id"]
             isOneToOne: false
             referencedRelation: "shop_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      income_events: {
+        Row: {
+          created_at: string
+          id: string
+          profit: number
+          relief: number
+          source: string
+          tax: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          profit: number
+          relief?: number
+          source: string
+          tax?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          profit?: number
+          relief?: number
+          source?: string
+          tax?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "income_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -740,6 +1052,7 @@ export type Database = {
       plots: {
         Row: {
           building: string | null
+          cost_basis: number
           id: number
           level: number
           loan_id: string | null
@@ -748,6 +1061,7 @@ export type Database = {
         }
         Insert: {
           building?: string | null
+          cost_basis?: number
           id: number
           level?: number
           loan_id?: string | null
@@ -756,6 +1070,7 @@ export type Database = {
         }
         Update: {
           building?: string | null
+          cost_basis?: number
           id?: number
           level?: number
           loan_id?: string | null
@@ -821,6 +1136,8 @@ export type Database = {
           username: string
           vehicle: string | null
           wings: string | null
+          work_day: string | null
+          work_streak: number
         }
         Insert: {
           approved?: boolean
@@ -863,6 +1180,8 @@ export type Database = {
           username: string
           vehicle?: string | null
           wings?: string | null
+          work_day?: string | null
+          work_streak?: number
         }
         Update: {
           approved?: boolean
@@ -905,6 +1224,8 @@ export type Database = {
           username?: string
           vehicle?: string | null
           wings?: string | null
+          work_day?: string | null
+          work_streak?: number
         }
         Relationships: []
       }
@@ -1130,16 +1451,25 @@ export type Database = {
       }
       stock_holdings: {
         Row: {
+          cost_basis: number
+          dividend_day: string | null
+          held_since: string
           shares: number
           ticker: string
           user_id: string
         }
         Insert: {
+          cost_basis?: number
+          dividend_day?: string | null
+          held_since?: string
           shares?: number
           ticker: string
           user_id: string
         }
         Update: {
+          cost_basis?: number
+          dividend_day?: string | null
+          held_since?: string
           shares?: number
           ticker?: string
           user_id?: string
@@ -1368,7 +1698,25 @@ export type Database = {
         Returns: undefined
       }
       company_settle_all: { Args: never; Returns: number }
+      economy_claim: { Args: { _key: string }; Returns: number }
+      economy_contracts: { Args: never; Returns: Json }
+      economy_dividend: { Args: never; Returns: number }
+      economy_refresh: { Args: never; Returns: undefined }
+      economy_stats: { Args: never; Returns: Json }
+      economy_summary: { Args: never; Returns: Json }
       equip_title: { Args: { _key: string }; Returns: undefined }
+      fishing_action: {
+        Args: {
+          _action: string
+          _bait?: string
+          _catch?: string
+          _holding?: boolean
+          _session?: string
+          _spot?: string
+        }
+        Returns: Json
+      }
+      fishing_inventory: { Args: never; Returns: Json }
       g_achievements: { Args: { _user: string }; Returns: string[] }
       g_allowed: { Args: { b: string; t: string }; Returns: boolean }
       g_assert_active: { Args: { uid: string }; Returns: undefined }
@@ -1380,6 +1728,10 @@ export type Database = {
       g_cost: { Args: { b: string }; Returns: number }
       g_distance_km: { Args: { a: number; b: number }; Returns: number }
       g_income: { Args: { b: string; lvl: number; t: string }; Returns: number }
+      g_income_tax: {
+        Args: { _profit: number; _source: string; _uid: string }
+        Returns: number
+      }
       g_is_player: { Args: never; Returns: boolean }
       g_land_price: { Args: { pid: number }; Returns: number }
       g_market_index: { Args: never; Returns: number }
@@ -1392,6 +1744,7 @@ export type Database = {
         Returns: number
       }
       g_plot_value_id: { Args: { pid: number }; Returns: number }
+      g_progressive_tax: { Args: { _income: number }; Returns: number }
       g_rent: { Args: { pid: number }; Returns: number }
       g_rent_base: { Args: { pid: number }; Returns: number }
       g_round_cfg: { Args: { _game: string }; Returns: Record<string, unknown> }

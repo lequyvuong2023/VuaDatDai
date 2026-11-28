@@ -49,8 +49,8 @@ export function distanceKm(a: number, b: number) {
 }
 
 export const TAXI_MAX_KM = 400;
-// must match travel(): fare before 10% VAT
+// Must match travel(): purchases and travel are tax-exempt.
 export function travelFare(km: number, mode: "taxi" | "plane") {
   const fare = Math.round(mode === "taxi" ? 20_000 + km * 16_000 : 1_200_000 + km * 2_500);
-  return fare + Math.round(fare * 0.1);
+  return fare;
 }

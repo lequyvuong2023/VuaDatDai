@@ -1,0 +1,1 @@
+ALTER POLICY "Players read chat" ON public.chat_messages USING ((SELECT public.g_is_player()) AND created_at>now()-interval '2 hours'); CREATE INDEX IF NOT EXISTS chat_created_at_idx ON public.chat_messages(created_at DESC); CREATE INDEX IF NOT EXISTS chat_user_created_at_idx ON public.chat_messages(user_id,created_at DESC);

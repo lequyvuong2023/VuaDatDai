@@ -1,0 +1,1 @@
+CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog; DROP INDEX IF EXISTS public.chat_user_created_at_idx;

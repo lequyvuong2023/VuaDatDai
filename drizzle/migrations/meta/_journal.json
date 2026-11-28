@@ -169,6 +169,62 @@
       "when": 1795834269872,
       "tag": "0023_wardrobe_home",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795855922375,
+      "tag": "0024_fishing_game",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795856099901,
+      "tag": "0025_fishing_query_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1795856282140,
+      "tag": "0026_chat_retention",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1795856322726,
+      "tag": "0027_enable_chat_cleanup",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1795856732704,
+      "tag": "0028_progressive_income_economy",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1795856817997,
+      "tag": "0029_apply_profit_tax_all_flows",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795856896531,
+      "tag": "0030_profit_basis_safety",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1795857040072,
+      "tag": "0031_savings_profit_and_business_relief",
+      "breakpoints": true
     }
   ]
 }

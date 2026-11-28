@@ -8,6 +8,8 @@ import type { Plot, Terrain } from "@/lib/game";
 import { GRID, gameHour, weatherAt } from "@/lib/game";
 import { Chibi } from "./chibi";
 import type { Emote, Look } from "@/lib/fashion";
+import { keyboardVector, normalizeMove, touchMove } from "@/lib/movement";
+import { Joystick } from "./joystick";
 
 // Scene colors live here because three.js materials need literal colors, not CSS classes.
 const TERRAIN_COLOR: Record<Terrain, string> = {
@@ -151,7 +153,7 @@ function DayNight() {
   });
   return (<>
     <hemisphereLight ref={hemi} args={["#fff6e0", "#7a9a6a", 0.6]} />
-    <directionalLight ref={sun} position={[8, 14, 6]} intensity={1.6} castShadow shadow-mapSize={[2048, 2048]}
+    <directionalLight ref={sun} position={[8, 14, 6]} intensity={1.6} castShadow shadow-mapSize={[1024, 1024]}
       shadow-camera-left={-9} shadow-camera-right={9} shadow-camera-top={9} shadow-camera-bottom={-9} />
   </>);
 }
@@ -296,17 +298,15 @@ function Player({ me, province, limit, bubbles }: { me: Avatar; province: number
   useFrame((_, d) => {
     const g = ref.current; if (!g) return;
     const dt = Math.min(d, 0.05);
-    let f = 0, r = 0;
-    if (keys["w"] || keys["arrowup"]) f += 1;
-    if (keys["s"] || keys["arrowdown"]) f -= 1;
-    if (keys["a"] || keys["arrowleft"]) r -= 1;
-    if (keys["d"] || keys["arrowright"]) r += 1;
+    const keyboard = keyboardVector(keys);
+    const input = normalizeMove(keyboard.forward + touchMove.forward, keyboard.strafe + touchMove.strafe);
+    const f = input.forward, r = input.strafe;
     let mv: THREE.Vector3 | null = null;
     if (f || r) {
       moveTarget.on = false;
       const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
       const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0));
-      mv = fwd.multiplyScalar(f).add(right.multiplyScalar(r)).normalize().multiplyScalar(1.6 * meRef.current.speed * dt);
+      mv = fwd.multiplyScalar(f).add(right.multiplyScalar(r)).multiplyScalar(1.6 * meRef.current.speed * dt);
     } else if (moveTarget.on) {
       const to = new THREE.Vector3(moveTarget.x - g.position.x, 0, moveTarget.z - g.position.z);
       const dist = to.length(), step = 1.6 * meRef.current.speed * dt;
@@ -363,9 +363,9 @@ function Stage({ x, z }: { x: number; z: number }) {
   );
 }
 
-export default function City3D({ plots, me, selected, onSelect, decor, avatar, province, concert, bubbles }: {
+export default function City3D({ plots, me, selected, onSelect, decor, avatar, province, concert, bubbles, paused = false, controlsEnabled = true }: {
   plots: Plot[]; me: string; selected: number | null; onSelect: (id: number) => void;
-  decor: { plot_id: number; slot: number; item_id: string }[]; avatar: Avatar; province: number; concert: boolean; bubbles: Record<string, string>;
+  decor: { plot_id: number; slot: number; item_id: string }[]; avatar: Avatar; province: number; concert: boolean; bubbles: Record<string, string>; paused?: boolean; controlsEnabled?: boolean;
 }) {
   const off = ((GRID - 1) * SIZE) / 2;
   const grass = useMemo(() => grassTexture(), []);
@@ -373,18 +373,17 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
   const pos = (id: number) => [((id % 100) % GRID) * SIZE - off, Math.floor((id % 100) / GRID) * SIZE - off] as const;
   useEffect(() => {
     const isField = (e: KeyboardEvent) => { const t = e.target as HTMLElement | null; return !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT"); };
-    const dn = (e: KeyboardEvent) => { if (isField(e)) return; const k = e.key.toLowerCase(); if (k.startsWith("arrow") || "wasd".includes(k)) { keys[k] = true; if (k.startsWith("arrow")) e.preventDefault(); } };
-    const up = (e: KeyboardEvent) => { keys[e.key.toLowerCase()] = false; };
+    const reset = () => { for (const k of Object.keys(keys)) keys[k] = false; touchMove.forward = 0; touchMove.strafe = 0; moveTarget.on = false; };
+    reset();
+    const dn = (e: KeyboardEvent) => { if (isField(e) || !controlsEnabled) return; const k = e.code; if (["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(k)) { keys[k] = true; e.preventDefault(); } };
+    const up = (e: KeyboardEvent) => { keys[e.code] = false; };
     window.addEventListener("keydown", dn); window.addEventListener("keyup", up);
-    return () => { window.removeEventListener("keydown", dn); window.removeEventListener("keyup", up); };
-  }, []);
-  const pad = (k: string, label: string, cls: string) => (
-    <button aria-label={label} className={`pointer-events-auto h-10 w-10 rounded-full bg-card/90 text-lg shadow-tile ${cls}`}
-      onPointerDown={() => { keys[k] = true; }} onPointerUp={() => { keys[k] = false; }} onPointerLeave={() => { keys[k] = false; }}>{label}</button>
-  );
+    window.addEventListener("blur", reset);
+    return () => { reset(); window.removeEventListener("blur", reset); window.removeEventListener("keydown", dn); window.removeEventListener("keyup", up); };
+  }, [controlsEnabled]);
   return (
     <div className="relative h-full w-full" data-scene-ready>
-      <Canvas shadows="soft" camera={{ position: [10, 11, 13], fov: 42 }} dpr={[1, 1.75]}>
+      <Canvas frameloop={paused ? "never" : "always"} shadows="soft" camera={{ position: [10, 11, 13], fov: 42 }} dpr={[1, 1.25]}>
         <color attach="background" args={["#cfe6f2"]} />
         <fog attach="fog" args={["#cfe6f2", 26, 52]} />
         <DayNight />
@@ -433,10 +432,7 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
         <ClockSync />
         <OrbitControls makeDefault maxPolarAngle={1.25} minDistance={4} maxDistance={32} enablePan />
       </Canvas>
-      <div className="pointer-events-none absolute bottom-14 left-3 grid grid-cols-3 gap-1 sm:bottom-12">
-        <span />{pad("arrowup", "▲", "")}<span />
-        {pad("arrowleft", "◀", "")}{pad("arrowdown", "▼", "")}{pad("arrowright", "▶", "")}
-      </div>
+      {controlsEnabled && <Joystick />}
     </div>
   );
 }

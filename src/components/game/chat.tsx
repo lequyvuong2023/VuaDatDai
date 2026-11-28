@@ -5,16 +5,19 @@ import { Button } from "@/components/ui/button";
 import { titleLabel } from "@/lib/achievements";
 import { PROVINCES } from "@/lib/provinces";
 import { ChevronDown, ChevronUp, MessageCircle, Send } from "lucide-react";
+import { CHAT_TTL_MS, isRecentMessage } from "@/lib/chat";
 
 type Msg = { id: number; user_id: string; province: number; body: string; created_at: string };
 const BUBBLE_MS = 7000;
 
 // Server-wide chat; recent messages also show as speech bubbles over each player.
-export function Chat({ profiles, onBubbles, onView, open: openProp, onOpenChange }: { profiles: { id: string; username: string; title?: string | null }[]; onBubbles: (b: Record<string, string>) => void; onView: (id: string) => void; open?: boolean; onOpenChange?: (o: boolean) => void }) {
+export function Chat({ me, profiles, onBubbles, onView, open: openProp, onOpenChange }: { me?: string; profiles: { id: string; username: string; title?: string | null }[]; onBubbles: (b: Record<string, string>) => void; onView: (id: string) => void; open?: boolean; onOpenChange?: (o: boolean) => void }) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
-  const [openLocal, setOpenLocal] = useState(true);
+  const [openLocal, setOpenLocal] = useState(false);
+  const [unread, setUnread] = useState(0);
   const open = openProp ?? openLocal;
+  const openRef = useRef(open); openRef.current = open;
   const setOpen = (f: (o: boolean) => boolean) => { const v = f(open); setOpenLocal(v); onOpenChange?.(v); };
   const [sending, setSending] = useState(false);
   const nearBottom = useRef(true);
@@ -23,13 +26,15 @@ export function Chat({ profiles, onBubbles, onView, open: openProp, onOpenChange
     let alive = true;
     setMsgs([]);
     onBubbles({});
-    supabase.from("chat_messages").select("*").order("id", { ascending: false }).limit(40)
+    supabase.from("chat_messages").select("*").gt("created_at", new Date(Date.now() - CHAT_TTL_MS).toISOString()).order("id", { ascending: false }).limit(40)
       .then(({ data }) => { if (alive) setMsgs((data ?? []).reverse()); });
     const ch = supabase.channel(`chat-all-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" },
-        ({ new: m }) => setMsgs((x) => x.some(item => item.id === (m as Msg).id) ? x : [...x.slice(-59), m as Msg])).subscribe();
-    return () => { alive = false; supabase.removeChannel(ch); };
+        ({ new: m }) => { const msg = m as Msg; if (!isRecentMessage(msg.created_at, Date.now())) return; setMsgs((x) => x.some(item => item.id === msg.id) ? x : [...x.slice(-59), msg]); if (!openRef.current && msg.user_id !== me) setUnread(n => n + 1); }).subscribe();
+    const cleanup = setInterval(() => setMsgs(x => x.filter(m => isRecentMessage(m.created_at, Date.now()))), 30000);
+    return () => { alive = false; clearInterval(cleanup); supabase.removeChannel(ch); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open) { nearBottom.current = true; setUnread(0); box.current?.scrollTo({ top: box.current.scrollHeight }); } }, [open]);
   useEffect(() => {
     if (nearBottom.current) box.current?.scrollTo({ top: box.current.scrollHeight });
     const calc = () => {
@@ -38,7 +43,7 @@ export function Chat({ profiles, onBubbles, onView, open: openProp, onOpenChange
       onBubbles(b);
     };
     calc(); const t = setInterval(calc, 1000); return () => clearInterval(t);
-  }, [msgs, onBubbles]);
+  }, [msgs, onBubbles, open]);
   async function send() {
     const b = text.trim(); if (!b || sending) return;
     setSending(true);
@@ -50,9 +55,10 @@ export function Chat({ profiles, onBubbles, onView, open: openProp, onOpenChange
     finally { setSending(false); }
   }
   const name = (id: string) => profiles.find((p) => p.id === id)?.username ?? "?";
+  if (!open) return <Button aria-label="Mở chat" title="Chat toàn server" onClick={() => setOpen(() => true)} className="relative size-12 rounded-full border-2 border-card bg-teal p-0 text-teal-foreground shadow-card"><MessageCircle className="size-6" />{unread > 0 && <span aria-label={`${unread} tin nhắn mới`} className="absolute -right-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">{unread > 99 ? "99+" : unread}</span>}</Button>;
   return (
     <div className="min-w-0 shrink-0 overflow-hidden rounded-2xl border bg-card/95 shadow-card backdrop-blur-sm">
-      <Button variant="ghost" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="h-10 w-full justify-between rounded-none px-4 text-xs">
+      <Button variant="ghost" aria-label="Thu nhỏ chat" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="h-10 w-full justify-between rounded-none px-4 text-xs">
         <span className="flex items-center gap-2"><MessageCircle className="size-4" /> Chat toàn server <span className="text-muted-foreground">· {msgs.length}</span></span>{open ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
       </Button>
       {open && (

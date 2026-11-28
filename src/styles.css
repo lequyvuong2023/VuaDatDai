@@ -30,6 +30,7 @@
  */
 
 @theme inline {
+  --color-fishing-deep: var(--fishing-deep);
   --color-teal: var(--teal);
   --color-teal-foreground: var(--teal-foreground);
   --color-playing-card: var(--playing-card);
@@ -110,6 +111,13 @@
 }
 
 :root {
+  --fishing-deep: oklch(0.4 0.08 205);
+  --fishing-skin: oklch(0.9 0.055 55);
+  --fishing-hair: oklch(0.32 0.055 45);
+  --fish-common: oklch(0.76 0.08 220);
+  --fish-uncommon: oklch(0.73 0.14 145);
+  --fish-rare: oklch(0.79 0.15 75);
+  --fish-special: oklch(0.78 0.16 355);
   --playing-card: oklch(0.99 0.006 90);
   --playing-card-shade: oklch(0.92 0.025 90);
   --piece-red: oklch(0.5 0.19 25);
@@ -182,6 +190,8 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
   }
+  button, a, input, select { touch-action: manipulation; }
+  button.touch-none { touch-action: none; }
   h1, h2, h3 { font-family: var(--font-display); }
 }
 
@@ -207,3 +217,13 @@
 @utility animate-banner-glow { animation: banner-glow 2.2s ease-out both; }
 @keyframes emote-pop { 0% { transform: translateY(8px) scale(0.3); opacity: 0; } 12% { transform: translateY(-4px) scale(1.25); opacity: 1; } 22% { transform: translateY(0) scale(1); } 85% { opacity: 1; } 100% { transform: translateY(-14px); opacity: 0; } }
 @keyframes drop-in { 0% { transform: translateY(-14px); opacity: 0; } 60% { transform: translateY(2px); opacity: 1; } 80% { transform: translateY(-2px); } 100% { transform: translateY(0); } }
+.fish-art.rarity-1 { --fish-color: var(--fish-common); }
+.fish-art.rarity-2 { --fish-color: var(--fish-uncommon); }
+.fish-art.rarity-3 { --fish-color: var(--fish-rare); }
+.fish-art.rarity-4 { --fish-color: var(--fish-special); }
+.fish-body { fill: var(--fish-color); stroke: var(--foreground); stroke-opacity: 0.2; stroke-width: 1.5; }
+.fish-fin { fill: var(--fish-color); filter: brightness(0.86); }
+.fish-scale { stroke: var(--playing-card); opacity: 0.4; }
+.fishing-target { left: var(--target-left, 35%); width: var(--target-width, 30%); }
+.fishing-cursor { left: var(--cursor-left, 50%); transform: translateX(-50%); transition: left 0.12s linear; }
+@media (prefers-reduced-motion: reduce) { .fishing-cursor { transition: none; } }

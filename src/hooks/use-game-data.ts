@@ -60,7 +60,8 @@ export function useGameData(uid: string) {
 
   useEffect(() => {
     let t: ReturnType<typeof setTimeout> | undefined;
-    const bump = (k: string) => { clearTimeout(t); t = setTimeout(() => qc.invalidateQueries({ queryKey: [k] }), 300); };
+    const pending = new Set<string>();
+    const bump = (k: string) => { pending.add(k); clearTimeout(t); t = setTimeout(() => { for (const key of pending) void qc.invalidateQueries({ queryKey: [key] }); pending.clear(); }, 300); };
     const ch = supabase.channel(`city-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "plots" }, () => { bump("plots"); bump("ownedPlots"); })
       .on("postgres_changes", { event: "*", schema: "public", table: "rentals" }, () => bump("rentals"))
@@ -69,7 +70,7 @@ export function useGameData(uid: string) {
       .subscribe();
     // collect rent/interest on the server, then refresh balances
     const iv = setInterval(async () => {
-      await Promise.all([supabase.rpc("game_collect"), supabase.rpc("school_sync"), supabase.rpc("treasury_tick")]);
+      await Promise.all([supabase.rpc("game_collect"), supabase.rpc("school_sync"), supabase.rpc("treasury_tick"), supabase.rpc("economy_refresh")]);
       qc.invalidateQueries({ queryKey: ["profiles"] });
       qc.invalidateQueries({ queryKey: ["loans", uid] });
     }, 5000);

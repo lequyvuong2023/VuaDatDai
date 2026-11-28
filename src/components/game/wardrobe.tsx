@@ -29,7 +29,7 @@ export function TryOnStage({ look, sparkleKey }: { look: Look; sparkleKey: numbe
   useEffect(() => { if (!sparkleKey) return; setSparkle(true); const t = setTimeout(() => setSparkle(false), 1400); return () => clearTimeout(t); }, [sparkleKey]);
   return (
     <div className="relative h-56 shrink-0 overflow-hidden rounded-2xl border-2 border-style-royal/60 bg-linear-to-b from-style-cute/30 via-card to-style-street/20">
-      <Canvas camera={{ position: [0, 0.32, 1.05], fov: 32 }} dpr={[1, 1.75]}>
+      <Canvas camera={{ position: [0, 0.32, 1.05], fov: 32 }} dpr={[1, 1.25]}>
         <ambientLight intensity={0.7} />
         <directionalLight position={[1, 2, 2]} intensity={1.6} />
         <Environment resolution={32}><Lightformer intensity={1.2} position={[0, 3, 2]} scale={[5, 5, 1]} /></Environment>
@@ -54,17 +54,23 @@ export function WardrobePanel({ me, shopIndex, run }: { me: Look; shopIndex: num
   const [preview, setPreview] = useState<Look>(me);
   const [sel, setSel] = useState<string | null>(null);
   const [sparkle, setSparkle] = useState(0);
-  useEffect(() => { setPreview(me); }, [me]);
-  const price = (i: Item) => { const p = Math.round(i.price * shopIndex); return p + Math.round(p * 0.1); };
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  useEffect(() => { setPreview(me); }, [me.outfit, me.pants, me.shoes, me.jewelry, me.hat, me.glasses, me.wings, me.backpack, me.pet]); // eslint-disable-line react-hooks/exhaustive-deps
+  const price = (i: Item) => Math.round(i.price * shopIndex);
   const list = (items.data ?? []).filter((i) => i.kind === kind && (!style || i.style === style));
   const selItem = (items.data ?? []).find((i) => i.id === sel);
   const has = (id: string) => owned.data?.includes(id);
   const worn = (id: string) => me[kind] === id;
   async function act(i: Item) {
+    if (savingRef.current) return;
+    savingRef.current = true; setSaving(true);
+    try {
     const r = has(i.id)
       ? await run(() => supabase.rpc("shop_equip", { _kind: i.kind, _item: (worn(i.id) ? null : i.id) as string }), worn(i.id) ? "Đã cởi" : "Đã mặc ✨")
       : await run(() => supabase.rpc("shop_buy", { _item: i.id }), "Đã mua và mặc ✨");
     if (r !== null) setSparkle(Date.now());
+    } finally { savingRef.current = false; setSaving(false); }
   }
   return (
     <div className="space-y-3">
@@ -94,8 +100,8 @@ export function WardrobePanel({ me, shopIndex, run }: { me: Look; shopIndex: num
       {selItem && (
         <div className="sticky bottom-0 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border-2 bg-card p-2 shadow-card">
           <p className="min-w-0 truncate text-sm font-bold">{selItem.icon} {selItem.name}</p>
-          <button type="button" onClick={() => act(selItem)} className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">
-            {has(selItem.id) ? (worn(selItem.id) ? "Cởi ra" : "Mặc") : `Mua ${vnd(price(selItem))}`}</button>
+          <button type="button" disabled={saving} onClick={() => act(selItem)} className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground disabled:opacity-50">
+            {saving ? "Đang lưu…" : has(selItem.id) ? (worn(selItem.id) ? "Cởi ra" : "Mặc") : `Mua ${vnd(price(selItem))}`}</button>
         </div>
       )}
     </div>

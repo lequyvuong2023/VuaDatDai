@@ -162,7 +162,7 @@ export function AuctionPanel({ me, profiles, run }: { me: string; profiles: { id
           </div>
         );
       })}
-      <p className="text-xs text-muted-foreground">Tiền trả giá được giữ lại, bị vượt giá thì hoàn ngay. Trả giá trong 30 giây cuối sẽ gia hạn thêm 30 giây. Người bán nộp thuế 2%.</p>
+      <p className="text-xs text-muted-foreground">Tiền trả giá được giữ lại, bị vượt giá thì hoàn ngay. Trả giá trong 30 giây cuối gia hạn thêm 30 giây. Người bán chỉ nộp thuế lũy tiến trên phần lãi, không tính vốn.</p>
     </Card>
   );
 }

@@ -4,7 +4,10 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { DiceBowl } from "@/components/game/dice3d";
-import { BAUCUA, ROUNDS, STOCKS, TAX, roundState, stockPrice, vnd, winningsAfterTax } from "@/lib/game";
+import { BAUCUA, ROUNDS, STOCKS, roundState, stockPrice, vnd } from "@/lib/game";
+
+import { incrementalTax } from "@/lib/tax";
+import { useEconomySummary } from "@/hooks/use-economy";
 
 type Profile = { id: string; username: string; coins: number };
 type Bet = { id: number; user_id: string; pick: string; amount: number; payout: number; settled: boolean };
@@ -59,6 +62,8 @@ function bet(game: Game, pick: string, amount: number, qc: ReturnType<typeof use
 }
 
 function TaiXiu({ profiles, amount }: { profiles: Profile[]; amount: number }) {
+  const economy = useEconomySummary();
+  const tax = incrementalTax(economy.data?.income ?? 0, amount, economy.data?.newcomer ?? false, economy.data?.policy.relief_multiplier ?? 0.8);
   const qc = useQueryClient();
   const s = roundState("taixiu");
   const { bets, result } = useRound("taixiu", s.round);
@@ -78,7 +83,7 @@ function TaiXiu({ profiles, amount }: { profiles: Profile[]; amount: number }) {
             {side === "tai" ? "TÀI 11–17" : "XỈU 4–10"}<br /><span className="text-xs font-normal">{vnd(sum(side))} đã cược</span></Button>
         ))}
       </div>
-      <p className="text-[11px] text-muted-foreground">Thắng x2, thực nhận {vnd(winningsAfterTax(amount, 2))} sau thuế {TAX.winnings * 100}%.</p>
+      <p className="text-[11px] text-muted-foreground">Thắng x2, dự kiến nhận {vnd(amount * 2 - tax)} · thuế lãi {vnd(tax)}. Vốn cược không chịu thuế.</p>
       <BetList bets={bets} profiles={profiles} label={(p) => (p === "tai" ? "Tài" : "Xỉu")} />
       <History game="taixiu" round={s.round} />
     </div>
@@ -128,7 +133,7 @@ function BauCua({ profiles, amount }: { profiles: Profile[]; amount: number }) {
             <span className="block text-[10px] text-muted-foreground">{vnd(sum(f.key))}</span></button>;
         })}
       </div>
-      <p className="text-[11px] text-muted-foreground">Lắc 3 xúc xắc. Con bạn chọn ra 1 viên: nhận x2, 2 viên: x3, 3 viên: x4 (tính cả vốn). Không ra: mất cược. Tiền lãi chịu thuế {TAX.winnings * 100}%. Được đặt nhiều con trong một ván.</p>
+      <p className="text-[11px] text-muted-foreground">Lắc 3 xúc xắc. Con bạn chọn ra 1 viên: nhận x2, 2 viên: x3, 3 viên: x4 (tính cả vốn). Không ra: mất cược. Tiền lãi chịu thuế lũy tiến 0–9%, không tính vốn; dưới 10 triệu lãi/ngày được miễn. Được đặt nhiều con trong một ván.</p>
       <BetList bets={bets} profiles={profiles} label={label} />
       <History game="baucua" round={s.round} />
     </div>
@@ -137,6 +142,8 @@ function BauCua({ profiles, amount }: { profiles: Profile[]; amount: number }) {
 
 const HORSE_COLORS = ["var(--piece-red)", "var(--piece-blue)", "var(--piece-gold)", "var(--piece-green)", "var(--chart-2)"];
 function Horses({ profiles, amount }: { profiles: Profile[]; amount: number }) {
+  const economy = useEconomySummary();
+  const tax = incrementalTax(economy.data?.income ?? 0, amount * 3.5, economy.data?.newcomer ?? false, economy.data?.policy.relief_multiplier ?? 0.8);
   const qc = useQueryClient();
   const s = roundState("horse");
   const { bets, result } = useRound("horse", s.round);
@@ -162,7 +169,7 @@ function Horses({ profiles, amount }: { profiles: Profile[]; amount: number }) {
       <div className="grid grid-cols-5 gap-1">
         {[1, 2, 3, 4, 5].map((h) => <Button type="button" key={h} disabled={!s.betting} onClick={() => bet("horse", String(h), amount, qc)} className="rounded-lg border-2 py-1.5 text-sm font-bold disabled:opacity-40" style={{ borderColor: HORSE_COLORS[h - 1] }}>🐎{h}</Button>)}
       </div>
-      <p className="text-[11px] text-muted-foreground">Ngựa về nhất x4,5, thực nhận {vnd(winningsAfterTax(amount, 4.5))} sau thuế.</p>
+      <p className="text-[11px] text-muted-foreground">Ngựa về nhất x4,5, dự kiến nhận {vnd(Math.round(amount * 4.5) - tax)} · thuế lãi {vnd(tax)}.</p>
       <BetList bets={bets} profiles={profiles} label={(p) => `Ngựa ${p}`} />
     </div>
   );
@@ -178,13 +185,14 @@ function Stocks({ profiles }: { profiles: Profile[] }) {
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "stock_trades" }, () => qc.invalidateQueries({ queryKey: ["stockTrades"] })).subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [qc]);
-  const trade = (ticker: string, q: number) => supabase.rpc("trade_stock", { _ticker: ticker, _qty: q }).then(({ error }) => {
+  const trade = (ticker: string, q: number) => { if(q<0 && !window.confirm("Bán cổ phiếu: thuế chỉ tính trên lãi sau khi trừ giá vốn, lũy tiến 0–9% theo thu nhập ngày Việt Nam. Xác nhận?"))return; return supabase.rpc("trade_stock", { _ticker: ticker, _qty: q }).then(({ error }) => {
     if (error) toast.error(error.message); else { toast.success(q > 0 ? "Đã khớp lệnh mua" : "Đã khớp lệnh bán"); qc.invalidateQueries(); }
-  });
+  }); };
   const now = Date.now();
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between text-sm"><b>Sàn VDX · khớp lệnh mỗi 10s</b><span className="text-xs">Phiên mới sau {10 - (Math.floor(now / 1000) % 10)}s</span></div>
+      <p className="text-xs text-muted-foreground">Cổ tức 0,1% vốn/ngày thật (tối đa 1 triệu), sau khi giữ đủ 24 giờ. Bán chỉ thuế trên phần lãi.</p><Button variant="secondary" onClick={async () => { const {data,error}=await supabase.rpc("economy_dividend"); if(error)toast.error(error.message);else {toast.success(Number(data)>0?`Đã nhận ${vnd(Number(data))} cổ tức`:"Chưa có cổ tức đến hạn");void qc.invalidateQueries();} }}>Nhận cổ tức đến hạn</Button>
       <input inputMode="numeric" className="w-full rounded-lg border-2 bg-card px-3 py-1.5" value={qty} onChange={(e) => setQty(e.target.value.replace(/\D/g, ""))} placeholder="Số cổ phiếu" />
       {STOCKS.map((s) => {
         const hist = Array.from({ length: 24 }, (_, i) => stockPrice(s.ticker, now - (23 - i) * 10_000));
@@ -197,7 +205,7 @@ function Stocks({ profiles }: { profiles: Profile[] }) {
             <p className="text-[11px] text-muted-foreground">{s.name} · giữ {have} cp</p>
             <div className="mt-1 grid grid-cols-2 gap-1">
               <Button type="button" className="rounded-lg bg-primary py-1 text-xs font-bold text-primary-foreground" onClick={() => trade(s.ticker, Number(qty))}>Mua</Button>
-              <Button type="button" className="rounded-lg bg-muted py-1 text-xs font-bold" onClick={() => trade(s.ticker, -Number(qty))}>Bán (thuế 0,1%)</Button>
+              <Button type="button" className="rounded-lg bg-muted py-1 text-xs font-bold" onClick={() => trade(s.ticker, -Number(qty))}>Bán (thuế trên lãi)</Button>
             </div>
           </div>
         );

@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Btn, Card, MoneyInput, type Run } from "./ui";
 import { JOBS, vnd, type Job, type Plot } from "@/lib/game";
 import { PROVINCES, TAXI_MAX_KM, distanceKm, travelFare } from "@/lib/provinces";
+import { EconomyPanel } from './economy-panel';
 
 // Map of Vietnam: pick a province, travel by taxi or plane.
 export function MapPanel({ province, coins, run }: { province: number; coins: number; run: Run }) {
@@ -31,7 +32,7 @@ export function MapPanel({ province, coins, run }: { province: number; coins: nu
               🚕 Taxi <span>{km > TAXI_MAX_KM ? "Quá xa" : vnd(travelFare(km, "taxi"))}</span></Btn>
             <Btn disabled={coins < travelFare(km, "plane")} onClick={() => run(() => supabase.rpc("travel", { _to: to, _mode: "plane" }), "Hạ cánh an toàn ✈️")}>
               ✈️ Máy bay <span>{vnd(travelFare(km, "plane"))}</span></Btn>
-            <p className="text-xs text-muted-foreground">Giá đã gồm VAT 10%. Lương nhiệm vụ và giá đất thay đổi theo vùng.</p>
+            <p className="text-xs text-muted-foreground">Miễn thuế vé đi lại. Lương nhiệm vụ và giá đất thay đổi theo vùng.</p>
           </>
         )}
       </Card>
@@ -45,7 +46,7 @@ export function ShopPanel({ me, myPlots, shopIndex, run }: { me: { outfit: strin
   const items = useQuery({ queryKey: ["shopItems"], staleTime: Infinity, queryFn: async () => (await supabase.from("shop_items").select("*").order("sort")).data as Item[] ?? [] });
   const owned = useQuery({ queryKey: ["owned"], queryFn: async () => (await supabase.from("owned_items").select("item_id")).data?.map((r) => r.item_id) ?? [] });
   const [plot, setPlot] = useState<number | null>(myPlots[0]?.id ?? null);
-  const price = (i: Item) => { const p = Math.round(i.price * shopIndex); return p + Math.round(p * 0.1); };
+  const price = (i: Item) => Math.round(i.price * shopIndex);
   const section = (kind: string, title: string) => (
     <Card title={title}>
       {kind === "decor" && (
@@ -70,7 +71,7 @@ export function ShopPanel({ me, myPlots, shopIndex, run }: { me: { outfit: strin
   );
   return (
     <>
-      <p className="text-xs text-muted-foreground">Cửa hàng do nhà nước ảo (AI) quản lý giá · chỉ số giá {(shopIndex * 100).toFixed(1)} · giá đã gồm VAT 10% nộp kho bạc.</p>
+      <p className="text-xs text-muted-foreground">Cửa hàng do nhà nước ảo (AI) quản lý giá · chỉ số giá {(shopIndex * 100).toFixed(1)} · miễn thuế mua sắm để bảo vệ vốn.</p>
       {section("outfit", "👕 Shop quần áo")}
       {section("pants", "👖 Quần / váy")}
       {section("shoes", "👟 Giày dép")}
@@ -116,7 +117,7 @@ export function CompanyPanel({ me, towers, profiles, demand, note, run }: {
             {(Object.keys(JOBS) as Job[]).filter((j) => j !== "thief").map((j) => <option key={j} value={j}>{JOBS[j].icon} Ngành {JOBS[j].name}</option>)}
           </select>
           <MoneyInput value={cap} onChange={setCap} placeholder="Vốn (tối thiểu 200 triệu)" />
-          <Btn disabled={plot === null} onClick={() => act({ _action: "create", _plot: plot, _name: name, _industry: ind, _amount: Number(cap) }, "Đã mở công ty!")}>Mở công ty <span>+ lệ phí 3 tr</span></Btn>
+          <Btn disabled={plot === null} onClick={() => act({ _action: "create", _plot: plot, _name: name, _industry: ind, _amount: Number(cap) }, "Đã mở công ty!")}>Mở công ty <span>Miễn lệ phí</span></Btn>
         </>}
       </Card>
       {mine.map((c) => (
@@ -162,7 +163,7 @@ export function CompanyPanel({ me, towers, profiles, demand, note, run }: {
             </div>
           );
         })}
-        <p className="text-xs text-muted-foreground">Mỗi ngày game công ty lời/lỗ theo nhu cầu NPC. Lời: nộp 20% thuế, chia 50% cổ tức (thuế 5%). Hết quỹ là phá sản.</p>
+        <p className="text-xs text-muted-foreground">Mỗi 24 phút công ty lời/lỗ theo nhu cầu NPC. Chỉ thuế lũy tiến trên lãi, chia 50% lãi sau thuế thành cổ tức; không thu trùng cổ tức. Vốn không chịu thuế.</p>
       </Card>
     </>
   );
@@ -173,10 +174,11 @@ export function TreasuryPanel({ events }: { events: { id: number; kind: string; 
   const taxes = useQuery({ queryKey: ["myTaxes"], queryFn: async () => (await supabase.from("tax_log").select("*").order("created_at", { ascending: false }).limit(15)).data ?? [] });
   return (
     <>
+      <EconomyPanel />
       <Card title="🏛️ Kho bạc Nhà nước">
         <p>Số dư: <b className="text-primary">{vnd(Number(tr.data?.balance ?? 0))}</b></p>
         <p className="text-xs text-muted-foreground">Đã thu {vnd(Number(tr.data?.total_collected ?? 0))} · đã chi {vnd(Number(tr.data?.total_spent ?? 0))}</p>
-        <p className="text-xs text-muted-foreground">Mỗi ngày game, khi kho bạc có từ 20 triệu, nhà nước chi 40%: một nửa trợ cấp người dân NPC, một nửa tổ chức đại nhạc hội.</p>
+        <p className="text-xs text-muted-foreground">Mỗi ngày game, khi kho bạc có từ 20 triệu, nhà nước chi tối đa 5% cho an sinh và nhạc hội; ưu tiên giữ quỹ hỗ trợ lao động.</p>
       </Card>
       <Card title="🎤 Sự kiện gần đây">
         {events.length === 0 && <p className="text-muted-foreground">Chưa có sự kiện.</p>}

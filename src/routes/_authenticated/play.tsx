@@ -11,6 +11,7 @@ import { useTableDriver } from "@/hooks/use-table-driver";
 import { Chat } from "@/components/game/chat";
 import { WardrobePanel } from "@/components/game/wardrobe";
 import { HomePanel } from "@/components/game/home";
+import { Fishing } from "@/components/game/fishing";
 import { EMOTES, OUTFIT_COLOR, PANTS_COLOR, SHOES_COLOR, VEHICLE_SPEED, type Emote } from "@/lib/fashion";
 import { AuctionPanel, FunPanel, GambleRank, OffersCard, ProfileDialog, SellPlotTools } from "@/components/game/fun-panels";
 import { titleLabel } from "@/lib/achievements";
@@ -21,6 +22,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useGameData } from "@/hooks/use-game-data";
+import { useEconomySummary } from "@/hooks/use-economy";
+import { incrementalTax } from "@/lib/tax";
 import {
   BUILDINGS, JOBS, JOB_CHANGE_COST, LOAN_LTV, TERRAINS, gameHour, weatherAt, buildCost, constructionIndex, landPrice, marketIndex,
   occupancy, plotValue, rentBase, setMarketBase, titleOf, vnd, type BuildingType, type Job, type Plot,
@@ -42,12 +45,12 @@ export const Route = createFileRoute("/_authenticated/play")({
   component: Play,
 });
 
-type Feature = "map" | "land" | "bank" | "job" | "company" | "stock" | "cards" | "boards" | "school" | "family" | "tax" | "stats" | "chat" | "profile" | "corp" | "newbie" | "shop" | "social" | "baucua" | "taixiu" | "horse" | "wardrobe" | "home" | "admin" | "donate" | "inbox" | "rewards" | "rank";
+type Feature = "map" | "land" | "bank" | "job" | "company" | "stock" | "cards" | "boards" | "school" | "family" | "tax" | "stats" | "chat" | "profile" | "corp" | "newbie" | "shop" | "social" | "baucua" | "taixiu" | "horse" | "wardrobe" | "home" | "fishing" | "admin" | "donate" | "inbox" | "rewards" | "rank";
 const FEATURES: [Feature, string, string][] = [["map", "🗺️", "Bản đồ"], ["land", "🏘️", "Bất động sản"], ["bank", "🏦", "Ngân hàng"], ["job", "💼", "Việc làm"],
   ["company", "🏢", "Doanh nghiệp"], ["stock", "📈", "Chứng khoán"], ["cards", "🃏", "Bài"], ["boards", "♟️", "Cờ"],
   ["school", "🎓", "Giáo dục"], ["family", "👨‍👩‍👧", "Gia đình"], ["tax", "🏛️", "Thuế"], ["stats", "📊", "Thống kê"],
   ["chat", "💬", "Chat"], ["profile", "🪪", "Hồ sơ"], ["corp", "🤝", "Tập đoàn & cổ phần"], ["newbie", "🎁", "Ưu đãi người mới"],
-  ["shop", "🛍️", "Cửa hàng nạp tiền"], ["social", "👥", "Xã hội"], ["baucua", "🦀", "Bầu cua"], ["taixiu", "🎲", "Tài xỉu"], ["horse", "🐎", "Đua ngựa"], ["wardrobe", "👗", "Tủ đồ"], ["home", "🏠", "Nhà riêng"]];
+  ["shop", "🛍️", "Cửa hàng nạp tiền"], ["social", "👥", "Xã hội"], ["baucua", "🦀", "Bầu cua"], ["taixiu", "🎲", "Tài xỉu"], ["horse", "🐎", "Đua ngựa"], ["wardrobe", "👗", "Tủ đồ"], ["home", "🏠", "Nhà riêng"], ["fishing", "🎣", "Câu cá"]];
 const EXTRA: [Feature, string, string][] = [["donate", "❤️", "Donate"], ["inbox", "📬", "Hộp thư"], ["rewards", "🎟️", "Đổi thưởng"], ["rank", "🏆", "Xếp hạng"]];
 const QUICK: Feature[] = ["map", "land", "bank", "job"];
 const SONGS = [song1.url, song2.url];
@@ -72,7 +75,7 @@ function Play() {
   const [emote, setEmote] = useState<{ key: Emote; id: number; at: number } | null>(null);
   const [emoteOpen, setEmoteOpen] = useState(false);
   const [homeOf, setHomeOf] = useState<string | null>(null);
-  useEffect(() => { if (active === "chat") { setChatOpen(true); setActive(null); } }, [active]);
+  useEffect(() => { if (active === "chat") { setChatOpen(true); setMenu(false); setActive(null); } }, [active]);
   useEffect(() => {
     let alive = true;
     const pull = async () => {
@@ -98,7 +101,7 @@ function Play() {
       const { data } = await supabase.rpc("state_audit");
       const r = data as { result: string; amount: number } | null;
       if (r?.result === "caught") toast.error(`🚨 Nhà nước kiểm tra: phát hiện tiền trộm! Tịch thu ${vnd(r.amount)} và tạm giam 3 ngày.`, { duration: 10000 });
-      else if (r?.result === "clean") toast.info(`🏛️ Nhà nước kiểm tra tài sản trên 10 tỷ: hợp pháp. Thuế tài sản ${vnd(r.amount)}.`, { duration: 8000 });
+      else if (r?.result === "clean") toast.info("🏛️ Nhà nước kiểm tra: tài sản hợp pháp, miễn thuế vốn.", { duration: 8000 });
     }, 30000);
     return () => clearInterval(t);
   }, []);
@@ -156,10 +159,10 @@ function Play() {
   const featureTitle = [...tiles, ...EXTRA].find((f) => f[0] === active);
   return (
     <main className="relative h-dvh w-full overflow-hidden">
-      <section className="absolute inset-0">
+      <section className={`absolute inset-0 ${active !== null ? "invisible" : ""}`}>
         <Suspense fallback={<div className="flex h-full items-center justify-center bg-sky">Đang dựng thành phố…</div>}>
           <City3D plots={plots} me={me} selected={sel} onSelect={onSelect}
-            decor={d.decor.data ?? []} avatar={avatar} province={province} concert={!!concert && concert.province === province} bubbles={bubbles} />
+            decor={d.decor.data ?? []} avatar={avatar} province={province} concert={!!concert && concert.province === province} bubbles={bubbles} paused={active !== null} controlsEnabled={!menu && active === null} />
         </Suspense>
         {concert && <ConcertBar title={concert.title} where={PROVINCES[concert.province ?? 0]?.name ?? ""} song={SONGS[concert.song ?? 0] ?? SONGS[0]!} />}
         {meP.jail_until && <JailBanner until={meP.jail_until} />}
@@ -236,7 +239,7 @@ function Play() {
       )}
 
       {/* emotes: float above your character for everyone nearby */}
-      <div className="fixed bottom-20 right-2 z-30 flex flex-col items-end gap-1.5">
+      <div className={`fixed bottom-20 right-2 z-30 flex flex-col items-end gap-1.5 ${chatOpen ? "hidden" : ""}`}>
         {emoteOpen && <div className="flex flex-col gap-1 rounded-2xl border bg-card/95 p-1.5 shadow-card">
           {EMOTES.map((e) => <button key={e.key} type="button" aria-label={`Cảm xúc ${e.key}`} onClick={() => { setEmote({ key: e.key, id: Date.now(), at: performance.now() }); setEmoteOpen(false); }} className="flex size-10 items-center justify-center rounded-xl text-xl transition active:scale-90">{e.icon}</button>)}
         </div>}
@@ -244,12 +247,13 @@ function Play() {
       </div>
 
       {/* floating chat dock on the main screen; collapsible */}
-      <div className="fixed bottom-20 left-2 z-30 w-[min(20rem,calc(100vw-1rem))]">
-        <Chat profiles={profiles} onBubbles={onBubbles} onView={setViewing} open={chatOpen} onOpenChange={setChatOpen} />
+      <div className={`fixed right-3 top-20 z-30 ${menu && !chatOpen ? "hidden" : ""} ${chatOpen ? "w-[min(20rem,calc(100vw-1.5rem))]" : "w-12"}`}>
+        <Chat me={me} profiles={profiles} onBubbles={onBubbles} onView={setViewing} open={chatOpen} onOpenChange={setChatOpen} />
       </div>
 
       {/* feature window */}
-      <div className={active ? "fixed inset-0 z-40 flex items-center justify-center bg-foreground/30 p-2 backdrop-blur-[2px] sm:p-6" : "hidden"} onClick={() => setActive(null)}>
+      {active === "fishing" && <Fishing me={me} profiles={profiles} bubbles={bubbles} onClose={() => setActive(null)} />}
+      <div className={active && active !== "fishing" ? "fixed inset-0 z-40 flex items-center justify-center bg-foreground/30 p-2 backdrop-blur-[2px] sm:p-6" : "hidden"} onClick={() => setActive(null)}>
         <div role="dialog" aria-label={featureTitle?.[2] ?? ""} onClick={(e) => e.stopPropagation()} className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-2xl border bg-card shadow-card">
           <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2.5">
             <h2 className="truncate text-base font-extrabold">{featureTitle ? `${featureTitle[1]} ${featureTitle[2]}` : ""}</h2>
@@ -302,11 +306,15 @@ function LandPanel({ owned, plots, sel, me, coins, profiles, rentals, run }: {
   profiles: { id: string; username: string }[]; rentals: { plot_id: number; tenant_id: string }[]; run: Run;
 }) {
   const p = sel !== null ? plots.find((x) => x.id === sel) : undefined;
+  const economy = useEconomySummary();
+  const gross = p ? Math.round(plotValue(plots, p) * 0.85) : 0;
+  const basis = (p as (Plot & { cost_basis?: number }) | undefined)?.cost_basis ?? gross;
+  const saleTax = incrementalTax(economy.data?.income ?? 0, Math.max(0, gross-basis), economy.data?.newcomer ?? false, economy.data?.policy.relief_multiplier ?? 0.8);
   const rentPlot = (id: number) => owned.find((x) => x.id === id);
   const myRental = rentals.find((r) => r.tenant_id === me);
   const rentalHere = p ? rentals.find((r) => r.plot_id === p.id) : undefined;
   const name = (id: string | null) => profiles.find((x) => x.id === id)?.username ?? "?";
-  const act = (a: string, b?: BuildingType) => run(() => supabase.rpc("game_action", b ? { _action: a, _plot: p!.id, _building: b } : { _action: a, _plot: p!.id }));
+  const act = (a: string, b?: BuildingType) => { if (!p) return; if (a === "sell" && !window.confirm(`Bán đất: ${vnd(gross)} · thuế lãi dự kiến ${vnd(saleTax)} · nhận ${vnd(gross-saleTax)}. Không tính thuế vốn. Xác nhận?`)) return; return run(() => supabase.rpc("game_action", b ? { _action: a, _plot: p.id, _building: b } : { _action: a, _plot: p.id })); };
   return (
     <>
       {myRental && (
@@ -318,8 +326,8 @@ function LandPanel({ owned, plots, sel, me, coins, profiles, rentals, run }: {
       {!p ? <p className="text-muted-foreground">👆 Bấm vào một ô đất trên thành phố. Kéo để xoay, cuộn để phóng to.</p> : (
         <Card title={`Ô #${(p.id % 100) + 1} · ${TERRAINS[p.terrain].name}`}>
           <p>Giá đất thị trường: <b>{vnd(landPrice(plots, p))}</b></p>
-          {!p.owner_id && <Btn disabled={coins < landPrice(plots, p) * 1.005} onClick={() => act("buy")}>Mua đất <span>{vnd(landPrice(plots, p) * 1.005)}</span></Btn>}
-          {!p.owner_id && <p className="text-xs text-muted-foreground">Đã gồm lệ phí trước bạ 0,5%.</p>}
+          {!p.owner_id && <Btn disabled={coins < landPrice(plots, p)} onClick={() => act("buy")}>Mua đất <span>{vnd(landPrice(plots, p))}</span></Btn>}
+          {!p.owner_id && <p className="text-xs text-muted-foreground">Miễn thuế mua đất; vốn được lưu để tính lãi khi bán.</p>}
           {p.owner_id && p.owner_id !== me && <p>Chủ: <b>{name(p.owner_id)}</b></p>}
           {p.building && (
             <p>{BUILDINGS[p.building].icon} {BUILDINGS[p.building].name} cấp {p.level} · Giá thuê {vnd(rentBase(plots, p))}/ngày
@@ -336,7 +344,7 @@ function LandPanel({ owned, plots, sel, me, coins, profiles, rentals, run }: {
           {p.owner_id === me && !p.loan_id && <SellPlotTools plotId={p.id} run={run} />}
           {p.owner_id === me && (p.loan_id
             ? <p className="text-xs font-bold text-destructive">🔒 Đang thế chấp ngân hàng</p>
-            : <Btn variant="danger" onClick={() => act("sell")}>Bán (thuế 2%) <span>{vnd(plotValue(plots, p) * 0.85 * 0.98)}</span></Btn>)}
+            : <Btn variant="danger" onClick={() => act("sell")}>Bán · thuế lãi {vnd(saleTax)} <span>{vnd(gross-saleTax)}</span></Btn>)}
           {p.owner_id && p.owner_id !== me && p.building && p.building !== "farm" && !rentalHere && !myRental && (
             <Btn onClick={() => run(() => supabase.rpc("game_action", { _action: "rent", _plot: p.id }), "Thuê thành công")}>
               Thuê {p.building === "shop" ? "để kinh doanh" : "để ở (+15% thưởng nhiệm vụ)"} <span>{vnd(rentBase(plots, p))}/ngày</span></Btn>
@@ -350,20 +358,23 @@ function LandPanel({ owned, plots, sel, me, coins, profiles, rentals, run }: {
 const BuildingKeys = Object.keys(BUILDINGS) as BuildingType[];
 
 function JobPanel({ me, quests, run }: {
-  me: { job: string | null; quest_id: string | null; quest_ends_at: string | null; quests_done: number };
+  me: { job: string | null; quest_id: string | null; quest_ends_at: string | null; quests_done: number; province: number };
   quests: { id: string; job: string; npc: string; npc_icon: string; title: string; duration_sec: number; reward: number }[]; run: Run;
 }) {
   useTick();
+  const economy = useEconomySummary();
+  const mult = Number(economy.data?.policy.wage_multiplier ?? 1.3) * (PROVINCES[me.province]?.wage ?? 1);
   const mine = quests.filter((q) => q.job === me.job);
   const active = quests.find((q) => q.id === me.quest_id);
   const left = me.quest_ends_at ? Math.max(0, Math.ceil((new Date(me.quest_ends_at).getTime() - Date.now()) / 1000)) : 0;
   return (
     <>
+      <p className="text-xs text-primary">Trợ lương ×{mult.toFixed(2)} · ca đầu mỗi ngày có thưởng chăm chỉ. Thuế chỉ tính trên lãi theo ngày Việt Nam, dưới 10 triệu được miễn.</p>
       {active && (
         <Card title="⏳ Đang làm nhiệm vụ">
           <p>{active.npc_icon} {active.npc}: {active.title}</p>
           <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary transition-all" style={{ width: `${100 - (left / active.duration_sec) * 100}%` }} /></div>
-          <Btn disabled={left > 0} onClick={() => run(() => supabase.rpc("claim_quest"), "Đã nhận thưởng!")}>{left > 0 ? `Còn ${left} giây` : "Nhận thưởng"} <span>{vnd(active.reward)}</span></Btn>
+          <Btn disabled={left > 0} onClick={() => { if (window.confirm("Nhận lương: thuế chỉ tính trên phần lãi, theo bậc ngày Việt Nam 0–9%; người mới và lãi dưới 10 triệu được miễn. Xác nhận nhận lương?")) void run(() => supabase.rpc("claim_quest"), "Đã nhận thưởng!"); }}>{left > 0 ? `Còn ${left} giây` : "Nhận thưởng"} <span>Từ {vnd(active.reward * mult)}</span></Btn>
         </Card>
       )}
       <Card title={me.job ? `Nhiệm vụ cho ${JOBS[me.job as Job].name}` : "Chọn nghề để nhận nhiệm vụ"}>
@@ -371,7 +382,7 @@ function JobPanel({ me, quests, run }: {
           <div key={q.id} className="rounded-xl border-2 bg-card p-2">
             <p className="font-bold">{q.npc_icon} {q.npc}</p>
             <p className="text-muted-foreground">“{q.title}” · {q.duration_sec}s</p>
-            <div className="mt-1"><Btn variant="soft" disabled={!!active} onClick={() => run(() => supabase.rpc("start_quest", { _quest: q.id }), "Đã nhận việc")}>Nhận việc <span>+{vnd(q.reward)}</span></Btn></div>
+            <div className="mt-1"><Btn variant="soft" disabled={!!active} onClick={() => run(() => supabase.rpc("start_quest", { _quest: q.id }), "Đã nhận việc")}>Nhận việc <span>Từ +{vnd(q.reward * mult)}</span></Btn></div>
           </div>
         ))}
         <p className="text-xs text-muted-foreground">Đã hoàn thành {me.quests_done} nhiệm vụ</p>

@@ -35,7 +35,13 @@
 - [x] Đấu giá & chuyển nhượng đất, chat toàn server, nhiệm vụ ngày/tuần, thành tựu đeo danh hiệu, vòng quay, xem hồ sơ
 - [x] Menu chính 1 màn hình: thẻ người dùng, lưới 4 cột, nút dưới, thanh đáy; mỗi mục mở cửa sổ riêng
 - [x] Lịch sử kết quả ván dưới Tài xỉu và Bầu cua
-- [ ] Nhân vật chibi + hiệu ứng, cảm xúc
-- [ ] Tủ đồ kiểu Play Together + phòng thử đồ xoay được
-- [ ] Nhà riêng 2.5D: đặt/xoay/di chuyển/cất nội thất, mời bạn thăm
-- [ ] Câu cá kiểu Play Together: quăng cần, cá cắn, thanh căn lực, khoe cá, sổ cá, cần & mồi, thấy nhau câu realtime + bong bóng chat
+- [x] Nhân vật chibi + hiệu ứng, cảm xúc
+- [x] Tủ đồ kiểu Play Together + phòng thử đồ xoay được
+- [x] Nhà riêng 2.5D: đặt/xoay/di chuyển/cất nội thất, mời bạn thăm
+- [x] Hoàn thiện Câu cá: khung riêng một màn hình, quăng/cắn/kéo, sổ cá lưu tài khoản, bán cá, cần & mồi, người câu chung và chat
+- [x] Kiểm tra lưu nhà, góc xoay nội thất, trang phục, cá, tiền/vật phẩm khi tải lại
+- [x] Tối ưu chạm và di chuyển đa hướng trên điện thoại, không chồng nút
+- [x] Chat bong bóng có báo mới, mở ở tin mới nhất, tự xóa tin quá 2 giờ
+- [x] Cải cách thuế lợi nhuận lũy tiến, miễn giảm thu nhập thấp, cảnh báo & lịch sử
+- [x] AI điều tiết thuế/trợ cấp/lương/giá cá/cổ tức và hợp đồng vừa sức; thông báo trong cửa sổ Thuế
+- [x] Đưa bong bóng/cửa sổ chat sát dưới thanh thông tin phía trên, tách khỏi nút di chuyển

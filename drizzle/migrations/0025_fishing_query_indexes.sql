@@ -1,0 +1,1 @@
+CREATE INDEX fishing_catches_fish_idx ON public.fishing_catches(fish_id); CREATE INDEX fishing_sessions_fish_idx ON public.fishing_sessions(fish_id); CREATE INDEX fishing_presence_spot_idx ON public.fishing_presence(spot,updated_at DESC);

@@ -167,6 +167,8 @@ export function HomePanel({ me, owner, profiles, run, onVisit }: { me: string; o
   const home = useQuery({ queryKey: ["home", owner], queryFn: async () => (await supabase.from("home_items").select("*").eq("user_id", owner).order("created_at")).data as HomeItem[] ?? [] });
   const shop = useQuery({ queryKey: ["shopItems"], staleTime: Infinity, queryFn: async () => (await supabase.from("shop_items").select("*").order("sort")).data as Item[] ?? [] });
   const [items, setItems] = useState<HomeItem[]>([]);
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   useEffect(() => { setItems(home.data ?? []); }, [home.data]);
   const [sel, setSel] = useState<string | null>(null);
   const [tab, setTab] = useState<"room" | "shop" | "friends">("room");
@@ -174,21 +176,27 @@ export function HomePanel({ me, owner, profiles, run, onVisit }: { me: string; o
   const editing = mine ? items.find((i) => i.id === sel) ?? null : null;
   const name = (id: string) => shop.data?.find((s) => s.id === id);
   async function save(it: HomeItem, patch: Partial<HomeItem>) {
+    if (savingRef.current) return;
+    savingRef.current = true; setSaving(true);
     const next = { ...it, ...patch };
     setItems((xs) => xs.map((x) => (x.id === it.id ? next : x)));
-    const { error } = await supabase.rpc("home_place", { _id: it.id, _x: next.x, _z: next.z, _rot: next.rot, _placed: next.placed });
-    if (error) { toast.error(error.message); setItems(home.data ?? []); } else qc.invalidateQueries({ queryKey: ["home", owner] });
+    try {
+      const { error } = await supabase.rpc("home_place", { _id: it.id, _x: next.x, _z: next.z, _rot: next.rot, _placed: next.placed });
+      if (error) throw error;
+      qc.setQueryData(["home", owner], (old: HomeItem[] | undefined) => old?.map(x => x.id === it.id ? next : x));
+    } catch (e) { toast.error((e as Error).message ?? "Chưa lưu được nội thất"); setItems(home.data ?? []); }
+    finally { savingRef.current = false; setSaving(false); }
   }
   const stored = items.filter((i) => !i.placed);
   const ownerName = profiles.find((p) => p.id === owner)?.username ?? "?";
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <p className="min-w-0 truncate text-sm font-bold">🏠 Nhà của {mine ? "bạn" : ownerName}</p>
+        <p className="min-w-0 truncate text-sm font-bold">🏠 Nhà của {mine ? "bạn" : ownerName} {saving && <span className="text-xs font-normal text-muted-foreground">· Đang lưu…</span>}</p>
         {!mine && <button type="button" onClick={() => onVisit(me)} className="shrink-0 rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground">Về nhà mình</button>}
       </div>
       <div className="relative h-72 overflow-hidden rounded-2xl border-2 bg-linear-to-b from-style-street/20 to-card">
-        <Canvas shadows dpr={[1, 1.75]}>
+        <Canvas shadows dpr={[1, 1.25]}>
           <OrthographicCamera makeDefault position={[9, 9, 9]} zoom={34} near={0.1} far={100} onUpdate={(c) => c.lookAt(0, 0.6, 0)} />
           <Suspense fallback={null}>
             <Room items={items} editing={editing} selected={sel} onPick={(id) => mine && setSel(id)}
@@ -197,8 +205,8 @@ export function HomePanel({ me, owner, profiles, run, onVisit }: { me: string; o
         </Canvas>
         {editing && <div className="absolute inset-x-2 bottom-2 grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-1.5 rounded-xl bg-card/95 p-1.5 shadow-card">
           <p className="min-w-0 truncate text-xs font-bold">{name(editing.item_id)?.icon} {editing.placed ? "Chạm ô sàn để di chuyển" : "Chạm ô sàn để đặt"}</p>
-          <button type="button" disabled={!editing.placed} onClick={() => save(editing, { rot: (editing.rot + 90) % 360 })} className="rounded-lg bg-secondary px-2 py-1.5 text-xs font-bold disabled:opacity-40">⟳ 90°</button>
-          <button type="button" disabled={!editing.placed} onClick={() => { void save(editing, { placed: false }); setSel(null); }} className="rounded-lg bg-muted px-2 py-1.5 text-xs font-bold disabled:opacity-40">Cất</button>
+          <button type="button" disabled={!editing.placed || saving} onClick={() => save(editing, { rot: (editing.rot + 90) % 360 })} className="rounded-lg bg-secondary px-2 py-1.5 text-xs font-bold disabled:opacity-40">⟳ 90°</button>
+          <button type="button" disabled={!editing.placed || saving} onClick={() => { void save(editing, { placed: false }); setSel(null); }} className="rounded-lg bg-muted px-2 py-1.5 text-xs font-bold disabled:opacity-40">Cất</button>
           <button type="button" onClick={() => setSel(null)} className="rounded-lg bg-primary px-2 py-1.5 text-xs font-bold text-primary-foreground">Xong</button>
         </div>}
       </div>
@@ -213,7 +221,7 @@ export function HomePanel({ me, owner, profiles, run, onVisit }: { me: string; o
         {(shop.data ?? []).filter((s) => s.kind === "furniture").map((s) => <div key={s.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 rounded-xl border-2 bg-card p-1.5">
           <span className="text-2xl">{s.icon}</span>
           <div className="min-w-0"><p className="truncate text-xs font-bold">{s.name}</p>
-            <button type="button" onClick={() => run(() => supabase.rpc("shop_buy", { _item: s.id }), "Đã mua — vào mục Đồ đã cất để đặt")} className="mt-0.5 w-full rounded-lg bg-primary py-1 text-[11px] font-bold text-primary-foreground">{vnd(Math.round(s.price * 1.1))}</button></div>
+            <button type="button" onClick={() => run(() => supabase.rpc("shop_buy", { _item: s.id }), "Đã mua — vào mục Đồ đã cất để đặt")} className="mt-0.5 w-full rounded-lg bg-primary py-1 text-[11px] font-bold text-primary-foreground">{vnd(Math.round(s.price))}</button></div>
         </div>)}
       </div>}
       {mine && tab === "friends" && <div className="space-y-2">

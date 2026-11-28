@@ -216,12 +216,12 @@ export function CardTable({ table, me, cards, person, go, onExit }: { table: Tab
         <div className="absolute inset-0 z-40 flex items-center justify-center bg-table-wood-dark/70 p-4">
           <div className="w-full max-w-sm rounded-2xl border-2 border-table-gold bg-felt-deep p-4 shadow-[0_0_40px_var(--table-gold)]">
             <p className="text-center text-xl font-black text-table-gold">KẾT THÚC VÁN</p>
-            <p className="mb-3 text-center text-xs">{summary.log}</p>
+            <p className="mb-3 text-center text-xs">{summary.log} · Tiền lãi trước thuế; thực nhận theo bậc thuế ngày.</p>
             <div className="space-y-1.5">
               {summary.seats.map((s, i) => s && (
                 <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-table-wood-dark/60 px-3 py-1.5 text-sm">
                   <span className="truncate">{summary.winner === s ? "🏆 " : ""}{person(s)?.username ?? "?"}{s === me ? " (bạn)" : ""}</span>
-                  <b className={summary.winner === s ? "text-table-gold" : "text-piece-red"}>{summary.winner === s ? `+${vnd(Math.round((summary.pot - table.stake) * 0.9))}` : `-${vnd(table.stake)}`}</b>
+                  <b className={summary.winner === s ? "text-table-gold" : "text-piece-red"}>{summary.winner === s ? `+${vnd(Math.max(0, summary.pot - table.stake))}` : `-${vnd(table.stake)}`}</b>
                 </div>
               ))}
             </div>
