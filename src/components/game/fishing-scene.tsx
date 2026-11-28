@@ -2,8 +2,9 @@ import { useEffect, useRef } from "react";
 import lake from "@/assets/fishing-lake.png.asset.json";
 import { OUTFIT_COLOR } from "@/lib/fashion";
 import { targetZone, type FishingSession, type FishingStage } from "@/lib/fishing";
+import { Nameplate } from "./nameplate";
 
-export function FishingScene({ stage, aim, session, username, outfit, anglers = [], onAim }: { stage: FishingStage; aim: number; session: FishingSession | null; username: string; outfit: string | null; anglers?: { id: string; name: string; stage: string }[]; onAim: (aim: number) => void }) {
+export function FishingScene({ stage, aim, session, username, title = null, outfit, anglers = [], onAim }: { stage: FishingStage; aim: number; session: FishingSession | null; username: string; title?: string | null; outfit: string | null; anglers?: { id: string; name: string; title: string | null; stage: string }[]; onAim: (aim: number) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const current = useRef({ stage, aim, session, anglers });
   const castAt = useRef(0);
@@ -52,14 +53,14 @@ export function FishingScene({ stage, aim, session, username, outfit, anglers = 
       g.restore();
       for (let i = 0; i < current.current.anglers.length; i++) {
         const other = current.current.anglers[i]; if (!other) continue;
-        const x = w * (0.5 + i * 0.12), y = h * 0.29;
+        const x = w * (0.5 + (i % 2) * 0.3), y = h * (0.31 + Math.floor(i / 2) * 0.2);
         g.save(); g.translate(x, y); g.fillStyle = water; g.beginPath(); g.roundRect(-9, -1, 18, 17, 5); g.fill();
         g.fillStyle = skin; g.beginPath(); g.arc(0, -11, 12, 0, 7); g.fill();
         g.fillStyle = hair; g.beginPath(); g.ellipse(0, -19, 13, 5, 0, Math.PI, Math.PI*2); g.fill();
         g.fillStyle = ink; g.beginPath(); g.arc(-4,-12,2,0,7);g.arc(4,-12,2,0,7);g.fill();
         g.strokeStyle = gold;g.lineWidth=2;g.beginPath();g.moveTo(8,5);g.lineTo(28,-22);g.stroke();
         g.strokeStyle=white;g.lineWidth=1;g.beginPath();g.moveTo(28,-22);g.quadraticCurveTo(36,-10,42,38+(other.stage==='reeling'?Math.sin(t*6)*5:0));g.stroke();
-        g.fillStyle=white;g.textAlign='center';g.font='bold 10px sans-serif';g.fillText(other.name.slice(0,12),0,-32);g.restore();
+        g.restore();
       }
       if (!["idle", "missed", "caught"].includes(st)) {
         const flight = st === "casting" ? Math.min(1, Math.max(0, (ms - castAt.current) / 750)) : 1;
@@ -75,10 +76,11 @@ export function FishingScene({ stage, aim, session, username, outfit, anglers = 
     frame = requestAnimationFrame(draw);
     return () => { disposed = true; cancelAnimationFrame(frame); };
   }, [outfit]);
-  return <div className="absolute inset-0 overflow-hidden">
+  return <div data-nameplate-viewport className="absolute inset-0 overflow-hidden">
     <img src={lake.url} alt="Hồ câu xanh ngọc với cầu gỗ, hoa sen và đồi núi Việt Nam" className="h-full w-full object-cover" />
     <canvas ref={canvas} aria-label="Điểm thả câu" onClick={(e) => { if (stage !== "idle" && stage !== "missed" && stage !== "caught") return; const r = e.currentTarget.getBoundingClientRect(); onAim(Math.max(0, Math.min(2, Math.round(((e.clientX - r.left) / r.width - 0.48) / 0.17)))); }} className="absolute inset-0 h-full w-full" />
-    <span className="absolute bottom-[22%] left-[23%] max-w-32 -translate-x-1/2 truncate rounded-full border bg-card/95 px-2 py-0.5 text-xs font-bold shadow-sm">{username}</span>
+    <div className="fishing-local-name pointer-events-none absolute -translate-x-1/2"><Nameplate name={username} title={title} mine icon="🎣" /></div>
+    {anglers.map((angler, i) => <div key={angler.id} className="fishing-remote-name pointer-events-none absolute -translate-x-1/2 -translate-y-full" style={{ left: `${(0.5 + (i % 2) * 0.3) * 100}%`, top: `calc(${(0.31 + Math.floor(i / 2) * 0.2) * 100}% - 27px)` }}><Nameplate name={angler.name} title={angler.title} icon="🎣" /></div>)}
   </div>;
 }
 

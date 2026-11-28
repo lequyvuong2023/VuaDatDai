@@ -9,13 +9,16 @@ import { MiniGames } from "@/components/game/minigames";
 import { Button } from "@/components/ui/button";
 import { Pencil } from "lucide-react";
 import { RenameDialog } from "@/components/game/rename-dialog";
+import { WeeklyTitlePanel } from "@/components/game/weekly-titles";
+import { useWeeklyTitles } from "@/hooks/use-weekly-titles";
+import { canWearWeeklyTitle } from "@/lib/weekly-titles";
 import { useTableDriver } from "@/hooks/use-table-driver";
 import { Chat } from "@/components/game/chat";
 import { WardrobePanel } from "@/components/game/wardrobe";
 import { HomePanel } from "@/components/game/home";
 import { Fishing } from "@/components/game/fishing";
 import { EMOTES, OUTFIT_COLOR, PANTS_COLOR, SHOES_COLOR, VEHICLE_SPEED, type Emote } from "@/lib/fashion";
-import { AuctionPanel, FunPanel, GambleRank, OffersCard, ProfileDialog, SellPlotTools } from "@/components/game/fun-panels";
+import { AuctionPanel, FunPanel, GambleRank, OffersCard, ProfileDialog, SellPlotTools, useAchievements } from "@/components/game/fun-panels";
 import { titleLabel } from "@/lib/achievements";
 import { PROVINCES } from "@/lib/provinces";
 import song1 from "@/assets/songs/song1.mp3.asset.json";
@@ -68,7 +71,10 @@ function Play() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const d = useGameData(me);
+  const weeklyTitles = useWeeklyTitles();
+  const profiles = useMemo(() => (d.profiles.data ?? []).map(p => ({ ...p, title: canWearWeeklyTitle(weeklyTitles.data, p.id, p.title) ? p.title : null })), [d.profiles.data, weeklyTitles.data]);
   useTableDriver();
+  useAchievements(me);
   const [active, setActive] = useState<Feature | null>(null);
   const [menu, setMenu] = useState(true);
   const [renaming, setRenaming] = useState(false);
@@ -109,7 +115,7 @@ function Play() {
     return () => clearInterval(t);
   }, []);
 
-  const meRow = d.profiles.data?.find((p) => p.id === me);
+  const meRow = profiles.find((p) => p.id === me);
   const avatar = useMemo(() => meRow ? { id: me, name: meRow.username, title: titleLabel(meRow.title), color: OUTFIT_COLOR[meRow.outfit ?? ""] ?? "#d94b3d", pants: PANTS_COLOR[meRow.pants ?? ""] ?? "#3b4a6b",
     shoes: SHOES_COLOR[meRow.shoes ?? ""] ?? "#2a2a2a", jewelry: meRow.jewelry, vehicle: meRow.vehicle, speed: VEHICLE_SPEED[meRow.vehicle ?? ""] ?? 1,
     look: { outfit: meRow.outfit, pants: meRow.pants, shoes: meRow.shoes, jewelry: meRow.jewelry, hat: meRow.hat, glasses: meRow.glasses, wings: meRow.wings, backpack: meRow.backpack, pet: meRow.pet },
@@ -118,7 +124,6 @@ function Play() {
   const onSelect = useCallback((id: number) => { setSel(id); setActive("land"); }, []);
   const plots = d.plots.data ?? [];
   const owned = d.ownedPlots.data ?? [];
-  const profiles = d.profiles.data ?? [];
   const meP = profiles.find((p) => p.id === me);
   const isAdmin = !!d.isAdmin.data;
   if (d.market.data) setMarketBase(Number(d.market.data.base_index));
@@ -288,13 +293,14 @@ function Play() {
             {(active === "bank" || active === "donate" || active === "inbox") && <TransferCard myCode={meP.player_code} me={me} transfers={d.transfers.data ?? []} profiles={profiles} run={run} />}
             {active === "bank" && <BankPanel plots={owned} myPlots={myPlots} savings={Number(meP.savings)} loans={d.loans.data ?? []} run={run} />}
             {active === "admin" && isAdmin && <><Link to="/admin" className="text-sm font-bold text-primary underline">Mở trang quản trị đầy đủ</Link><AdminPanel plots={plots} profiles={profiles} market={d.market.data} run={run} /></>}
-            {(active === "stats" || active === "rank") && <RankPanel plots={owned} profiles={profiles} me={me} onView={setViewing} />}
+            {(active === "stats" || active === "rank") && <><WeeklyTitlePanel me={me} /><RankPanel plots={owned} profiles={profiles} me={me} onView={setViewing} /></>}
             {(active === "stats" || active === "rank") && <GambleRank me={me} onView={setViewing} />}
             {active === "social" && <Card title="👥 Người chơi">{profiles.filter((p) => p.approved && !p.banned).slice(0, 60).map((p) => <button key={p.id} onClick={() => setViewing(p.id)} className="flex w-full justify-between gap-2 rounded-lg border bg-background/60 px-3 py-1.5 text-left text-sm"><span className="min-w-0 truncate">{p.username} <span className="text-xs text-muted-foreground">{titleLabel(p.title) ?? ""}</span></span><span className="shrink-0 text-xs">📍 {PROVINCES[p.province]?.name}</span></button>)}</Card>}
             {active === "family" && <p className="text-muted-foreground">👨‍👩‍👧 Tính năng Gia đình (kết hôn, con cái, thừa kế) đang được xây dựng.</p>}
             {active === "profile" && <Card title="Tài khoản">
               <p>{meP.username} · ID #{meP.player_code} · {titleLabel(meP.title) ?? "Chưa đeo danh hiệu"}</p>
               <Button variant="outline" onClick={() => setRenaming(true)}><Pencil />Đổi tên</Button>
+              <Button variant="outline" onClick={() => open("rewards")}>🏅 Chọn danh hiệu</Button>
               <p>Tài sản: <b>{vnd(worth)}</b> · {myPlots.length} ô đất · Tiết kiệm {vnd(Number(meP.savings))}</p>
               <Btn variant="soft" onClick={() => setViewing(me)}>Xem hồ sơ như người khác thấy</Btn>
               <Btn variant="soft" onClick={() => open("rewards")}>Thành tựu & danh hiệu</Btn>

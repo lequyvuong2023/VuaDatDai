@@ -232,6 +232,34 @@
       "when": 1795857752980,
       "tag": "0032_character_rename",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795858553064,
+      "tag": "0033_earned_character_titles",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1795859027561,
+      "tag": "0034_weekly_top_one_titles",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1795859077407,
+      "tag": "0035_weekly_titles_indexes_and_hooks",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1795859570035,
+      "tag": "0036_all_in_shared_bets",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,6 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { Environment, Lightformer, OrbitControls, Html } from "@react-three/drei";
+import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitImpl } from "three-stdlib";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -10,6 +10,8 @@ import { Chibi } from "./chibi";
 import type { Emote, Look } from "@/lib/fashion";
 import { keyboardVector, normalizeMove, touchMove } from "@/lib/movement";
 import { Joystick } from "./joystick";
+import { Nameplate } from "./nameplate";
+import { SceneHtml as Html, SceneLabelPortal } from "./scene-label";
 
 // Scene colors live here because three.js materials need literal colors, not CSS classes.
 const TERRAIN_COLOR: Record<Terrain, string> = {
@@ -261,11 +263,10 @@ function Person({ a, me, moving, bubble }: { a: Avatar; me?: boolean; moving?: b
         </group>
       ))}
       {!car && <group position={[0, y0, 0]}><Chibi look={a.look} moving={!!moving && !a.vehicle} emote={a.emote ?? null} emoteAt={a.emoteAt ?? 0} /></group>}
-      <Html position={[0, 0.48, 0]} center distanceFactor={8} style={{ pointerEvents: "none" }}>
+      <Html position={[0, 0.57, 0]} center style={{ pointerEvents: "none" }}>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
           {bubble && <Bubble text={bubble} />}
-          {a.title && <div style={{ whiteSpace: "nowrap", fontSize: 9, fontWeight: 800, padding: "0 5px", borderRadius: 6, background: "#7a1fa2", color: "#fff", marginBottom: 1 }}>{a.title}</div>}
-          <div style={{ whiteSpace: "nowrap", fontSize: 11, fontWeight: 700, padding: "1px 6px", borderRadius: 8, background: me ? "#f2b632" : "rgba(255,255,255,.85)", color: "#222" }}>{a.name}</div>
+          <Nameplate name={a.name} title={a.title ?? null} mine={!!me} />
         </div>
       </Html>
     </group>
@@ -286,7 +287,7 @@ function Player({ me, province, limit, bubbles }: { me: Avatar; province: number
   const meRef = useRef(me); meRef.current = me;
   useEffect(() => {
     const ch = supabase.channel(`walk-${province}`, { config: { broadcast: { self: false } } });
-    ch.on("broadcast", { event: "pos" }, ({ payload }) => { const r = payload as Remote; const old = remote.current.get(r.id); const emoteAt = r.emoteId && r.emoteId !== old?.emoteId ? performance.now() : old?.emoteAt ?? 0; remote.current.set(r.id, { ...r, emoteAt, t: Date.now() }); }).subscribe();
+    ch.on("broadcast", { event: "pos" }, ({ payload }) => { const r = payload as Remote; if (r.id === meRef.current.id) return; const old = remote.current.get(r.id); const emoteAt = r.emoteId && r.emoteId !== old?.emoteId ? performance.now() : old?.emoteAt ?? 0; remote.current.set(r.id, { ...r, emoteAt, t: Date.now() }); }).subscribe();
     chan.current = ch;
     const iv = setInterval(() => {
       const now = Date.now();
@@ -329,7 +330,7 @@ function Player({ me, province, limit, bubbles }: { me: Avatar; province: number
     }
   });
   return (<>
-    <group ref={ref} position={[SIZE / 2, 0, SIZE / 2]}><Person a={{ ...me, name: `${me.name} (bạn)` }} me moving={moving} bubble={bubbles[me.id]} /></group>
+    <group ref={ref} position={[SIZE / 2, 0, SIZE / 2]}><Person a={me} me moving={moving} bubble={bubbles[me.id]} /></group>
     {moveTarget.on && <mesh position={[moveTarget.x, 0.01, moveTarget.z]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.08, 0.12, 24]} /><meshBasicMaterial color="#f2b632" /></mesh>}
     {others.map((o) => <group key={o.id} position={[o.x, 0, o.z]} rotation={[0, o.ry, 0]}><Person a={o} moving={!!o.moving} bubble={bubbles[o.id]} /></group>)}
   </>);
@@ -368,6 +369,7 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
   decor: { plot_id: number; slot: number; item_id: string }[]; avatar: Avatar; province: number; concert: boolean; bubbles: Record<string, string>; paused?: boolean; controlsEnabled?: boolean;
 }) {
   const off = ((GRID - 1) * SIZE) / 2;
+  const labelPortal = useRef<HTMLDivElement>(null);
   const grass = useMemo(() => grassTexture(), []);
   const trees = useMemo(() => plots.filter((p) => p.terrain === "forest" && !p.building), [plots]);
   const pos = (id: number) => [((id % 100) % GRID) * SIZE - off, Math.floor((id % 100) / GRID) * SIZE - off] as const;
@@ -383,7 +385,9 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
   }, [controlsEnabled]);
   return (
     <div className="relative h-full w-full" data-scene-ready>
+      <div ref={labelPortal} data-nameplate-viewport className="pointer-events-none absolute inset-0 z-10 overflow-hidden" />
       <Canvas frameloop={paused ? "never" : "always"} shadows="soft" camera={{ position: [10, 11, 13], fov: 42 }} dpr={[1, 1.25]}>
+        <SceneLabelPortal.Provider value={labelPortal}>
         <color attach="background" args={["#cfe6f2"]} />
         <fog attach="fog" args={["#cfe6f2", 26, 52]} />
         <DayNight />
@@ -431,6 +435,7 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
         <TapBurst />
         <ClockSync />
         <OrbitControls makeDefault maxPolarAngle={1.25} minDistance={4} maxDistance={32} enablePan />
+        </SceneLabelPortal.Provider>
       </Canvas>
       {controlsEnabled && <Joystick />}
     </div>

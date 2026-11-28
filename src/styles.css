@@ -111,6 +111,11 @@
 }
 
 :root {
+  --nameplate-gold: oklch(0.91 0.14 90);
+  --nameplate-cream: oklch(0.98 0.025 90);
+  --nameplate-ink: oklch(0.2 0.035 50);
+  --nameplate-bronze: oklch(0.65 0.15 55);
+  --nameplate-shadow: 0 2px 1px var(--nameplate-ink), 0 3px 4px var(--nameplate-ink);
   --fishing-deep: oklch(0.4 0.08 205);
   --fishing-skin: oklch(0.9 0.055 55);
   --fishing-hair: oklch(0.32 0.055 45);
@@ -227,3 +232,17 @@
 .fishing-target { left: var(--target-left, 35%); width: var(--target-width, 30%); }
 .fishing-cursor { left: var(--cursor-left, 50%); transform: translateX(-50%); transition: left 0.12s linear; }
 @media (prefers-reduced-motion: reduce) { .fishing-cursor { transition: none; } }
+.character-nameplate { pointer-events: none; display: flex; width: max-content; max-width: min(210px, calc(100vw - 16px)); flex-direction: column; align-items: center; gap: 1px; text-align: center; font-family: var(--font-sans); line-height: 1.35; letter-spacing: 0; }
+.character-title { display: flex; align-items: center; justify-content: center; max-width: 100%; color: var(--nameplate-gold); font-size: 12px; font-weight: 900; text-shadow: var(--nameplate-shadow); -webkit-text-stroke: 2.5px var(--nameplate-ink); paint-order: stroke fill; }
+.character-title > span { max-width: 152px; overflow-wrap: anywhere; }
+.title-wing { width: 28px; height: 26px; flex-shrink: 0; fill: var(--nameplate-gold); stroke: var(--nameplate-bronze); stroke-width: 1.7; filter: drop-shadow(0 1px 1px var(--nameplate-ink)); }
+.title-wing-right { transform: scaleX(-1); }
+.character-name { display: flex; align-items: center; justify-content: center; gap: 3px; max-width: 100%; color: var(--nameplate-cream); font-size: 12px; font-weight: 900; text-shadow: var(--nameplate-shadow); -webkit-text-stroke: 2.5px var(--nameplate-ink); paint-order: stroke fill; }
+.character-name > span:last-child { overflow-wrap: anywhere; }
+.character-nameplate-mine .character-name { color: var(--nameplate-gold); }
+.character-name-icon { color: var(--nameplate-gold); font-size: 9px; }
+.fishing-local-name { bottom: calc(21% + 118px); left: 23%; }
+.fishing-remote-name .character-nameplate { max-width: 120px; }
+.fishing-remote-name .character-title { font-size: 10px; }
+.fishing-remote-name .title-wing { width: 18px; height: 20px; }
+@media (max-height: 450px) { .fishing-local-name { bottom: calc(21% + 95px); } }

@@ -407,6 +407,32 @@ export type Database = {
           },
         ]
       }
+      earned_titles: {
+        Row: {
+          earned_at: string
+          title_key: string
+          user_id: string
+        }
+        Insert: {
+          earned_at?: string
+          title_key: string
+          user_id: string
+        }
+        Update: {
+          earned_at?: string
+          title_key?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "earned_titles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       economy_policy: {
         Row: {
           fish_contract: string
@@ -1121,6 +1147,7 @@ export type Database = {
           quest_ends_at: string | null
           quest_id: string | null
           quests_done: number
+          sam_wins: number
           savings: number
           school_day: number
           school_done_today: number
@@ -1165,6 +1192,7 @@ export type Database = {
           quest_ends_at?: string | null
           quest_id?: string | null
           quests_done?: number
+          sam_wins?: number
           savings?: number
           school_day?: number
           school_done_today?: number
@@ -1209,6 +1237,7 @@ export type Database = {
           quest_ends_at?: string | null
           quest_id?: string | null
           quests_done?: number
+          sam_wins?: number
           savings?: number
           school_day?: number
           school_done_today?: number
@@ -1353,34 +1382,43 @@ export type Database = {
       }
       round_bets: {
         Row: {
+          all_in: boolean
           amount: number
+          bonus: number
           created_at: string
           game: string
           id: number
           payout: number
           pick: string
+          request_id: string | null
           round: number
           settled: boolean
           user_id: string
         }
         Insert: {
+          all_in?: boolean
           amount: number
+          bonus?: number
           created_at?: string
           game: string
           id?: number
           payout?: number
           pick: string
+          request_id?: string | null
           round: number
           settled?: boolean
           user_id: string
         }
         Update: {
+          all_in?: boolean
           amount?: number
+          bonus?: number
           created_at?: string
           game?: string
           id?: number
           payout?: number
           pick?: string
+          request_id?: string | null
           round?: number
           settled?: boolean
           user_id?: string
@@ -1619,6 +1657,70 @@ export type Database = {
         }
         Relationships: []
       }
+      weekly_title_results: {
+        Row: {
+          category: string
+          finalized_at: string
+          score: number
+          user_id: string | null
+          week_start: string
+        }
+        Insert: {
+          category: string
+          finalized_at?: string
+          score: number
+          user_id?: string | null
+          week_start: string
+        }
+        Update: {
+          category?: string
+          finalized_at?: string
+          score?: number
+          user_id?: string | null
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "weekly_title_results_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      weekly_title_scores: {
+        Row: {
+          category: string
+          reached_at: string
+          score: number
+          user_id: string
+          week_start: string
+        }
+        Insert: {
+          category: string
+          reached_at?: string
+          score?: number
+          user_id: string
+          week_start: string
+        }
+        Update: {
+          category?: string
+          reached_at?: string
+          score?: number
+          user_id?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "weekly_title_scores_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -1748,12 +1850,23 @@ export type Database = {
       g_rent: { Args: { pid: number }; Returns: number }
       g_rent_base: { Args: { pid: number }; Returns: number }
       g_round_cfg: { Args: { _game: string }; Returns: Record<string, unknown> }
+      g_round_payout: {
+        Args: {
+          _all_in: boolean
+          _amount: number
+          _game: string
+          _pick: string
+          _res: Json
+        }
+        Returns: number
+      }
       g_school_tick: { Args: { uid: string }; Returns: undefined }
       g_share_price: { Args: { cid: string }; Returns: number }
       g_stock_price: {
         Args: { _bucket: number; _ticker: string }
         Returns: number
       }
+      g_sync_titles: { Args: { _user: string }; Returns: string[] }
       g_take_bet: { Args: { _amount: number; uid: string }; Returns: undefined }
       g_take_bet2: {
         Args: { _amount: number; uid: string }
@@ -1764,7 +1877,11 @@ export type Database = {
         Returns: number
       }
       g_terrain_mult: { Args: { t: string }; Returns: number }
+      g_title_category: { Args: { _key: string }; Returns: string }
+      g_title_week: { Args: { _at?: string }; Returns: string }
       g_valid_job: { Args: { j: string }; Returns: boolean }
+      g_weekly_asset_score: { Args: { _user: string }; Returns: undefined }
+      g_weekly_title_refresh: { Args: never; Returns: undefined }
       gamble_leaderboard: {
         Args: never
         Returns: {
@@ -1808,6 +1925,17 @@ export type Database = {
         Args: { _accept: boolean; _id: string }
         Returns: undefined
       }
+      place_round_bet: {
+        Args: {
+          _all_in?: boolean
+          _amount?: number
+          _expected_round?: number
+          _game: string
+          _pick: string
+          _request?: string
+        }
+        Returns: Json
+      }
       quest_board: { Args: never; Returns: Json }
       rename_character: {
         Args: { _expected: string; _name: string }
@@ -1839,6 +1967,7 @@ export type Database = {
       }
       travel: { Args: { _mode: string; _to: number }; Returns: number }
       treasury_tick: { Args: never; Returns: undefined }
+      weekly_title_board: { Args: never; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "user"

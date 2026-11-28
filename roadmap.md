@@ -1,4 +1,8 @@
 # Roadmap
+- [ ] All-in Tài xỉu/Bầu cua/Đua ngựa: toàn bộ tiền mặt, luôn thua, chia 1/3 cho người thắng; không hiện xác suất
+- [x] Danh hiệu chỉ dành cho top 1 từng bảng tuần; chốt thứ Hai giờ Việt Nam, thu hồi và trao cho top 1 tiếp theo
+- [x] Nhãn Avatar cổ điển: danh hiệu cánh vàng, tên viền đậm, theo nhân vật ở thành phố/nhà/câu cá
+- [x] Chọn đeo và đồng bộ danh hiệu top 1 tuần theo Câu cá, Đất/Doanh nghiệp, Sâm lốc
 - [x] Đổi tên từ Hồ sơ/thẻ nhân vật: phí 5 triệu, kiểm tra tên/số dư, lưu và đồng bộ ngay
 - [ ] Đồng hồ mọi lượt bài/cờ; hết giờ bỏ lượt tự động; gọn chat và khu trò chơi
 - [ ] Nhiều người chơi chung bản đồ, đăng nhập (email, Google, Lovable)

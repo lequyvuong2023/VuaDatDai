@@ -10,9 +10,10 @@ import { useEconomySummary } from "@/hooks/use-economy";
 import { fishingSale } from "@/lib/tax";
 import { FishArt } from "./fish-art";
 import { FishingScene, ReelGauge } from "./fishing-scene";
+import { titleLabel } from "@/lib/achievements";
 
 type Angler = { user_id: string; stage: string; aim: number; updated_at: string };
-type Profile = { id: string; username: string; outfit: string | null };
+type Profile = { id: string; username: string; outfit: string | null; title?: string | null };
 type Action = "cast" | "hook" | "step" | "abort" | "sell" | "keep" | "upgrade" | "bait";
 export function Fishing({ me, profiles, bubbles, onClose }: { me: string; profiles: Profile[]; bubbles: Record<string, string>; onClose: () => void }) {
   const qc = useQueryClient();
@@ -120,7 +121,7 @@ export function Fishing({ me, profiles, bubbles, onClose }: { me: string; profil
   const labels: Record<FishingStage, string> = { idle: "Một ngày đẹp trời để câu cá", casting: "Đang quăng cần…", waiting: "Phao đang nhấp nhô…", bite: "CẮN CÂU!", reeling: "Cá đang giãy!", caught: "Bắt được cá rồi!", missed: "Cá đã nhả mồi" };
   return <section role="dialog" aria-modal="true" aria-label="Câu cá" className="fixed inset-0 z-50 flex h-dvh w-full flex-col overflow-hidden bg-sky" data-fishing-stage={stage}>
     <div className="relative min-h-0 flex-1 overflow-hidden">
-      <FishingScene stage={stage} aim={aim} session={session} username={profiles.find(p => p.id === me)?.username ?? "Bạn"} outfit={profiles.find(p => p.id === me)?.outfit ?? null} anglers={anglers.slice(0, 4).map(a => ({ id: a.user_id, name: profiles.find(p => p.id === a.user_id)?.username ?? "Người câu", stage: a.stage }))} onAim={setAim} />
+      <FishingScene stage={stage} aim={aim} session={session} username={profiles.find(p => p.id === me)?.username ?? "Bạn"} title={titleLabel(profiles.find(p => p.id === me)?.title)} outfit={profiles.find(p => p.id === me)?.outfit ?? null} anglers={anglers.slice(0, 4).map(a => ({ id: a.user_id, name: profiles.find(p => p.id === a.user_id)?.username ?? "Người câu", title: titleLabel(profiles.find(p => p.id === a.user_id)?.title), stage: a.stage }))} onAim={setAim} />
       <header className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
         <div className="rounded-xl border bg-card/95 px-3 py-2 shadow-sm"><h1 className="text-xl font-extrabold text-primary">Câu cá</h1><p className="text-xs font-bold">{spot === "lake" ? "Hồ sen" : "Bến sông"} · {anglers.length + 1} người câu</p></div>
         <div className="flex gap-1.5"><Button variant="secondary" size="icon" aria-label="Sổ cá" title="Sổ cá" onClick={() => setPanel(panel === "book" ? null : "book")}><BookOpen /></Button><Button variant="secondary" size="icon" aria-label="Túi cá" title="Túi cá" onClick={() => setPanel(panel === "bag" ? null : "bag")}><Fish /></Button><Button variant="secondary" size="icon" aria-label="Cần và mồi" title="Cần và mồi" disabled={active} onClick={() => setPanel(panel === "gear" ? null : "gear")}><ShoppingBag /></Button><Button size="icon" aria-label="Thoát câu cá" title="Thoát câu cá" className="bg-teal text-teal-foreground" onClick={onClose}><X /></Button></div>

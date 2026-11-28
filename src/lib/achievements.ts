@@ -1,5 +1,10 @@
 // Labels for achievement keys; unlocking is decided by public.g_achievements() on the server.
 export const ACHIEVEMENTS: Record<string, { name: string; icon: string; how: string }> = {
+  can_thu: { name: "Cần Thủ", icon: "🎣", how: "Top 1 bảng Câu cá tuần đã chốt" },
+  can_thu_huyen_thoai: { name: "Cần Thủ Huyền Thoại", icon: "🐉", how: "Top 1 bảng Câu cá tuần đã chốt" },
+  dai_gia: { name: "Đại Gia", icon: "💎", how: "Top 1 bảng Đất/Doanh nghiệp tuần đã chốt" },
+  chu_nha_dinh_cao: { name: "Chủ Nhà Đỉnh Cao", icon: "🏰", how: "Top 1 bảng Đất/Doanh nghiệp tuần đã chốt" },
+  cao_thu_sam: { name: "Cao Thủ Sâm Lốc", icon: "🃏", how: "Top 1 bảng Sâm lốc tuần đã chốt" },
   than_bai_sa_nga: { name: "Thần bài sa ngã", icon: "💸", how: "Thua 20 cược tài xỉu/đua ngựa" },
   vua_co_bac_bip: { name: "Vua cờ bạc bịp", icon: "🎰", how: "Thắng 20 cược tài xỉu/đua ngựa" },
   dai_gia_lo_buoc: { name: "Đại gia lỡ bước", icon: "🥲", how: "Tiền mặt dưới 1 triệu" },

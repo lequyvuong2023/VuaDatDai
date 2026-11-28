@@ -7,13 +7,16 @@ import { JOBS, plotValue, titleOf, vnd, type Job, type Plot } from "@/lib/game";
 import { PROVINCES } from "@/lib/provinces";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Btn, Card, MoneyInput, type Run } from "./ui";
+import { TITLE_CATEGORY } from "@/lib/weekly-titles";
+import { WeeklyTitlePanel } from "./weekly-titles";
 
 type Quest = { key: string; label: string; kind: "day" | "week"; goal: number; reward: number; progress: number; claimed: boolean };
 const errMsg = (e: unknown) => (e as { message?: string })?.message ?? "Có lỗi xảy ra";
 
 export function useAchievements(uid: string | null) {
-  return useQuery({ queryKey: ["achievements", uid], enabled: !!uid, queryFn: async () => {
-    const { data } = await supabase.rpc("g_achievements", { _user: uid! }); return (data ?? []) as string[];
+  return useQuery({ queryKey: ["achievements", uid], enabled: !!uid, refetchInterval: 30000, queryFn: async () => {
+    if (!uid) return [];
+    const { data } = await supabase.rpc("g_achievements", { _user: uid }); return (data ?? []) as string[];
   } });
 }
 
@@ -38,6 +41,7 @@ export function FunPanel({ me, title, lastSpin, run }: { me: string; title: stri
   }
   return (
     <>
+      <WeeklyTitlePanel me={me} />
       <Card title="🎡 Vòng quay may mắn · mỗi ngày 1 lần">
         <div className="grid grid-cols-3 gap-2">
           {WHEEL.map((p, i) => <div key={i} className={`rounded-lg border-2 p-2 text-center text-sm font-bold transition ${slot === i ? "scale-105 border-primary bg-accent text-accent-foreground" : "bg-card"}`}>{p ? vnd(p) : "Trượt"}</div>)}
@@ -58,10 +62,10 @@ export function FunPanel({ me, title, lastSpin, run }: { me: string; title: stri
           </div>
         ))}
       </Card>
-      <Card title="🏅 Thành tựu · đeo danh hiệu cạnh tên">
+      <Card title="🏅 Danh hiệu tuần · chọn để đeo">
         <p className="text-xs text-muted-foreground">Đang đeo: <b>{titleLabel(title) ?? "Không"}</b></p>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {Object.entries(ACHIEVEMENTS).map(([k, a]) => {
+          {Object.entries(ACHIEVEMENTS).filter(([k]) => TITLE_CATEGORY[k]).map(([k, a]) => {
             const got = (ach.data ?? []).includes(k);
             return (
               <button key={k} disabled={!got} onClick={() => run(() => supabase.rpc("equip_title", { _key: (title === k ? null : k) as string }), title === k ? "Đã tháo danh hiệu" : "Đã đeo danh hiệu")}

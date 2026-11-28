@@ -7,6 +7,13 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { vnd } from "@/lib/game";
 import type { Run } from "./ui";
+import { Chibi } from "./chibi";
+import { Nameplate } from "./nameplate";
+import { EMPTY_LOOK, type Look } from "@/lib/fashion";
+import { titleLabel } from "@/lib/achievements";
+import { SceneHtml as Html, SceneLabelPortal } from "./scene-label";
+
+type HomeProfile = { id: string; username: string; player_code: number | null; title?: string | null } & Partial<Look>;
 
 type HomeItem = { id: string; user_id: string; item_id: string; x: number; z: number; rot: number; placed: boolean };
 type Item = { id: string; kind: string; name: string; icon: string; price: number };
@@ -123,7 +130,7 @@ function Placed({ it, selected, rug, onPick }: { it: HomeItem; selected: boolean
   </group>;
 }
 
-function Room({ items, editing, selected, onCell, onPick }: { items: HomeItem[]; editing: HomeItem | null; selected: string | null; onCell: (x: number, z: number) => void; onPick: (id: string) => void }) {
+function Room({ items, editing, selected, onCell, onPick, people, me }: { items: HomeItem[]; editing: HomeItem | null; selected: string | null; onCell: (x: number, z: number) => void; onPick: (id: string) => void; people: HomeProfile[]; me: string }) {
   const wood = useMemo(() => woodTex(), []);
   const rug = useMemo(() => rugTex(), []);
   const [hover, setHover] = useState<[number, number] | null>(null);
@@ -158,11 +165,16 @@ function Room({ items, editing, selected, onCell, onPick }: { items: HomeItem[];
       <planeGeometry args={[0.96, 0.96]} /><meshBasicMaterial color={occupied(hover[0], hover[1]) ? "#ff5a5a" : "#4dd17a"} transparent opacity={0.45} />
     </mesh>}
     <ContactShadows position={[0, 0.005, 0]} opacity={0.35} scale={N} blur={2.2} far={1.5} />
+    {people.map((person, i) => <group key={person.id} position={[1.3 - i * 2, 0.02, 1.8]} rotation={[0, Math.PI / 4, 0]}>
+      <group scale={2.4}><Chibi look={{ ...EMPTY_LOOK, ...person }} /></group>
+      <Html position={[0, 1.3, 0]} center style={{ pointerEvents: "none" }}><Nameplate name={person.username} title={titleLabel(person.title)} mine={person.id === me} /></Html>
+    </group>)}
   </>;
 }
 
-export function HomePanel({ me, owner, profiles, run, onVisit }: { me: string; owner: string; profiles: { id: string; username: string; player_code: number | null }[]; run: Run; onVisit: (id: string) => void }) {
+export function HomePanel({ me, owner, profiles, run, onVisit }: { me: string; owner: string; profiles: HomeProfile[]; run: Run; onVisit: (id: string) => void }) {
   const qc = useQueryClient();
+  const labelPortal = useRef<HTMLDivElement>(null);
   const mine = owner === me;
   const home = useQuery({ queryKey: ["home", owner], queryFn: async () => (await supabase.from("home_items").select("*").eq("user_id", owner).order("created_at")).data as HomeItem[] ?? [] });
   const shop = useQuery({ queryKey: ["shopItems"], staleTime: Infinity, queryFn: async () => (await supabase.from("shop_items").select("*").order("sort")).data as Item[] ?? [] });
@@ -195,13 +207,16 @@ export function HomePanel({ me, owner, profiles, run, onVisit }: { me: string; o
         <p className="min-w-0 truncate text-sm font-bold">🏠 Nhà của {mine ? "bạn" : ownerName} {saving && <span className="text-xs font-normal text-muted-foreground">· Đang lưu…</span>}</p>
         {!mine && <button type="button" onClick={() => onVisit(me)} className="shrink-0 rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground">Về nhà mình</button>}
       </div>
-      <div className="relative h-72 overflow-hidden rounded-2xl border-2 bg-linear-to-b from-style-street/20 to-card">
+      <div data-nameplate-viewport className="relative h-72 overflow-hidden rounded-2xl border-2 bg-linear-to-b from-style-street/20 to-card">
+        <div ref={labelPortal} data-nameplate-viewport className="pointer-events-none absolute inset-0 z-10 overflow-hidden" />
         <Canvas shadows dpr={[1, 1.25]}>
+          <SceneLabelPortal.Provider value={labelPortal}>
           <OrthographicCamera makeDefault position={[9, 9, 9]} zoom={34} near={0.1} far={100} onUpdate={(c) => c.lookAt(0, 0.6, 0)} />
           <Suspense fallback={null}>
-            <Room items={items} editing={editing} selected={sel} onPick={(id) => mine && setSel(id)}
+            <Room items={items} editing={editing} selected={sel} people={profiles.filter(p => p.id === owner || p.id === me)} me={me} onPick={(id) => mine && setSel(id)}
               onCell={(x, z) => { if (editing) void save(editing, { x, z, placed: true }); }} />
           </Suspense>
+          </SceneLabelPortal.Provider>
         </Canvas>
         {editing && <div className="absolute inset-x-2 bottom-2 grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-1.5 rounded-xl bg-card/95 p-1.5 shadow-card">
           <p className="min-w-0 truncate text-xs font-bold">{name(editing.item_id)?.icon} {editing.placed ? "Chạm ô sàn để di chuyển" : "Chạm ô sàn để đặt"}</p>
