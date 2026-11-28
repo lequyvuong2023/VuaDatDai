@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { NPCS, NPC_JOIN_MS, NPC_THINK_MS, isNpc } from "./npc";
 import { initialBoard, isLegal, legalMoves, apply, inCheck, npcMove, type Board, type Side } from "./xiangqi";
 import { hasWon, initialLudo, moveHorse, movable, npcPick, type LudoState } from "./ludo";
+import { followingSeat, turnExpired, turnStart } from "./turns";
 
 const Input = z.object({
   action: z.enum(["create", "join", "leave", "start", "move", "roll", "npc_tick", "timeout"]),
@@ -16,7 +17,6 @@ const Input = z.object({
   horse: z.number().int().min(0).max(3).optional(),
 });
 const SEATS = { xiangqi: 2, ludo: 4 } as const;
-const TIMEOUT_MS = 60_000;
 
 // Server-authoritative cờ tướng / cờ cá ngựa tables, with NPCs that join after 5s and play their own turns.
 export const boardAction = createServerFn({ method: "POST" })
@@ -49,7 +49,8 @@ export const boardAction = createServerFn({ method: "POST" })
       return rows?.length ? { ok: true as const } : fail("Bàn vừa thay đổi, thử lại");
     };
     const finish = async (winnerSeat: number, state: unknown, log: string) => {
-      const winner = seats[winnerSeat]!;
+      const winner = seats[winnerSeat];
+      if (!winner) return fail("Ghế không có người chơi");
       const r = await save({ status: "waiting", state, winner, pot: 0, log });
       if (r.ok) {
         if (isNpc(winner)) await db.rpc("npc_win", { _pot: t.pot });
@@ -57,7 +58,7 @@ export const boardAction = createServerFn({ method: "POST" })
       }
       return r;
     };
-    const nextLudoSeat = (from: number) => { for (let k = 1; k <= 4; k++) { const s = (from + k) % 4; if (seats[s]) return s; } return from; };
+    const nextLudoSeat = (from: number) => followingSeat(from, seats);
 
     let action = data.action;
     if (action === "npc_tick") {
@@ -98,21 +99,26 @@ export const boardAction = createServerFn({ method: "POST" })
       if (npcCount) { const { data: okStake } = await db.rpc("npc_stake", { _amount: t.stake * npcCount }); if (okStake) npcPaid = t.stake * npcCount; }
       const { error } = await db.rpc("card_charge", { _users: humans, _stake: t.stake });
       if (error) { if (npcPaid) await db.rpc("npc_win", { _pot: npcPaid }); return fail(error.message); }
-      const state = t.game === "xiangqi" ? { board: initialBoard(), last: null } : initialLudo();
+      const state = t.game === "xiangqi" ? { board: initialBoard(), last: null } : { ...initialLudo(), turnStartedAt: Date.now() };
       const first = t.game === "xiangqi" ? 0 : seats.findIndex((s) => !!s);
       return save({ status: "playing", state, turn: first, pot: t.stake * humans.length + npcPaid, winner: null, log: "Ván mới bắt đầu" });
     }
 
     if (t.status !== "playing") return fail("Ván chưa bắt đầu");
-    const seat = action === "npc_tick" || action === "timeout" ? t.turn : mySeat;
-    if (action === "timeout" && age < TIMEOUT_MS) return fail("Chưa hết giờ");
-    if (action !== "npc_tick" && action !== "timeout" && seat !== t.turn) return fail("Chưa tới lượt bạn");
+    const startedAt = turnStart(t.updated_at, t.state);
+    if (turnExpired(t.game as "xiangqi" | "ludo", startedAt)) {
+      const state = t.game === "ludo" ? { ...(t.state as unknown as LudoState), dice: null, turnStartedAt: Date.now() } : t.state;
+      return save({ state, turn: followingSeat(t.turn, seats), log: "Hết giờ — bỏ lượt" });
+    }
+    if (action === "timeout") return fail("Chưa hết giờ");
+    const seat = action === "npc_tick" ? t.turn : mySeat;
+    if (action !== "npc_tick" && seat !== t.turn) return fail("Chưa tới lượt bạn");
 
     if (t.game === "xiangqi") {
       const st = t.state as unknown as { board: Board; last: { from: number; to: number } | null };
       const side: Side = seat === 0 ? "r" : "b";
       let m = action === "move" && data.from !== undefined && data.to !== undefined ? { from: data.from, to: data.to } : null;
-      if (action === "npc_tick" || action === "timeout") m = npcMove(st.board, side);
+      if (action === "npc_tick") m = npcMove(st.board, side);
       if (!m || !isLegal(st.board, side, m)) return fail("Nước đi không hợp lệ");
       const board = apply(st.board, m);
       const opp: Side = side === "r" ? "b" : "r";
@@ -122,18 +128,18 @@ export const boardAction = createServerFn({ method: "POST" })
 
     // ludo
     const st = t.state as unknown as LudoState;
-    if (action === "npc_tick" || action === "timeout") action = st.dice === null ? "roll" : "move";
+    if (action === "npc_tick") action = st.dice === null ? "roll" : "move";
     if (action === "roll") {
       if (st.dice !== null) return fail("Đã gieo, hãy đi quân");
       const dice = 1 + Math.floor(Math.random() * 6);
-      if (!movable(st, seat, dice).length) return save({ state: { ...st, dice: null, lastRoll: dice }, turn: dice === 6 ? seat : nextLudoSeat(seat), log: `Gieo ${dice}, không đi được` });
-      return save({ state: { ...st, dice, lastRoll: dice }, log: `Gieo được ${dice}` });
+      if (!movable(st, seat, dice).length) return save({ state: { ...st, dice: null, lastRoll: dice, turnStartedAt: Date.now() }, turn: dice === 6 ? seat : nextLudoSeat(seat), log: `Gieo ${dice}, không đi được` });
+      return save({ state: { ...st, dice, lastRoll: dice, turnStartedAt: startedAt }, log: `Gieo được ${dice}` });
     }
     if (st.dice === null) return fail("Hãy gieo xúc xắc trước");
-    const h = isNpc(seats[seat]) || data.action === "timeout" ? npcPick(st, seat, st.dice) : data.horse;
+    const h = isNpc(seats[seat]) ? npcPick(st, seat, st.dice) : data.horse;
     if (h === null || h === undefined || !movable(st, seat, st.dice).includes(h)) return fail("Quân này không đi được");
     const r = moveHorse(st, seat, h, st.dice);
     if (hasWon(r.state, seat)) return finish(seat, r.state, "Về đích đủ 4 ngựa!");
     const again = st.dice === 6 || r.captured;
-    return save({ state: { ...r.state, lastRoll: st.dice }, turn: again ? seat : nextLudoSeat(seat), log: r.captured ? "Đá ngựa! Được đi tiếp" : null });
+    return save({ state: { ...r.state, lastRoll: st.dice, turnStartedAt: Date.now() }, turn: again ? seat : nextLudoSeat(seat), log: r.captured ? "Đá ngựa! Được đi tiếp" : null });
   });

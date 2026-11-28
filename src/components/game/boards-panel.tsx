@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -6,15 +6,18 @@ import { supabase } from "@/integrations/supabase/client";
 import { boardAction } from "@/lib/board.functions";
 import { PIECE_CHAR, legalMoves, type Board } from "@/lib/xiangqi";
 import { FINISH, HOME_START, cellOf, movable, type LudoState } from "@/lib/ludo";
-import { isNpc, npcName } from "@/lib/npc";
+import { npcName } from "@/lib/npc";
 import { vnd } from "@/lib/game";
 import { Btn, Card, MoneyInput } from "./ui";
+import { TurnClock } from "./turn-clock";
+import { turnStart, turnExpired } from "@/lib/turns";
+import { Button } from "@/components/ui/button";
 
 type Profile = { id: string; username: string; coins: number };
 type Table = { id: string; game: "xiangqi" | "ludo"; name: string; stake: number; seats: (string | null)[]; status: string; turn: number; state: unknown; pot: number; winner: string | null; log: string | null; updated_at: string };
 type Act = { action: "create" | "join" | "leave" | "start" | "move" | "roll" | "npc_tick" | "timeout"; tableId?: string; game?: "xiangqi" | "ludo"; stake?: number; name?: string; from?: number; to?: number; horse?: number };
 const GAME = { xiangqi: "♟️ Cờ tướng", ludo: "🐴 Cờ cá ngựa" };
-const LUDO_COLORS = ["#d62828", "#2f6fb0", "#2f9e44", "#e0a800"];
+const LUDO_COLORS = ["var(--piece-red)", "var(--piece-blue)", "var(--piece-green)", "var(--piece-gold)"];
 
 export function seatName(id: string | null, profiles: Profile[]) {
   if (!id) return null;
@@ -27,21 +30,21 @@ function Xiangqi({ t, mySeat, go }: { t: Table; mySeat: number; go: (a: Act) => 
   const [sel, setSel] = useState<number | null>(null);
   if (!st) return null;
   const side = mySeat === 0 ? "r" : "b";
-  const myTurn = t.status === "playing" && t.turn === mySeat;
+  const myTurn = t.status === "playing" && t.turn === mySeat && !turnExpired(t.game, turnStart(t.updated_at, t.state));
   const targets = sel !== null && myTurn ? legalMoves(st.board, side).filter((m) => m.from === sel).map((m) => m.to) : [];
   const flip = mySeat === 1;
   const cells = Array.from({ length: 90 }, (_, i) => (flip ? 89 - i : i));
   return (
-    <div className="relative mx-auto grid aspect-[9/10] w-full max-w-[340px] grid-cols-9 rounded-xl bg-linear-to-br from-[#f3d9a4] to-[#e2bb73] p-1 shadow-inner">
+    <div className="relative mx-auto grid aspect-[9/10] w-full max-w-[340px] grid-cols-9 rounded-lg bg-linear-to-br from-board-surface to-board-shade p-1 shadow-inner">
       {cells.map((i) => {
         const p = st.board[i];
         const isT = targets.includes(i), isLast = st.last && (st.last.from === i || st.last.to === i);
         return (
-          <button key={i} onClick={() => { if (isT && sel !== null) { go({ action: "move", tableId: t.id, from: sel, to: i }); setSel(null); } else if (p?.[0] === side) setSel(i); else setSel(null); }}
-            className={`relative flex items-center justify-center border-[0.5px] border-[#8a5a2b]/40 ${Math.floor(i / 9) === 4 ? "border-b-[#8a5a2b]" : ""} ${isLast ? "bg-[#fff3]" : ""}`}>
-            {p && <span className={`flex h-[86%] w-[86%] items-center justify-center rounded-full border-2 bg-linear-to-br from-[#fffaf0] to-[#efdcb5] text-base font-bold shadow-md ${p[0] === "r" ? "border-[#c8102e] text-[#c8102e]" : "border-[#222] text-[#222]"} ${sel === i ? "ring-2 ring-primary" : ""}`}>{PIECE_CHAR[p]}</span>}
+          <Button variant="ghost" aria-label={p ? `${PIECE_CHAR[p]} ô ${i + 1}` : `Ô ${i + 1}`} key={i} onClick={() => { if (isT && sel !== null) { go({ action: "move", tableId: t.id, from: sel, to: i }); setSel(null); } else if (p?.[0] === side) setSel(i); else setSel(null); }}
+            className={`relative h-full min-w-0 rounded-none p-0 flex items-center justify-center border-[0.5px] border-board-line/40 ${Math.floor(i / 9) === 4 ? "border-b-board-line" : ""} ${isLast ? "bg-playing-card/20" : ""}`}>
+            {p && <span className={`flex h-[86%] w-[86%] items-center justify-center rounded-full border-2 bg-linear-to-br from-playing-card to-playing-card-shade text-base font-bold shadow-md ${p[0] === "r" ? "border-piece-red text-piece-red" : "border-piece-black text-piece-black"} ${sel === i ? "ring-2 ring-primary" : ""}`}>{PIECE_CHAR[p]}</span>}
             {isT && <span className={`absolute rounded-full bg-primary/70 ${p ? "inset-0.5 bg-transparent ring-2 ring-destructive" : "h-2 w-2"}`} />}
-          </button>
+          </Button>
         );
       })}
     </div>
@@ -54,30 +57,30 @@ const homeXY = (seat: number, k: number): [number, number] => { const d = k + 1;
 function Ludo({ t, mySeat, go }: { t: Table; mySeat: number; go: (a: Act) => void }) {
   const st = t.state as (LudoState & { lastRoll?: number }) | null;
   if (!st) return null;
-  const myTurn = t.status === "playing" && t.turn === mySeat;
+  const myTurn = t.status === "playing" && t.turn === mySeat && !turnExpired(t.game, turnStart(t.updated_at, t.state));
   const can = myTurn && st.dice !== null ? movable(st, mySeat, st.dice) : [];
   const pieces: { seat: number; h: number; x: number; y: number }[] = [];
   st.horses.forEach((hs, s) => hs.forEach((p, h) => {
     let xy: [number, number];
-    if (p === -1) xy = [[2, 2], [11, 2], [11, 11], [2, 11]][s]!.map((v, i) => v + (i === 0 ? (h % 2) : Math.floor(h / 2))) as [number, number];
+    if (p === -1) xy = ([[2, 2], [11, 2], [11, 11], [2, 11]][s] ?? [2, 2]).map((v, i) => v + (i === 0 ? (h % 2) : Math.floor(h / 2))) as [number, number];
     else if (p >= HOME_START) xy = homeXY(s, Math.min(5, p - HOME_START + (p === FINISH ? 0 : 0)));
-    else xy = ringXY(cellOf(s, p)!);
+    else xy = ringXY(cellOf(s, p) ?? 0);
     pieces.push({ seat: s, h, x: xy[0], y: xy[1] });
   }));
   return (
     <div className="space-y-2">
-      <div className="relative mx-auto aspect-square w-full max-w-[340px] rounded-xl bg-[#f7f1e3] shadow-inner">
-        {Array.from({ length: 52 }, (_, c) => { const [x, y] = ringXY(c); const start = c % 13 === 0; return <div key={c} className="absolute rounded-sm border border-[#0002]" style={{ left: `${x / 14 * 100}%`, top: `${y / 14 * 100}%`, width: "7.14%", height: "7.14%", background: start ? LUDO_COLORS[c / 13] : "#fff" }} />; })}
+      <div className="relative mx-auto aspect-square w-full max-w-[340px] rounded-lg bg-board-surface shadow-inner">
+        {Array.from({ length: 52 }, (_, c) => { const [x, y] = ringXY(c); const start = c % 13 === 0; return <div key={c} className="absolute rounded-sm border border-board-line/20" style={{ left: `${x / 14 * 100}%`, top: `${y / 14 * 100}%`, width: "7.14%", height: "7.14%", background: start ? LUDO_COLORS[c / 13] : "var(--playing-card)" }} />; })}
         {[0, 1, 2, 3].flatMap((s) => Array.from({ length: 6 }, (_, k) => { const [x, y] = homeXY(s, k); return <div key={`${s}${k}`} className="absolute rounded-sm opacity-40" style={{ left: `${x / 14 * 100}%`, top: `${y / 14 * 100}%`, width: "7.14%", height: "7.14%", background: LUDO_COLORS[s] }} />; }))}
         {pieces.map((p) => {
           const mine = p.seat === mySeat && can.includes(p.h);
-          return <button key={`${p.seat}-${p.h}`} disabled={!mine} onClick={() => go({ action: "move", tableId: t.id, horse: p.h })}
-            className={`absolute flex items-center justify-center rounded-full border-2 border-white text-[10px] shadow-md transition-all duration-500 ${mine ? "animate-pulse ring-2 ring-foreground" : ""}`}
-            style={{ left: `${p.x / 14 * 100 + 0.6}%`, top: `${p.y / 14 * 100 + 0.6}%`, width: "6%", height: "6%", background: LUDO_COLORS[p.seat] }}>🐴</button>;
+          return <Button variant="ghost" aria-label={`Ngựa ${p.h + 1} người ${p.seat + 1}`} key={`${p.seat}-${p.h}`} disabled={!mine} onClick={() => go({ action: "move", tableId: t.id, horse: p.h })}
+            className={`absolute p-0 flex items-center justify-center rounded-full border-2 border-playing-card text-[10px] shadow-md transition-all duration-500 ${mine ? "animate-pulse ring-2 ring-foreground" : ""}`}
+            style={{ left: `${p.x / 14 * 100 + 0.6}%`, top: `${p.y / 14 * 100 + 0.6}%`, width: "6%", height: "6%", background: LUDO_COLORS[p.seat] }}>🐴</Button>;
         })}
       </div>
       <div className="flex items-center justify-center gap-3">
-        <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-linear-to-br from-white to-[#e9e2d3] text-2xl font-extrabold shadow-md">{st.dice ?? st.lastRoll ?? "🎲"}</span>
+        <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-linear-to-br from-playing-card to-playing-card-shade text-2xl font-extrabold shadow-md">{st.dice ?? st.lastRoll ?? "🎲"}</span>
         {myTurn && st.dice === null && <Btn onClick={() => go({ action: "roll", tableId: t.id })}>Gieo xúc xắc</Btn>}
         {myTurn && st.dice !== null && <p className="text-sm font-bold">Chọn ngựa đang nhấp nháy để đi</p>}
       </div>
@@ -91,21 +94,8 @@ export function BoardsPanel({ me, profiles }: { me: string; profiles: Profile[] 
   const [openId, setOpenId] = useState<string | null>(null);
   const [game, setGame] = useState<"xiangqi" | "ludo">("xiangqi");
   const [stake, setStake] = useState("1000000");
-  const [, tick] = useState(0);
   const tables = useQuery({ queryKey: ["boardTables"], queryFn: async () => (await supabase.from("board_tables").select("*").order("created_at", { ascending: false }).limit(30)).data as Table[] ?? [] });
   const table = tables.data?.find((t) => t.id === openId) ?? tables.data?.find((t) => t.seats.includes(me));
-  useEffect(() => {
-    const ch = supabase.channel(`boards-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "board_tables" }, () => qc.invalidateQueries({ queryKey: ["boardTables"] })).subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, [qc]);
-  // drive NPCs: they join after 5s and play their turns
-  useEffect(() => {
-    if (!table) return;
-    const iv = setInterval(() => { tick((n) => n + 1); act({ data: { action: "npc_tick", tableId: table.id } }).catch(() => null); }, 2000);
-    return () => clearInterval(iv);
-  }, [table?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-
   async function go(data: Act, ok?: string) {
     try {
       const r = await act({ data });
@@ -120,7 +110,7 @@ export function BoardsPanel({ me, profiles }: { me: string; profiles: Profile[] 
     <>
       <Card title="🎮 Tạo bàn cờ">
         <div className="grid grid-cols-2 gap-2">
-          {(["xiangqi", "ludo"] as const).map((g) => <button key={g} onClick={() => setGame(g)} className={`rounded-xl border-2 p-2 text-sm font-bold ${game === g ? "border-primary bg-secondary" : "bg-card"}`}>{GAME[g]}</button>)}
+          {(["xiangqi", "ludo"] as const).map((g) => <Button variant="outline" key={g} onClick={() => setGame(g)} className={`rounded-lg border-2 p-2 text-sm font-bold ${game === g ? "border-primary bg-secondary" : "bg-card"}`}>{GAME[g]}</Button>)}
         </div>
         <MoneyInput value={stake} onChange={setStake} placeholder="Tiền cược mỗi người" />
         <Btn onClick={async () => { const r = await go({ action: "create", game, stake: Number(stake) }, "Đã tạo bàn"); if (r && "tableId" in r) setOpenId(r.tableId as string); }}>Tạo bàn</Btn>
@@ -129,9 +119,9 @@ export function BoardsPanel({ me, profiles }: { me: string; profiles: Profile[] 
       <Card title="Bàn cờ đang mở">
         {(tables.data ?? []).length === 0 && <p className="text-muted-foreground">Chưa có bàn nào.</p>}
         {(tables.data ?? []).map((t) => (
-          <div key={t.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border-2 bg-card p-2">
+          <div key={t.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border-2 bg-card p-2">
             <div className="min-w-0"><b>{GAME[t.game]}</b><p className="text-xs text-muted-foreground">{vnd(t.stake)} · {t.seats.filter(Boolean).length}/{t.seats.length} · {t.status === "playing" ? "đang chơi" : "chờ"}</p></div>
-            <button className="rounded-lg bg-primary px-3 py-1 text-xs font-bold text-primary-foreground" onClick={async () => { setOpenId(t.id); if (t.status === "waiting") await go({ action: "join", tableId: t.id }); }}>{t.status === "waiting" ? "Vào" : "Xem"}</button>
+            <Button className="rounded-lg bg-primary px-3 py-1 text-xs font-bold text-primary-foreground" onClick={async () => { setOpenId(t.id); if (t.status === "waiting") await go({ action: "join", tableId: t.id }); }}>{t.status === "waiting" ? "Vào" : "Xem"}</Button>
           </div>
         ))}
       </Card>
@@ -139,9 +129,9 @@ export function BoardsPanel({ me, profiles }: { me: string; profiles: Profile[] 
   );
 
   const mySeat = table.seats.indexOf(me);
-  const stale = table.status === "playing" && !isNpc(table.seats[table.turn]) && Date.now() - new Date(table.updated_at).getTime() > 60_000;
   return (
     <Card title={`${GAME[table.game]} · cược ${vnd(table.stake)}`}>
+      {table.status === "playing" && <TurnClock game={table.game} start={turnStart(table.updated_at, table.state)} name={seatName(table.seats[table.turn] ?? null, profiles)?.label ?? "Đang chơi"} mine={table.turn === mySeat} />}
       <div className="grid grid-cols-2 gap-1">
         {table.seats.map((s, i) => {
           const n = seatName(s, profiles);
@@ -156,7 +146,6 @@ export function BoardsPanel({ me, profiles }: { me: string; profiles: Profile[] 
       {table.log && <p className="text-center text-sm font-bold">{table.log}</p>}
       {table.status === "playing" && <p className="text-center text-xs">Tiền bàn {vnd(table.pot)}</p>}
       {table.game === "xiangqi" ? <Xiangqi t={table} mySeat={mySeat} go={go} /> : <Ludo t={table} mySeat={mySeat} go={go} />}
-      {stale && <Btn variant="danger" onClick={() => go({ action: "timeout", tableId: table.id })}>Quá 60 giây — máy đi thay</Btn>}
       {table.status === "waiting" && mySeat >= 0 && (
         <div className="grid grid-cols-2 gap-2">
           <Btn disabled={table.seats.filter(Boolean).length < 2} onClick={() => go({ action: "start", tableId: table.id }, "Bắt đầu!")}>Bắt đầu ván</Btn>

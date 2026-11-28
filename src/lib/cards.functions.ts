@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { HAND_SIZE, beats, classify, findMove, nextSeat, shuffledDeck, type CardGame, type Combo } from "./cards";
 import { NPCS, NPC_JOIN_MS, NPC_THINK_MS, isNpc } from "./npc";
+import { skipCardTurn, turnExpired, turnStart } from "./turns";
 
 const Input = z.object({
   action: z.enum(["create", "join", "leave", "start", "play", "pass", "timeout", "npc_tick"]),
@@ -12,8 +13,6 @@ const Input = z.object({
   name: z.string().max(40).optional(),
   cards: z.array(z.number().int().min(0).max(51)).max(13).optional(),
 });
-
-const TURN_TIMEOUT_MS = 45_000;
 
 // Server-authoritative card tables: hands are private rows, every move is validated here.
 export const cardAction = createServerFn({ method: "POST" })
@@ -95,7 +94,8 @@ export const cardAction = createServerFn({ method: "POST" })
         if (!s) return;
         const cards = deck.slice(k * size, (k + 1) * size).sort((a, b) => a - b); k++;
         counts[i] = size; hands.push({ table_id: t.id, seat: i, user_id: s, cards });
-        if (cards[0]! < low) { low = cards[0]!; lowSeat = i; }
+        const first = cards[0];
+        if (first !== undefined && first < low) { low = first; lowSeat = i; }
       });
       await db.from("card_hands").delete().eq("table_id", t.id);
       await db.from("card_hands").insert(hands);
@@ -105,6 +105,10 @@ export const cardAction = createServerFn({ method: "POST" })
     if (t.status !== "playing") return fail("Ván chưa bắt đầu");
     const last = t.last_play as { seat: number; cards: number[] } | null;
     const passed = (t.passed ?? []) as number[];
+    if (turnExpired(game, turnStart(t.updated_at))) {
+      return save({ ...skipCardTurn(t.turn, seats, passed, last), log: "Hết giờ — bỏ lượt" });
+    }
+    if (data.action === "timeout") return fail("Chưa hết giờ");
     let seat = mySeat;
     let action = data.action;
     let cards = data.cards ?? [];
@@ -114,14 +118,6 @@ export const cardAction = createServerFn({ method: "POST" })
       const { data: h } = await db.from("card_hands").select("cards").eq("table_id", t.id).eq("seat", seat).single();
       const mv = findMove((h?.cards ?? []) as number[], last ? classify(last.cards) : null, game);
       if (mv) { action = "play"; cards = mv; } else action = "pass";
-    } else if (action === "timeout") {
-      if (Date.now() - new Date(t.updated_at).getTime() < TURN_TIMEOUT_MS) return fail("Chưa hết giờ");
-      seat = t.turn;
-      if (last) action = "pass";
-      else {
-        const { data: h } = await db.from("card_hands").select("cards").eq("table_id", t.id).eq("seat", seat).single();
-        action = "play"; cards = [(h?.cards ?? [])[0]!];
-      }
     } else if (seat !== t.turn) return fail("Chưa tới lượt bạn");
 
     if (action === "pass") {
@@ -142,7 +138,8 @@ export const cardAction = createServerFn({ method: "POST" })
     await db.from("card_hands").update({ cards: rest }).eq("table_id", t.id).eq("seat", seat);
     const counts = [...(t.counts as number[])]; counts[seat] = rest.length;
     if (rest.length === 0) {
-      const winner = seats[seat]!;
+      const winner = seats[seat];
+      if (!winner) return fail("Ghế không có người chơi");
       const r = await save({ status: "waiting", counts, last_play: { seat, cards }, winner, pot: 0, log: "Có người về nhất!" });
       if (r.ok) {
         if (isNpc(winner)) await db.rpc("npc_win", { _pot: t.pot });

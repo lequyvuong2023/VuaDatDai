@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Đồng hồ mọi lượt bài/cờ; hết giờ bỏ lượt tự động; gọn chat và khu trò chơi
 - [ ] Nhiều người chơi chung bản đồ, đăng nhập (email, Google, Lovable)
 - [ ] Lưu game theo tài khoản trên máy chủ
 - [ ] Nghề nghiệp (shipper, bán hàng, thầy xây dựng...) chọn khi đăng ký, đổi được trong game

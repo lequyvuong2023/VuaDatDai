@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { ChevronDown, ChevronUp, MessageCircle, Send } from "lucide-react";
 
 type Msg = { id: number; user_id: string; province: number; body: string; created_at: string };
 const BUBBLE_MS = 7000;
@@ -10,18 +12,22 @@ export function Chat({ province, profiles, onBubbles }: { province: number; prof
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [open, setOpen] = useState(true);
+  const [sending, setSending] = useState(false);
+  const nearBottom = useRef(true);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let alive = true;
+    setMsgs([]);
+    onBubbles({});
     supabase.from("chat_messages").select("*").eq("province", province).order("id", { ascending: false }).limit(40)
       .then(({ data }) => { if (alive) setMsgs((data ?? []).reverse()); });
     const ch = supabase.channel(`chat-${province}-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: `province=eq.${province}` },
-        ({ new: m }) => setMsgs((x) => [...x.slice(-60), m as Msg])).subscribe();
+        ({ new: m }) => setMsgs((x) => x.some(item => item.id === (m as Msg).id) ? x : [...x.slice(-59), m as Msg])).subscribe();
     return () => { alive = false; supabase.removeChannel(ch); };
   }, [province]);
   useEffect(() => {
-    box.current?.scrollTo({ top: box.current.scrollHeight });
+    if (nearBottom.current) box.current?.scrollTo({ top: box.current.scrollHeight });
     const calc = () => {
       const now = Date.now(), b: Record<string, string> = {};
       for (const m of msgs) if (now - new Date(m.created_at).getTime() < BUBBLE_MS) b[m.user_id] = m.body;
@@ -30,24 +36,30 @@ export function Chat({ province, profiles, onBubbles }: { province: number; prof
     calc(); const t = setInterval(calc, 1000); return () => clearInterval(t);
   }, [msgs, onBubbles]);
   async function send() {
-    const b = text.trim(); if (!b) return;
-    setText("");
-    const { error } = await supabase.rpc("send_chat", { _body: b });
-    if (error) { toast.error(error.message); setText(b); }
+    const b = text.trim(); if (!b || sending) return;
+    setSending(true);
+    try {
+      const { error } = await supabase.rpc("send_chat", { _body: b });
+      if (error) toast.error(error.message);
+      else { setText(""); nearBottom.current = true; }
+    } catch { toast.error("Chưa gửi được tin nhắn, thử lại nhé"); }
+    finally { setSending(false); }
   }
   const name = (id: string) => profiles.find((p) => p.id === id)?.username ?? "?";
   return (
-    <div className="absolute left-3 top-20 z-10 w-[260px] max-w-[calc(100vw-1.5rem)]">
-      <button onClick={() => setOpen((o) => !o)} className="mb-1 rounded-full bg-card/90 px-3 py-1 text-xs font-bold shadow-tile">💬 Chat tỉnh {open ? "▾" : "▸"}</button>
+    <div className="min-w-0 shrink-0 border-b bg-background/60">
+      <Button variant="ghost" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="h-10 w-full justify-between rounded-none px-4 text-xs">
+        <span className="flex items-center gap-2"><MessageCircle className="size-4" /> Chat tỉnh <span className="text-muted-foreground">· {msgs.length}</span></span>{open ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+      </Button>
       {open && (
-        <div className="rounded-2xl bg-foreground/55 p-2 text-background backdrop-blur-sm">
-          <div ref={box} className="max-h-36 space-y-0.5 overflow-y-auto text-xs">
-            {msgs.length === 0 && <p className="opacity-70">Chưa có tin nhắn. Chào mọi người đi!</p>}
-            {msgs.map((m) => <p key={m.id} className="break-words"><b className="text-accent">{name(m.user_id)}:</b> {m.body}</p>)}
+        <div className="px-3 pb-3">
+          <div ref={box} onScroll={() => { const el = box.current; if (el) nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40; }} className="h-28 space-y-2 overflow-y-auto overscroll-contain pr-1 text-xs">
+            {msgs.length === 0 && <p className="text-muted-foreground">Chưa có tin nhắn.</p>}
+            {msgs.map((m) => <div key={m.id} className="min-w-0"><p className="flex items-center justify-between gap-2"><b className="truncate text-primary">{name(m.user_id)}</b><time className="shrink-0 text-[10px] text-muted-foreground">{new Date(m.created_at).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}</time></p><p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{m.body}</p></div>)}
           </div>
-          <form className="mt-1 flex gap-1" onSubmit={(e) => { e.preventDefault(); send(); }}>
-            <input value={text} onChange={(e) => setText(e.target.value)} maxLength={200} placeholder="Nhập tin nhắn…" className="min-w-0 flex-1 rounded-lg bg-background px-2 py-1 text-xs text-foreground" />
-            <button className="shrink-0 rounded-lg bg-primary px-2 text-xs font-bold text-primary-foreground">Gửi</button>
+          <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+            <input aria-label="Tin nhắn" disabled={sending} value={text} onChange={(e) => setText(e.target.value)} maxLength={200} placeholder="Nhập tin nhắn…" className="h-10 min-w-0 flex-1 rounded-lg border bg-card px-3 text-sm" />
+            <Button type="submit" size="icon" title="Gửi tin nhắn" aria-label="Gửi tin nhắn" disabled={sending || !text.trim()} className="size-10 shrink-0 rounded-lg"><Send className="size-4" /></Button>
           </form>
         </div>
       )}

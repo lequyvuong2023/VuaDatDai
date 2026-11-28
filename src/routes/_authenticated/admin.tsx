@@ -14,6 +14,8 @@ export const Route = createFileRoute("/_authenticated/admin")({
       { name: "description", content: "Trang quản trị: duyệt tài khoản, phân quyền, quản lý người chơi và thị trường." },
       { property: "og:title", content: "Quản trị — Đế Chế Đất Vàng" },
       { property: "og:description", content: "Quản lý người chơi và quyền truy cập game." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: AdminPage,

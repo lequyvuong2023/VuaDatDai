@@ -3,10 +3,10 @@ import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Btn, Card, MoneyInput, type Run } from "@/components/game/ui";
 import { AdminPanel, SchoolPanel, TransferCard } from "@/components/game/extra-panels";
 import { CompanyPanel, MapPanel, ShopPanel, TreasuryPanel } from "@/components/game/world-panels";
-import { MiniGames } from "@/components/game/minigames";
-import { CardsPanel } from "@/components/game/cards-panel";
+import { GameHub } from "@/components/game/game-hub";
+import { Button } from "@/components/ui/button";
+import { useTableDriver } from "@/hooks/use-table-driver";
 import { Chat } from "@/components/game/chat";
-import { BoardsPanel } from "@/components/game/boards-panel";
 import { PROVINCES } from "@/lib/provinces";
 import song1 from "@/assets/songs/song1.mp3.asset.json";
 import song2 from "@/assets/songs/song2.mp3.asset.json";
@@ -28,13 +28,15 @@ export const Route = createFileRoute("/_authenticated/play")({
       { name: "description", content: "Chơi Đế Chế Đất Vàng: quản lý đất, nghề, ngân hàng và đầu tư." },
       { property: "og:title", content: "Thành phố — Đế Chế Đất Vàng" },
       { property: "og:description", content: "Thành phố 3D online của bạn." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Play,
 });
 
 type Tab = "land" | "map" | "job" | "company" | "school" | "bank" | "shop" | "cards" | "treasury" | "rank" | "admin";
-const TABS: [Tab, string][] = [["land", "🏙️ Đất"], ["map", "🌏 Bản đồ"], ["job", "💼 Nghề"], ["company", "🏢 Công ty"], ["school", "🎓 Học"], ["bank", "🏦 Ngân hàng"], ["shop", "🛍️ Shop"], ["cards", "🃏 Bài & cờ"], ["treasury", "🏛️ Kho bạc"], ["rank", "🏆 Hạng"]];
+const TABS: [Tab, string][] = [["land", "🏙️ Đất"], ["cards", "🎮 Trò chơi"], ["map", "🌏 Bản đồ"], ["job", "💼 Nghề"], ["company", "🏢 Công ty"], ["school", "🎓 Học"], ["bank", "🏦 Ngân hàng"], ["shop", "🛍️ Shop"], ["treasury", "🏛️ Kho bạc"], ["rank", "🏆 Hạng"]];
 const SONGS = [song1.url, song2.url];
 const OUTFIT_COLOR: Record<string, string> = { ao_thun: "#f4f4f4", ao_ba_ba: "#8b5a2b", hoodie: "#3b4a6b", dong_phuc: "#2fa84f", ao_dai: "#c8102e", vest: "#1c1c1c" };
 const PANTS_COLOR: Record<string, string> = { quan_jean: "#2c4a7a", quan_kaki: "#b59a6a", quan_au: "#1c1c1c", vay: "#c8102e" };
@@ -49,6 +51,7 @@ function Play() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const d = useGameData(me);
+  useTableDriver();
   const [tab, setTab] = useState<Tab>("land");
   const [sel, setSel] = useState<number | null>(null);
   const [, setNow] = useState(0);
@@ -115,8 +118,8 @@ function Play() {
     shoes: SHOES_COLOR[meP.shoes ?? ""] ?? "#2a2a2a", jewelry: meP.jewelry, vehicle: meP.vehicle, speed: VEHICLE_SPEED[meP.vehicle ?? ""] ?? 1 };
 
   return (
-    <main className="flex min-h-screen flex-col lg:h-screen lg:flex-row">
-      <section className="relative h-[55vh] lg:h-auto lg:flex-1">
+    <main className="flex min-h-svh min-w-0 flex-col lg:h-svh lg:overflow-hidden lg:flex-row">
+      <section className="relative h-[42svh] min-h-[300px] shrink-0 lg:h-auto lg:min-w-0 lg:flex-1">
         <Suspense fallback={<div className="flex h-full items-center justify-center bg-sky">Đang dựng thành phố…</div>}>
           <City3D plots={plots} me={me} selected={sel} onSelect={(id) => { setSel(id); setTab("land"); }}
             decor={d.decor.data ?? []} avatar={avatar} province={province} concert={!!concert && concert.province === province} bubbles={bubbles} />
@@ -128,8 +131,6 @@ function Play() {
           <Stat label={PROVINCES[province]?.name ?? ""} value={`${String(Math.floor(hour)).padStart(2, "0")}:${String(Math.floor((hour % 1) * 60)).padStart(2, "0")} ${WEATHER[weatherAt()]}`} />
         </div>
         {concert && <ConcertBar title={concert.title} where={PROVINCES[concert.province ?? 0]?.name ?? ""} song={SONGS[concert.song ?? 0] ?? SONGS[0]!} />}
-        <MiniGames profiles={profiles} />
-        <Chat province={province} profiles={profiles} onBubbles={onBubbles} />
         {meP.jail_until && new Date(meP.jail_until).getTime() > Date.now() && (
           <div className="absolute inset-x-3 top-1/3 z-20 rounded-2xl bg-foreground/85 p-4 text-center text-background">
             <p className="text-2xl font-extrabold">🚔 Bạn đang bị tạm giam</p>
@@ -141,10 +142,10 @@ function Play() {
         </div>
       </section>
 
-      <aside className="flex w-full flex-col border-l-2 bg-card lg:w-[420px]">
-        <header className="flex items-center justify-between border-b-2 px-4 py-3">
-          <div>
-            <h1 className="text-2xl font-extrabold leading-none text-primary">Đế Chế Đất Vàng</h1>
+      <aside className="flex min-h-0 w-full min-w-0 shrink-0 flex-col border-l bg-card lg:w-[440px] xl:w-[480px]">
+        <header className="flex items-center justify-between gap-2 border-b px-4 py-3">
+          <div className="min-w-0">
+            <h1 className="text-xl font-extrabold leading-tight text-primary">Đế Chế Đất Vàng</h1>
             <p className="text-xs text-muted-foreground">{meP.username} · ID #{meP.player_code} · 📍 {PROVINCES[province]?.name} · {meP.job ? `${JOBS[meP.job as Job].icon} ${JOBS[meP.job as Job].name}` : "Chưa có nghề"}</p>
           </div>
           <div className="flex flex-col items-end gap-1">
@@ -152,16 +153,17 @@ function Play() {
             <button onClick={signOut} className="text-xs text-muted-foreground underline">Đăng xuất</button>
           </div>
         </header>
-        <nav className="grid grid-cols-4 gap-1 border-b-2 p-2">
+        <nav aria-label="Menu game" className="flex shrink-0 gap-1 overflow-x-auto border-b p-2">
           {[...TABS, ...(isAdmin ? [["admin", "🛡️ Quản trị"] as [Tab, string]] : [])].map(([k, l]) => (
-            <button key={k} onClick={() => setTab(k)} className={`rounded-lg px-1 py-2 text-[11px] font-bold sm:text-xs ${tab === k ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{l}</button>
+            <Button key={k} variant={tab === k ? "default" : "ghost"} aria-pressed={tab === k} onClick={() => setTab(k)} className="h-9 shrink-0 rounded-lg px-3 text-xs font-bold">{l}</Button>
           ))}
         </nav>
-        <div className="flex-1 space-y-3 overflow-y-auto p-4">
+        <Chat province={province} profiles={profiles} onBubbles={onBubbles} />
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
           {tab === "map" && <MapPanel province={province} coins={Number(meP.coins)} run={run} />}
           {tab === "company" && <CompanyPanel me={me} towers={towers} profiles={profiles} demand={(d.market.data?.demand ?? {}) as Record<string, number>} note={d.market.data?.npc_note ?? null} run={run} />}
           {tab === "shop" && <ShopPanel me={meP} myPlots={myPlots} shopIndex={Number(d.market.data?.shop_index ?? 1)} run={run} />}
-          {tab === "cards" && <><CardsPanel me={me} profiles={profiles} /><BoardsPanel me={me} profiles={profiles} /></>}
+          {tab === "cards" && <GameHub me={me} profiles={profiles} />}
           {tab === "treasury" && <TreasuryPanel events={d.events.data ?? []} />}
           {tab === "land" && <LandPanel owned={owned} plots={plots} sel={sel} me={me} coins={Number(meP.coins)} profiles={profiles} rentals={d.rentals.data ?? []} run={run} />}
           {tab === "job" && meP.job === "thief" && <ThiefPanel me={me} province={province} profiles={profiles} run={run} />}

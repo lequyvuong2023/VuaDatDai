@@ -37,3 +37,4 @@ use the editor.
 - NPC demand/shop prices come from AI once per game day (src/lib/economy.functions.ts) then company_settle_all(). Why: AI-run economy without per-request AI calls.
 - NPC players use fixed ids in src/lib/npc.ts; clients call npc_tick every 2s to let NPCs join (after 5s) and move. NPC stakes come from / return to the treasury. Why: no cron, no fake accounts.
 - Cờ tướng/cờ cá ngựa are server-authoritative in src/lib/board.functions.ts with rules in src/lib/xiangqi.ts and src/lib/ludo.ts. Why: same anti-cheat model as cards.
+- Turn deadlines and skip transitions live in src/lib/turns.ts; the play screen drives table clocks even when panels are closed. Why: late moves cannot bypass deadlines and timeouts never play a move on the user's behalf.

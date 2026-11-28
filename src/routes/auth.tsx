@@ -13,6 +13,8 @@ export const Route = createFileRoute("/auth")({
       { name: "description", content: "Tạo tài khoản, chọn nghề và bước vào thành phố Đế Chế Đất Vàng." },
       { property: "og:title", content: "Đăng nhập — Đế Chế Đất Vàng" },
       { property: "og:description", content: "Tạo tài khoản, chọn nghề và bắt đầu với 100 triệu." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: AuthPage,

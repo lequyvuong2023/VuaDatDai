@@ -30,6 +30,18 @@
  */
 
 @theme inline {
+  --color-playing-card: var(--playing-card);
+  --color-playing-card-shade: var(--playing-card-shade);
+  --color-piece-red: var(--piece-red);
+  --color-piece-black: var(--piece-black);
+  --color-piece-blue: var(--piece-blue);
+  --color-piece-green: var(--piece-green);
+  --color-piece-gold: var(--piece-gold);
+  --color-board-surface: var(--board-surface);
+  --color-board-shade: var(--board-shade);
+  --color-board-line: var(--board-line);
+  --color-game-felt: var(--game-felt);
+  --color-game-felt-foreground: var(--game-felt-foreground);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -87,6 +99,18 @@
 }
 
 :root {
+  --playing-card: oklch(0.99 0.006 90);
+  --playing-card-shade: oklch(0.92 0.025 90);
+  --piece-red: oklch(0.5 0.19 25);
+  --piece-black: oklch(0.22 0.006 90);
+  --piece-blue: oklch(0.52 0.14 250);
+  --piece-green: oklch(0.57 0.14 150);
+  --piece-gold: oklch(0.74 0.15 85);
+  --board-surface: oklch(0.9 0.07 85);
+  --board-shade: oklch(0.8 0.09 80);
+  --board-line: oklch(0.46 0.07 65);
+  --game-felt: oklch(0.4 0.07 165);
+  --game-felt-foreground: oklch(0.98 0.01 100);
   --radius: 0.9rem;
   --background: oklch(0.95 0.03 85);
   --foreground: oklch(0.28 0.05 50);
@@ -141,3 +165,7 @@
 
 @keyframes coin-pop { 0% { transform: scale(1); } 50% { transform: scale(1.12); } 100% { transform: scale(1); } }
 @utility animate-coin { animation: coin-pop 0.35s ease-out; }
+
+.turn-progress { accent-color: var(--primary); }
+.turn-progress::-webkit-progress-bar { background: var(--muted); border-radius: 4px; }
+.turn-progress::-webkit-progress-value { background: var(--primary); border-radius: 4px; }

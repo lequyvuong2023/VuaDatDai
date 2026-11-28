@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
 import { ROUNDS, STOCKS, TAX, roundState, stockPrice, vnd, winningsAfterTax } from "@/lib/game";
 
 type Profile = { id: string; username: string; coins: number };
@@ -67,16 +68,16 @@ function TaiXiu({ profiles, amount }: { profiles: Profile[]; amount: number }) {
   const dice = (result?.["dice"] as number[] | undefined) ?? [];
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between"><b>Ván #{s.round % 10000}</b><span className={`rounded-full px-3 py-0.5 text-sm font-bold ${s.betting ? "bg-primary text-primary-foreground" : "bg-destructive text-destructive-foreground"}`}>{s.betting ? `Đặt cửa · ${s.left}s` : `Đang lắc · ${s.left}s`}</span></div>
-      <div className="flex h-16 items-center justify-center gap-2 rounded-xl bg-muted text-5xl">
-        {s.betting ? "🥣" : reveal ? dice.map((d, i) => <span key={i} className="flex h-12 w-12 items-center justify-center rounded-lg bg-linear-to-br from-white to-[#e9e2d3] text-4xl text-[#c8102e] shadow-[inset_0_-3px_0_rgba(0,0,0,.15),0_3px_6px_rgba(0,0,0,.25)]">{DICE[d]}</span>) : <span className="animate-bounce">🎲🎲🎲</span>}
+      <div className="flex items-center justify-between"><b>Ván #{s.round % 10000}</b><span className={`rounded-full px-3 py-0.5 text-sm font-bold ${s.betting ? "bg-primary text-primary-foreground" : "bg-destructive text-destructive-foreground"}`}>{s.betting ? `Đặt cửa · ${s.left}s` : `${reveal ? "Kết quả" : "Đang lắc"} · ${s.left}s`}</span></div>
+      <div className="flex h-16 items-center justify-center gap-2 rounded-lg bg-muted text-5xl">
+        {s.betting ? "🥣" : reveal ? dice.map((d, i) => <span key={i} className="flex h-12 w-12 items-center justify-center rounded-lg bg-linear-to-br from-playing-card to-playing-card-shade text-4xl text-piece-red shadow-tile">{DICE[d]}</span>) : <span className="animate-bounce">🎲🎲🎲</span>}
       </div>
       {reveal && <p className="text-center font-bold">Tổng {String(result["sum"])} — {result["result"] === "tai" ? "TÀI" : result["result"] === "xiu" ? "XỈU" : "BỘ BA (nhà cái ăn)"}</p>}
       <div className="grid grid-cols-2 gap-2">
         {(["tai", "xiu"] as const).map((side) => (
-          <button key={side} disabled={!s.betting} onClick={() => bet("taixiu", side, amount, qc)}
-            className={`rounded-xl py-2 font-bold text-primary-foreground disabled:opacity-40 ${side === "tai" ? "bg-primary" : "bg-destructive"}`}>
-            {side === "tai" ? "TÀI 11–17" : "XỈU 4–10"}<br /><span className="text-xs font-normal">{vnd(sum(side))} đã cược</span></button>
+          <Button type="button" key={side} disabled={!s.betting} onClick={() => bet("taixiu", side, amount, qc)}
+            className={`rounded-lg py-2 font-bold text-primary-foreground disabled:opacity-40 ${side === "tai" ? "bg-primary" : "bg-destructive"}`}>
+            {side === "tai" ? "TÀI 11–17" : "XỈU 4–10"}<br /><span className="text-xs font-normal">{vnd(sum(side))} đã cược</span></Button>
         ))}
       </div>
       <p className="text-[11px] text-muted-foreground">Thắng x2, thực nhận {vnd(winningsAfterTax(amount, 2))} sau thuế {TAX.winnings * 100}%.</p>
@@ -85,7 +86,7 @@ function TaiXiu({ profiles, amount }: { profiles: Profile[]; amount: number }) {
   );
 }
 
-const HORSE_COLORS = ["#d94b3d", "#2f6fb0", "#e0b23a", "#3f9a5a", "#8b5cb8"];
+const HORSE_COLORS = ["var(--piece-red)", "var(--piece-blue)", "var(--piece-gold)", "var(--piece-green)", "var(--chart-2)"];
 function Horses({ profiles, amount }: { profiles: Profile[]; amount: number }) {
   const qc = useQueryClient();
   const s = roundState("horse");
@@ -96,7 +97,7 @@ function Horses({ profiles, amount }: { profiles: Profile[]; amount: number }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between"><b>Ván #{s.round % 10000}</b><span className={`rounded-full px-3 py-0.5 text-sm font-bold ${s.betting ? "bg-primary text-primary-foreground" : "bg-destructive text-destructive-foreground"}`}>{s.betting ? `Đặt cửa · ${s.left}s` : `Đang đua · ${s.left}s`}</span></div>
-      <div className="space-y-1 rounded-xl bg-[#7fb069]/40 p-2">
+      <div className="space-y-1 rounded-lg bg-piece-green/20 p-2">
         {[1, 2, 3, 4, 5].map((h) => {
           const place = order.indexOf(h);
           const wobble = Math.sin(s.phaseT * 3 + h) * 0.03;
@@ -110,7 +111,7 @@ function Horses({ profiles, amount }: { profiles: Profile[]; amount: number }) {
         })}
       </div>
       <div className="grid grid-cols-5 gap-1">
-        {[1, 2, 3, 4, 5].map((h) => <button key={h} disabled={!s.betting} onClick={() => bet("horse", String(h), amount, qc)} className="rounded-lg border-2 py-1.5 text-sm font-bold disabled:opacity-40" style={{ borderColor: HORSE_COLORS[h - 1] }}>🐎{h}</button>)}
+        {[1, 2, 3, 4, 5].map((h) => <Button type="button" key={h} disabled={!s.betting} onClick={() => bet("horse", String(h), amount, qc)} className="rounded-lg border-2 py-1.5 text-sm font-bold disabled:opacity-40" style={{ borderColor: HORSE_COLORS[h - 1] }}>🐎{h}</Button>)}
       </div>
       <p className="text-[11px] text-muted-foreground">Ngựa về nhất x4,5, thực nhận {vnd(winningsAfterTax(amount, 4.5))} sau thuế.</p>
       <BetList bets={bets} profiles={profiles} label={(p) => `Ngựa ${p}`} />
@@ -135,19 +136,19 @@ function Stocks({ profiles }: { profiles: Profile[] }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between text-sm"><b>Sàn VDX · khớp lệnh mỗi 10s</b><span className="text-xs">Phiên mới sau {10 - (Math.floor(now / 1000) % 10)}s</span></div>
-      <input inputMode="numeric" className="w-full rounded-xl border-2 bg-card px-3 py-1.5" value={qty} onChange={(e) => setQty(e.target.value.replace(/\D/g, ""))} placeholder="Số cổ phiếu" />
+      <input inputMode="numeric" className="w-full rounded-lg border-2 bg-card px-3 py-1.5" value={qty} onChange={(e) => setQty(e.target.value.replace(/\D/g, ""))} placeholder="Số cổ phiếu" />
       {STOCKS.map((s) => {
         const hist = Array.from({ length: 24 }, (_, i) => stockPrice(s.ticker, now - (23 - i) * 10_000));
-        const min = Math.min(...hist), max = Math.max(...hist), cur = hist[23]!, prev = hist[22]!;
+        const min = Math.min(...hist), max = Math.max(...hist), cur = hist[23] ?? 0, prev = hist[22] ?? cur;
         const pts = hist.map((v, i) => `${(i / 23) * 100},${30 - ((v - min) / Math.max(1, max - min)) * 28}`).join(" ");
         const have = holdings.data?.find((h) => h.ticker === s.ticker)?.shares ?? 0;
         return (
-          <div key={s.ticker} className="rounded-xl border-2 bg-card p-2">
-            <div className="flex items-center justify-between"><b>{s.ticker}</b><svg viewBox="0 0 100 32" className="h-8 w-24"><polyline points={pts} fill="none" stroke={cur >= prev ? "#2f8f6b" : "#d94b3d"} strokeWidth="2" /></svg><b className={cur >= prev ? "text-primary" : "text-destructive"}>{vnd(cur)}</b></div>
+          <div key={s.ticker} className="rounded-lg border-2 bg-card p-2">
+            <div className="flex items-center justify-between"><b>{s.ticker}</b><svg viewBox="0 0 100 32" className="h-8 w-24"><polyline points={pts} fill="none" stroke={cur >= prev ? "var(--primary)" : "var(--destructive)"} strokeWidth="2" /></svg><b className={cur >= prev ? "text-primary" : "text-destructive"}>{vnd(cur)}</b></div>
             <p className="text-[11px] text-muted-foreground">{s.name} · giữ {have} cp</p>
             <div className="mt-1 grid grid-cols-2 gap-1">
-              <button className="rounded-lg bg-primary py-1 text-xs font-bold text-primary-foreground" onClick={() => trade(s.ticker, Number(qty))}>Mua</button>
-              <button className="rounded-lg bg-muted py-1 text-xs font-bold" onClick={() => trade(s.ticker, -Number(qty))}>Bán (thuế 0,1%)</button>
+              <Button type="button" className="rounded-lg bg-primary py-1 text-xs font-bold text-primary-foreground" onClick={() => trade(s.ticker, Number(qty))}>Mua</Button>
+              <Button type="button" className="rounded-lg bg-muted py-1 text-xs font-bold" onClick={() => trade(s.ticker, -Number(qty))}>Bán (thuế 0,1%)</Button>
             </div>
           </div>
         );
@@ -160,28 +161,15 @@ function Stocks({ profiles }: { profiles: Profile[] }) {
   );
 }
 
-// Floating mini tab over the city with live, shared games.
-export function MiniGames({ profiles }: { profiles: Profile[] }) {
-  const [open, setOpen] = useState<"taixiu" | "horse" | "stock" | null>(null);
+export function MiniGames({ profiles, game }: { profiles: Profile[]; game: "taixiu" | "horse" | "stock" }) {
   const [amount, setAmount] = useState("1000000");
   const [, tick] = useState(0);
-  useEffect(() => { if (!open) return; const t = setInterval(() => tick((n) => n + 1), 500); return () => clearInterval(t); }, [open]);
-  return (
-    <div className="absolute bottom-12 right-3 z-10 flex flex-col items-end gap-2">
-      {open && (
-        <div className="w-[300px] max-w-[calc(100vw-1.5rem)] rounded-2xl border-2 bg-card p-3 shadow-tile">
-          <div className="mb-2 flex items-center justify-between"><b>{open === "taixiu" ? "🎲 Tài xỉu" : open === "horse" ? "🐎 Đua ngựa" : "📈 Chứng khoán"}</b><button onClick={() => setOpen(null)} aria-label="Đóng">✕</button></div>
-          {open !== "stock" && <input inputMode="numeric" className="mb-2 w-full rounded-xl border-2 bg-background px-3 py-1.5" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} placeholder="Tiền cược" />}
-          {open === "taixiu" && <TaiXiu profiles={profiles} amount={Number(amount)} />}
-          {open === "horse" && <Horses profiles={profiles} amount={Number(amount)} />}
-          {open === "stock" && <Stocks profiles={profiles} />}
-        </div>
-      )}
-      <div className="flex gap-1">
-        {([["taixiu", "🎲"], ["horse", "🐎"], ["stock", "📈"]] as const).map(([k, i]) => (
-          <button key={k} onClick={() => setOpen(open === k ? null : k)} className={`h-11 w-11 rounded-full border-2 text-xl shadow-tile ${open === k ? "bg-primary" : "bg-card"}`}>{i}</button>
-        ))}
-      </div>
-    </div>
-  );
+  useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 500); return () => clearInterval(t); }, []);
+  return <section className="min-w-0 space-y-3">
+    <h2 className="text-base font-bold">{game === "taixiu" ? "🎲 Tài xỉu" : game === "horse" ? "🐎 Đua ngựa" : "📈 Chứng khoán"}</h2>
+    {game !== "stock" && <label className="block space-y-1 text-xs text-muted-foreground"><span>Tiền cược mỗi cửa (VNĐ ảo)</span><input aria-label="Tiền cược" inputMode="numeric" className="h-10 w-full rounded-lg border bg-background px-3 text-sm text-foreground" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} /></label>}
+    {game === "taixiu" && <TaiXiu profiles={profiles} amount={Number(amount)} />}
+    {game === "horse" && <Horses profiles={profiles} amount={Number(amount)} />}
+    {game === "stock" && <Stocks profiles={profiles} />}
+  </section>;
 }
