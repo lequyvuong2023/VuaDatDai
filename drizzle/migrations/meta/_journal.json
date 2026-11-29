@@ -316,6 +316,13 @@
       "when": 1795950054430,
       "tag": "0044_stylized_fishing_catalog_and_rods",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1795951505437,
+      "tag": "0045_world_fishing_showcases",
+      "breakpoints": true
     }
   ]
 }

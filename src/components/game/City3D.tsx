@@ -9,6 +9,9 @@ import { GRID, gameHour, weatherAt } from "@/lib/game";
 import { Chibi } from "./chibi";
 import type { Emote, Look } from "@/lib/fashion";
 import { keyboardVector, normalizeMove, touchMove } from "@/lib/movement";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { WorldFish, WorldRod } from "./world-fishing-art";
+import { nearestWater, cancelsFishing, FISHING_MOVE, SHOWCASE_CHANGED, type WorldFishing, type Showcase, type ShowcaseFish, type WaterPoint } from "@/lib/fishing/world";
 import { Joystick } from "./joystick";
 import { Nameplate } from "./nameplate";
 import { SceneHtml as Html, SceneLabelPortal } from "./scene-label";
@@ -234,7 +237,7 @@ function Walkers({ off }: { off: number }) {
 }
 
 export interface Avatar { id: string; name: string; title?: string | null; color: string; pants: string; shoes: string; jewelry: string | null; vehicle: string | null; speed: number; look: Look; emote?: Emote | null; emoteId?: number; emoteAt?: number }
-type Remote = Avatar & { x: number; z: number; ry: number; t: number; moving?: boolean };
+type Remote = Avatar & { x: number; z: number; ry: number; t: number; moving?: boolean; heldCatch?: string | null };
 const VEH_COLOR: Record<string, string> = { xe_dap: "#2f6fb0", xe_may: "#c0392b", xe_ga: "#f1f1f1", o_to: "#d4a017", sieu_xe: "#e8491d" };
 export const keys: Record<string, boolean> = {};
 export const moveTarget: { x: number; z: number; on: boolean } = { x: 0, z: 0, on: false };
@@ -244,7 +247,7 @@ function Bubble({ text }: { text: string }) {
 }
 
 // Character with visible shirt, pants, shoes and jewelry; legs/arms swing while walking.
-function Person({ a, me, moving, bubble }: { a: Avatar; me?: boolean; moving?: boolean; bubble?: string | undefined }) {
+function Person({ a, me, moving, bubble, fish, fishing }: { a: Avatar; me?: boolean; moving?: boolean; bubble?: string | undefined; fish?: ShowcaseFish | null; fishing?: WorldFishing | null }) {
   const car = a.vehicle === "o_to" || a.vehicle === "sieu_xe";
   const y0 = a.vehicle ? 0.08 : 0;
   return (
@@ -262,8 +265,10 @@ function Person({ a, me, moving, bubble }: { a: Avatar; me?: boolean; moving?: b
           {[0.12, -0.12].map((z) => <mesh key={z} position={[0, -0.02, z]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.045, 0.012, 6, 16]} /><meshStandardMaterial color="#111" /></mesh>)}
         </group>
       ))}
-      {!car && <group position={[0, y0, 0]}><Chibi look={a.look} moving={!!moving && !a.vehicle} emote={a.emote ?? null} emoteAt={a.emoteAt ?? 0} /></group>}
-      <Html position={[0, 0.57, 0]} center style={{ pointerEvents: "none" }}>
+      {!car && <group position={[0, y0, 0]}><Chibi look={a.look} moving={!!moving && !a.vehicle} emote={a.emote ?? null} emoteAt={a.emoteAt ?? 0} holdingFish={!!fish} /></group>
+      {fish && <WorldFish fish={fish}/>}
+      {fishing && !fish && <WorldRod fishing={fishing}/>}}
+      <Html position={[0, fish ? 0.95 : 0.57, 0]} center style={{ pointerEvents: "none" }}>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
           {bubble && <Bubble text={bubble} />}
           <Nameplate name={a.name} title={a.title ?? null} mine={!!me} />
@@ -274,7 +279,12 @@ function Person({ a, me, moving, bubble }: { a: Avatar; me?: boolean; moving?: b
 }
 
 // Your own character: moves with WASD / arrow keys, camera follows, position is shared with players in the same province.
-function Player({ me, province, limit, bubbles, zone, onPlayer }: { me: Avatar; province: number; limit: number; bubbles: Record<string, string>;zone:string;onPlayer:(id:string)=>void }) {
+function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water }: { me: Avatar; province: number; limit: number; bubbles: Record<string, string>;zone:string;onPlayer:(id:string)=>void; fishing: WorldFishing | null; water: WaterPoint[] }) {
+  const qc = useQueryClient();
+  const showcases = useQuery({ queryKey: ["fishingShowcases",province,zone], queryFn: async () => { const {data,error}=await supabase.rpc("fishing_showcases"); if(error) throw error; return data as unknown as Showcase[]; }, refetchInterval: 15000 });
+  const showcaseRef=useRef(showcases.data ?? []); showcaseRef.current=showcases.data ?? [];
+  const fishingRef=useRef(fishing); fishingRef.current=fishing;
+  const castId=useRef(0), cancelled=useRef(false);
   const [moving, setMoving] = useState(false);
   const movingRef = useRef(false);
   const ref = useRef<THREE.Group>(null);
@@ -287,33 +297,47 @@ function Player({ me, province, limit, bubbles, zone, onPlayer }: { me: Avatar; 
   const meRef = useRef(me); meRef.current = me;
   useEffect(() => {
     const ch = supabase.channel(`walk-${province}-${zone}`, { config: { broadcast: { self: false } } });
-    ch.on("broadcast", { event: "pos" }, ({ payload }) => { const r = payload as Remote; if (r.id === meRef.current.id) return; const old = remote.current.get(r.id); const emoteAt = r.emoteId && r.emoteId !== old?.emoteId ? performance.now() : old?.emoteAt ?? 0; remote.current.set(r.id, { ...r, emoteAt, t: Date.now() }); }).subscribe();
+    ch.on("broadcast", { event: "pos" }, ({ payload }) => { const r = payload as Remote; if (r.id === meRef.current.id) return; const old = remote.current.get(r.id); const emoteAt = r.emoteId && r.emoteId !== old?.emoteId ? performance.now() : old?.emoteAt ?? 0; remote.current.set(r.id, { ...r, emoteAt, t: Date.now() }); });
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const refresh = () => { if(timer) return; timer=setTimeout(() => { timer=null; void qc.invalidateQueries({queryKey:["fishingShowcases",province,zone]}); },150); };
+    ch.on("broadcast", {event:"showcase"}, refresh);
+    const changed=() => { refresh(); void ch.send({type:"broadcast",event:"showcase",payload:{}}); };
+    window.addEventListener(SHOWCASE_CHANGED,changed);
+    ch.subscribe(status => { if(status==="SUBSCRIBED") refresh(); });
     chan.current = ch;
     const iv = setInterval(() => {
       const now = Date.now();
       for (const [k, v] of remote.current) if (now - v.t > 8000) remote.current.delete(k);
       setOthers([...remote.current.values()]);
     }, 200);
-    return () => { clearInterval(iv); supabase.removeChannel(ch); remote.current.clear(); };
-  }, [province,zone]);
+    return () => { clearInterval(iv); if(timer) clearTimeout(timer); window.removeEventListener(SHOWCASE_CHANGED,changed); supabase.removeChannel(ch); remote.current.clear(); chan.current=null; };
+  }, [province,zone,qc]);
   useFrame((_, d) => {
     const g = ref.current; if (!g) return;
     const dt = Math.min(d, 0.05);
+    const fs=fishingRef.current;
+    if(fs && fs.castId!==castId.current) {
+      castId.current=fs.castId; cancelled.current=false; moveTarget.on=false;
+      const point=nearestWater({x:g.position.x,z:g.position.z},water);
+      if(point) g.rotation.y=Math.atan2(point.x-g.position.x,point.z-g.position.z);
+    }
     const keyboard = keyboardVector(keys);
     const input = normalizeMove(keyboard.forward + touchMove.forward, keyboard.strafe + touchMove.strafe);
-    const f = input.forward, r = input.strafe;
+    const f = fs?.blocked ? 0 : input.forward, r = fs?.blocked ? 0 : input.strafe;
     let mv: THREE.Vector3 | null = null;
     if (f || r) {
       moveTarget.on = false;
       const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
       const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0));
       mv = fwd.multiplyScalar(f).add(right.multiplyScalar(r)).multiplyScalar(1.6 * meRef.current.speed * dt);
-    } else if (moveTarget.on) {
+    } else if (moveTarget.on && !fs?.blocked) {
       const to = new THREE.Vector3(moveTarget.x - g.position.x, 0, moveTarget.z - g.position.z);
       const dist = to.length(), step = 1.6 * meRef.current.speed * dt;
       if (dist < 0.05) moveTarget.on = false; else mv = to.normalize().multiplyScalar(Math.min(step, dist));
     }
     const isMoving = !!mv;
+    if(isMoving && fs && cancelsFishing(fs.stage) && !cancelled.current) { cancelled.current=true; window.dispatchEvent(new Event(FISHING_MOVE)); }
+    if(!fs || !cancelsFishing(fs.stage)) cancelled.current=false;
     if (isMoving !== movingRef.current) { movingRef.current = isMoving; setMoving(isMoving); }
     if (mv) {
       const before = g.position.clone();
@@ -326,13 +350,15 @@ function Player({ me, province, limit, bubbles, zone, onPlayer }: { me: Avatar; 
     const now = performance.now();
     if (chan.current && now - last.current > 200) {
       last.current = now;
-      chan.current.send({ type: "broadcast", event: "pos", payload: { ...meRef.current, x: g.position.x, z: g.position.z, ry: g.rotation.y, moving: movingRef.current } });
+      chan.current.send({ type: "broadcast", event: "pos", payload: { ...meRef.current, heldCatch: fs && cancelsFishing(fs.stage) ? null : showcaseRef.current.find(s=>s.player_id===meRef.current.id)?.fish.id ?? null, x: g.position.x, z: g.position.z, ry: g.rotation.y, moving: movingRef.current } });
     }
   });
+  const mine=showcases.data?.find(s=>s.player_id===me.id)?.fish ?? null;
+  const displayFish=fishing && fishing.stage!=="idle" && fishing.stage!=="missed" ? null : mine;
   return (<>
-    <group ref={ref} position={[SIZE / 2, 0, SIZE / 2]}><Person a={me} me moving={moving} bubble={bubbles[me.id]} /></group>
+    <group ref={ref} position={[SIZE / 2, 0, SIZE / 2]}><Person a={me} me moving={moving} bubble={bubbles[me.id]} fish={displayFish} fishing={fishing} /></group>
     {moveTarget.on && <mesh position={[moveTarget.x, 0.01, moveTarget.z]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.08, 0.12, 24]} /><meshBasicMaterial color="#f2b632" /></mesh>}
-    {others.map((o) => <group key={o.id} position={[o.x, 0, o.z]} rotation={[0, o.ry, 0]} onClick={e=>{e.stopPropagation();onPlayer(o.id);}}><Person a={o} moving={!!o.moving} bubble={bubbles[o.id]} /></group>)}
+    {others.map((o) => <group key={o.id} position={[o.x, 0, o.z]} rotation={[0, o.ry, 0]} onClick={e=>{e.stopPropagation();onPlayer(o.id);}}><Person a={o} moving={!!o.moving} bubble={bubbles[o.id]} fish={showcases.data?.find(s=>s.player_id===o.id && s.fish.id===o.heldCatch)?.fish ?? null} /></group>)}
   </>);
 }
 
@@ -364,11 +390,12 @@ function Stage({ x, z }: { x: number; z: number }) {
   );
 }
 
-export default function City3D({ plots, me, selected, onSelect, decor, avatar, province, concert, bubbles, paused = false, controlsEnabled = true, zone="city",onPlayer }: {
+export default function City3D({ plots, me, selected, onSelect, decor, avatar, province, concert, bubbles, paused = false, controlsEnabled = true, zone="city",onPlayer, fishing = null }: {
   plots: Plot[]; me: string; selected: number | null; onSelect: (id: number) => void;
-  decor: { plot_id: number; slot: number; item_id: string }[]; avatar: Avatar; province: number; concert: boolean; bubbles: Record<string, string>; paused?: boolean; controlsEnabled?: boolean;zone?:string;onPlayer:(id:string)=>void;
+  decor: { plot_id: number; slot: number; item_id: string }[]; avatar: Avatar; province: number; concert: boolean; bubbles: Record<string, string>; paused?: boolean; controlsEnabled?: boolean;zone?:string;onPlayer:(id:string)=>void; fishing?: WorldFishing | null;
 }) {
   const off = ((GRID - 1) * SIZE) / 2;
+  const water=useMemo(() => [...plots.filter(p=>p.terrain==="river").map(p=>({x:((p.id%100)%GRID)*SIZE-off,z:Math.floor((p.id%100)/GRID)*SIZE-off})),{x:off+1.5,z:0}], [plots,off]);
   const labelPortal = useRef<HTMLDivElement>(null);
   const grass = useMemo(() => grassTexture(), []);
   const trees = useMemo(() => plots.filter((p) => p.terrain === "forest" && !p.building), [plots]);
@@ -413,7 +440,7 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
           const ring = selected === p.id ? SELECT : p.owner_id === me ? OWN : p.owner_id ? OTHER : null;
           return (
             <group key={p.id} position={[x, 0, z]}
-              onClick={(e) => { e.stopPropagation(); onSelect(p.id); moveTarget.x = e.point.x; moveTarget.z = e.point.z; moveTarget.on = true; burst.x = e.point.x; burst.z = e.point.z; burst.t = performance.now() / 1000 - startT; }}
+              onClick={(e) => { e.stopPropagation(); if(!fishing) onSelect(p.id); moveTarget.x = e.point.x; moveTarget.z = e.point.z; moveTarget.on = true; burst.x = e.point.x; burst.z = e.point.z; burst.t = performance.now() / 1000 - startT; }}
               onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = "pointer"; }}
               onPointerOut={() => { document.body.style.cursor = ""; }}>
               <mesh position={[0, -0.08, 0]} receiveShadow>
@@ -437,7 +464,8 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
           return [<Tree key={`${p.id}a`} x={x - 0.3} z={z - 0.2} />, <Tree key={`${p.id}b`} x={x + 0.3} z={z + 0.3} />, <Tree key={`${p.id}c`} x={x + 0.25} z={z - 0.35} />];
         })}
         {concert && <Stage x={0} z={off + SIZE * 1.4} />}
-        <Player me={avatar} province={province} limit={off + SIZE} bubbles={bubbles} zone={zone} onPlayer={onPlayer}/>
+        <mesh position={[off+2,-0.075,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[2.2,48]}/><meshStandardMaterial color={TERRAIN_COLOR.river} roughness={0.16}/></mesh>
+        <Player fishing={fishing} water={water} me={avatar} province={province} limit={off + SIZE} bubbles={bubbles} zone={zone} onPlayer={onPlayer}/>
         <TapBurst />
         <ClockSync />
         <OrbitControls makeDefault maxPolarAngle={1.25} minDistance={4} maxDistance={32} enablePan />

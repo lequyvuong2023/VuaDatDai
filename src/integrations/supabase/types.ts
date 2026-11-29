@@ -2140,6 +2140,7 @@ export type Database = {
         Returns: Json
       }
       fishing_inventory: { Args: never; Returns: Json }
+      fishing_showcases: { Args: never; Returns: Json }
       g_achievements: { Args: { _user: string }; Returns: string[] }
       g_allowed: { Args: { b: string; t: string }; Returns: boolean }
       g_assert_active: { Args: { uid: string }; Returns: undefined }

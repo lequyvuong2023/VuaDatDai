@@ -172,86 +172,91 @@ export function drawFish(
     path(g, "M-30 3L8 30L42 1Q4 18 -30 3");
     g.globalAlpha = 1;
   } else {
-    const slender = ["slender", "stripe", "dragon", "sea-dragon", "sword"].includes(shape),
-      tall = shape === "clown" || shape === "koi";
-    g.fillStyle = c[secondary] ?? "";
-    path(
-      g,
-      shape === "fan" ? "M25 0Q45 -45 71 -30L67 0L73 32Q46 44 25 0" : "M31 0L61 -24L52 0L63 24Z",
-    );
-    if (shape === "fan") {
-      g.strokeStyle = c["fish-orange"] ?? "";
-      for (let i = -2; i <= 2; i++) path(g, `M32 0L68 ${i * 13}`, true);
-    }
-    g.fillStyle = gloss(g, c, primary);
-    path(
-      g,
-      `M-47 0Q-29 ${tall ? -42 : -29} 23 ${slender ? -13 : -24}Q52 0 24 ${slender ? 13 : 24}Q-31 ${tall ? 40 : 29} -47 0Z`,
-    );
-    g.fillStyle = c["playing-card"] ?? "";
-    g.globalAlpha = 0.6;
-    path(g, "M-42 6Q-9 27 28 7Q15 24 -9 22Q-31 21 -42 6");
-    g.globalAlpha = 1;
-    g.fillStyle = c[secondary] ?? "";
-    path(
-      g,
-      ["shark", "hammer", "orca", "sword"].includes(shape)
-        ? "M-5 -18L9 -48L22 -15Z"
-        : "M-10 -18Q3 -35 19 -15Z",
-    );
-    path(g, "M-2 8Q17 13 9 27Q-7 20 -2 8Z");
-    if (shape === "clown") {
-      g.strokeStyle = c["playing-card"] ?? "";
-      g.lineWidth = 9;
-      path(g, "M-27 -21Q-18 0 -27 20M-1 -27Q12 0 -1 24M23 -16Q30 0 23 14", true);
-    }
-    if (shape === "koi") {
-      g.fillStyle = c["fish-orange"] ?? "";
-      ellipse(g, -17, -12, 17, 9);
-      ellipse(g, 19, 4, 13, 13);
-      g.strokeStyle = c["playing-card"] ?? "";
-      path(g, "M-45 6q-9 10 -13 6M-44 8q-9 16 -16 8", true);
-    }
-    if (shape === "stripe" || shape === "slender") {
-      g.strokeStyle = c["fish-blue"] ?? "";
-      g.lineWidth = 2;
-      for (let i = 0; i < 6; i++) path(g, `M${-21 + i * 8} -17q-9 6 0 12`, true);
-      if (shape === "slender") path(g, "M-31 1L34 1", true);
-    }
-    if (shape === "hammer") {
-      g.fillStyle = gloss(g, c, primary);
-      g.beginPath();
-      g.roundRect(-52, -27, 20, 54, 6);
-      g.fill();
-    }
-    if (shape === "sword") {
-      g.fillStyle = c["fish-silver"] ?? "";
-      path(g, "M-42 -3L-80 -8L-42 5Z");
-    }
-    if (shape === "shark") {
-      g.fillStyle = c["playing-card"] ?? "";
-      for (let i = 0; i < 6; i++) path(g, `M${-41 + i * 4} 5l2 5l2 -5Z`);
-      g.strokeStyle = c["fish-blue"] ?? "";
-      path(g, "M-22 -5l-3 9M-15 -5l-3 9M-8 -5l-3 9", true);
-    }
-    if (shape === "orca") {
-      g.fillStyle = c["playing-card"] ?? "";
-      ellipse(g, -24, -10, 10, 5);
-    }
-    if (shape === "dragon" || shape === "sea-dragon") {
-      g.strokeStyle = c[secondary] ?? "";
-      g.lineWidth = 2;
-      for (let i = 0; i < 8; i++) path(g, `M${-26 + i * 8} -10q8 10 0 19`, true);
-      path(g, "M-42 3Q-57 -9 -66 -7M-41 7Q-53 25 -65 17", true);
-      if (shape === "sea-dragon") {
-        g.fillStyle = c["gold"] ?? "";
-        for (let i = 0; i < 5; i++) path(g, `M${-15 + i * 10} -16l5 -21l6 23Z`);
+    const slender = ["slender", "stripe", "dragon", "sea-dragon", "sword"].includes(shape);
+    const predator = ["shark", "hammer", "orca", "sword"].includes(shape);
+    const height = shape === "clown" ? 31 : shape === "koi" ? 29 : slender ? 16 : 24;
+    const body = new Path2D(`M-49 1Q-42 ${-height} -14 ${-height}Q18 ${-height-3} 40 -5L43 0L37 7Q12 ${height+7} -22 ${height}Q-43 ${height-2} -49 1Z`);
+    // Separate translucent caudal fan with moving rays and a thick sunlit edge.
+    g.save();
+    g.translate(34, 0); g.rotate(Math.sin(t * 5) * 0.16);
+    g.fillStyle = gloss(g, c, secondary, -35, 70);
+    const tail = shape === "fan" ? "M0 0Q14 -41 39 -31Q32 0 40 31Q13 37 0 0Z" : predator || shape === "tuna" ? "M0 0Q20 -10 34 -35L23 -4L35 30Q17 10 0 0Z" : "M0 0Q13 -19 30 -24Q24 0 32 24Q14 20 0 0Z";
+    path(g, tail);
+    g.strokeStyle = c[primary] ?? ""; g.globalAlpha = 0.65; g.lineWidth = 1;
+    for (let i = -4; i <= 4; i++) path(g, `M2 0Q14 ${i*3} 29 ${i*5}`, true);
+    g.globalAlpha = 1; g.restore();
+    // Dorsal and anal fins are independent of the body, with fine ribbing.
+    g.save(); g.translate(2, -height + 3); g.rotate(Math.sin(t*4) * 0.045);
+    g.fillStyle = gloss(g, c, primary, -28, 32);
+    path(g, predator ? "M-9 1L9 -30Q16 -18 22 4Z" : "M-20 3Q-17 -17 -7 -20L-2 -14L4 -21L10 -14L16 -17L25 5Z");
+    g.strokeStyle = c[secondary] ?? ""; g.lineWidth = 0.8;
+    for (let i=0;i<7;i++) path(g, `M${-14+i*5} 1L${-11+i*4} ${-12-Math.sin(i)*5}`, true);
+    g.restore();
+    g.fillStyle = gloss(g, c, secondary, 8, 32);
+    path(g, `M4 ${height-4}Q15 ${height+18} 28 ${height+7}L26 ${height-8}Z`);
+    g.fillStyle = gloss(g, c, primary, -height, height*2);
+    g.fill(body);
+    // Curved belly, rounded cheek and soft top-to-bottom volume.
+    g.save(); g.clip(body);
+    const volume = g.createRadialGradient(-17,-14,2,0,4,63);
+    volume.addColorStop(0,c["playing-card"] ?? ""); volume.addColorStop(0.4,c[primary] ?? ""); volume.addColorStop(1,c["fishing-deep"] ?? "");
+    g.globalAlpha=0.38; g.fillStyle=volume; g.fill(body); g.globalAlpha=1;
+    g.fillStyle=c[secondary] ?? ""; g.globalAlpha=0.65;
+    path(g, `M-47 9Q-13 ${height+5} 40 5Q18 ${height+14} -20 ${height+5}Z`); g.globalAlpha=1;
+    if (!["shark","hammer","orca","sword"].includes(shape)) {
+      g.strokeStyle=c[secondary] ?? ""; g.lineWidth=0.7;
+      for(let row=0;row<7;row++) for(let col=0;col<12;col++) {
+        const x=-21+col*5.2+(row%2)*2.6, y=-height+5+row*(height*2-8)/7;
+        g.globalAlpha=0.18+0.16*(1-row/7); g.beginPath(); g.arc(x,y,3.8,-1.15,1.15); g.stroke();
       }
+      g.globalAlpha=1;
     }
-    if (shape === "tuna") {
-      g.fillStyle = c["gold"] ?? "";
-      for (let i = 0; i < 5; i++) path(g, `M${15 + i * 6} -13l4 -7l2 8Z`);
+    if(shape==="clown") {
+      g.strokeStyle=c["piece-black"] ?? ""; g.lineWidth=12;
+      for(const x of [-29,-3,24]) path(g,`M${x} -35Q${x+10} 0 ${x} 34`,true);
+      g.strokeStyle=c["playing-card"] ?? ""; g.lineWidth=8;
+      for(const x of [-29,-3,24]) path(g,`M${x} -35Q${x+10} 0 ${x} 34`,true);
     }
+    if(shape==="koi") {
+      g.fillStyle=c["fish-orange"] ?? ""; path(g,"M-34 -21Q-12 -30 -7 -10Q-12 2 -29 -2ZM11 -5Q31 -19 35 4Q29 21 13 16Z");
+      g.fillStyle=c["piece-black"] ?? ""; ellipse(g,4,-18,7,4); ellipse(g,22,15,5,3);
+    }
+    if(shape==="stripe" || shape==="slender") {
+      g.strokeStyle=c["fish-blue"] ?? ""; g.lineWidth=2.5;
+      for(let i=0;i<8;i++) path(g,`M${-23+i*7} -25q-8 11 1 18`,true);
+    }
+    if(shape==="orca") {g.fillStyle=c["playing-card"] ?? ""; ellipse(g,-25,-12,12,6);}
+    if(shape==="fan") {
+      for(let i=0;i<13;i++) {g.fillStyle=c[i%2 ? "fish-aqua" : "fish-blue"] ?? ""; ellipse(g,-14+(i%5)*11,-15+Math.floor(i/5)*12,3,3);}
+    }
+    g.restore();
+    // Thin rim catches the sun along the spine; gill arch gives the head depth.
+    g.strokeStyle=c["playing-card"] ?? ""; g.globalAlpha=0.65; g.lineWidth=1.6;
+    path(g,`M-45 -6Q-34 ${-height} -10 ${-height+1}Q16 ${-height} 33 -9`,true); g.globalAlpha=1;
+    g.strokeStyle=c["fishing-deep"] ?? ""; g.globalAlpha=0.6; g.lineWidth=1.4;
+    path(g,`M-23 ${-height+8}Q-14 0 -25 ${height-5}`,true); g.globalAlpha=1;
+    // Pectoral fin flexes about its attachment, not with the entire fish.
+    g.save(); g.translate(-18,7); g.rotate(Math.sin(t*6)*0.15);
+    g.fillStyle=gloss(g,c,secondary,0,28); path(g,"M0 0Q19 -4 24 15Q12 21 0 0Z");
+    g.strokeStyle=c[primary] ?? ""; g.lineWidth=0.8;
+    for(let i=0;i<5;i++) path(g,`M1 1L${13+i*2} ${6+i*2}`,true);
+    g.restore();
+    g.fillStyle=gloss(g,c,secondary,4,25); path(g,"M-4 16Q-7 34 5 30L12 19Z");
+    g.strokeStyle=c["fishing-deep"] ?? ""; g.lineWidth=1.5; path(g,"M-48 5Q-43 9 -38 6",true);
+    if(shape==="hammer") {g.fillStyle=gloss(g,c,primary,-30,60); path(g,"M-36 -5L-49 -29Q-60 -30 -59 -17L-51 0L-58 19Q-58 30 -47 27L-34 7Z");}
+    if(shape==="sword") {g.fillStyle=gloss(g,c,"fish-silver",-8,16); path(g,"M-45 -4L-83 -6L-47 3Z");}
+    if(shape==="shark") {
+      g.fillStyle=c["playing-card"] ?? "";
+      for(let i=0;i<5;i++) path(g,`M${-43+i*3} 7l1.5 3l1.5 -3Z`);
+      g.strokeStyle=c["fish-blue"] ?? "";
+      for(let i=0;i<3;i++) path(g,`M${-19+i*5} -8l-3 11`,true);
+    }
+    if(["dragon","sea-dragon"].includes(shape)||["tre","tra","lang","chep"].includes(id)) {
+      g.strokeStyle=c[secondary] ?? ""; g.lineWidth=1.7;
+      path(g,`M-47 4Q-59 ${-9+Math.sin(t*3)*3} -68 -4M-46 8Q-58 24 -69 ${17+Math.sin(t*3)*3}`,true);
+    }
+    if(shape==="sea-dragon") {g.fillStyle=gloss(g,c,"gold",-50,40); for(let i=0;i<5;i++) path(g,`M${-13+i*10} -15l4 -22l7 22Z`);}
+    if(shape==="tuna") {g.fillStyle=c["gold"] ?? ""; for(let i=0;i<4;i++) path(g,`M${17+i*5} -13l3 -6l2 7Z`);}
   }
   if (shape !== "boot" && shape !== "can") {
     const ex =
@@ -264,10 +269,15 @@ export function drawFish(
             : shape === "turtle"
               ? -53
               : -34;
+    g.fillStyle = c["fishing-deep"] ?? "";
+    ellipse(g, ex, -6, 7.1, 7.6);
+    g.fillStyle = gloss(g, c, "gold", -13, 14);
+    ellipse(g, ex, -6, 6, 6.4);
     g.fillStyle = c["piece-black"] ?? "";
-    ellipse(g, ex, -6, 4, 5);
+    ellipse(g, ex - 0.7, -6, 4.5, 5.2);
     g.fillStyle = c["playing-card"] ?? "";
-    ellipse(g, ex - 1, -8, 1.5, 1.8);
+    ellipse(g, ex - 2, -9, 2, 2.3);
+    ellipse(g, ex + 1.5, -4, 0.8, 0.9);
     if (shape === "hammer") {
       g.fillStyle = c["piece-black"] ?? "";
       ellipse(g, -45, 20, 3, 3);

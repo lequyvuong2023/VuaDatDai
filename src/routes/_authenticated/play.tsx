@@ -18,6 +18,7 @@ import { requestFeatureClose } from "@/lib/feature-close";
 import { Chat } from "@/components/game/chat";
 import { WardrobePanel } from "@/components/game/wardrobe";
 import { HomePanel } from "@/components/game/home";
+import type { WorldFishing } from "@/lib/fishing/world";
 import { Fishing } from "@/components/game/fishing";
 import { EMOTES, OUTFIT_COLOR, PANTS_COLOR, SHOES_COLOR, VEHICLE_SPEED, type Emote } from "@/lib/fashion";
 import { AuctionPanel, FunPanel, GambleRank, OffersCard, ProfileDialog, SellPlotTools, useAchievements } from "@/components/game/fun-panels";
@@ -78,6 +79,7 @@ function Play() {
   const profiles = useMemo(() => (d.profiles.data ?? []).map(p => ({ ...p, title: canWearWeeklyTitle(weeklyTitles.data, p.id, p.title) ? p.title : null })), [d.profiles.data, weeklyTitles.data]);
   useTableDriver();
   useAchievements(me);
+  const [worldFishing,setWorldFishing]=useState<WorldFishing | null>(null);
   const [active, setActive] = useState<Feature | null>(null);
   const [challengeTable,setChallengeTable]=useState<string|null>(null);
   const [socialTarget,setSocialTarget]=useState<string|null>(null);
@@ -175,10 +177,10 @@ function Play() {
   const featureTitle = [...tiles, ...EXTRA].find((f) => f[0] === active);
   return (
     <main className="relative h-dvh w-full overflow-hidden">
-      <section className={`absolute inset-0 ${active !== null ? "invisible" : ""}`}>
+      <section className={`absolute inset-0 ${active !== null && active !== "fishing" ? "invisible" : ""}`}>
         <Suspense fallback={<div className="flex h-full items-center justify-center bg-sky">Đang dựng thành phố…</div>}>
           <City3D plots={plots} me={me} selected={sel} onSelect={onSelect}
-            decor={d.decor.data ?? []} avatar={avatar} province={province} concert={!!concert && concert.province === province} bubbles={bubbles} paused={active !== null} controlsEnabled={!menu && active === null} zone={meP.social_zone} onPlayer={setViewing} />
+            decor={d.decor.data ?? []} avatar={avatar} province={province} concert={!!concert && concert.province === province} bubbles={bubbles} fishing={active === "fishing" ? worldFishing : null} paused={active !== null && active !== "fishing"} controlsEnabled={active === "fishing" ? !worldFishing?.blocked : !menu && active === null} zone={meP.social_zone} onPlayer={setViewing} />
         </Suspense>
         {concert && <ConcertBar title={concert.title} where={PROVINCES[concert.province ?? 0]?.name ?? ""} song={SONGS[concert.song ?? 0] ?? SONGS[0]!} />}
         {meP.jail_until && <JailBanner until={meP.jail_until} />}
@@ -191,7 +193,7 @@ function Play() {
         </div>
       )}
 
-      {menu && (
+      {menu && active !== "fishing" && (
         <div className="absolute inset-0 z-20 flex justify-end bg-foreground/10 p-2 sm:p-3">
           <div className="flex h-full w-full flex-col justify-between gap-2 overflow-hidden rounded-2xl border bg-card/95 p-3 shadow-card backdrop-blur-sm sm:max-w-[440px]">
             {/* user card */}
@@ -271,7 +273,7 @@ function Play() {
       </div>
 
       {/* feature window */}
-      {active === "fishing" && <Fishing me={me} profiles={profiles} bubbles={bubbles} onClose={() => setActive(null)} />}
+      {active === "fishing" && <Fishing me={me} profiles={profiles} bubbles={bubbles} onWorldState={setWorldFishing} onClose={() => { setWorldFishing(null); setActive(null); setMenu(false); }} />}
       {active === "farm" && <Suspense fallback={<div className="fixed inset-0 z-50 grid place-items-center bg-terrain-plain">Đang vào nông trại…</div>}><Farm me={me} profiles={profiles} onClose={() => setActive(null)} /></Suspense>}
       <div className={active && active !== "fishing" && active !== "farm" ? "fixed inset-0 z-40 flex items-center justify-center bg-foreground/30 p-2 backdrop-blur-[2px] sm:p-6" : "hidden"} onClick={closeFeature}>
         <div role="dialog" aria-label={featureTitle?.[2] ?? ""} onClick={(e) => e.stopPropagation()} className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-2xl border bg-card shadow-card">

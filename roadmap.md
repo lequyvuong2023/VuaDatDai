@@ -1,4 +1,7 @@
 # Roadmap
+- [ ] Câu cá trên bản đồ chung: di chuyển/joystick, chủ động thả cần, chạy đi tự thu cần, giữ kết quả và túi cũ
+- [ ] Khoe cá khi chạy: đồng bộ cá sở hữu thật, vị trí/hướng và cất cá giữa các phiên
+- [ ] Nâng hình cá dùng chung: giải phẫu, vây/vảy/mắt/ánh sáng và kiểm tra câu-khoe-cất với hai người
 - [x] Chỉnh HUD theo IMG_5217.jpeg: cảnh tràn màn hình, cá lớn, thẻ trắng kích thước/kỷ lục, Bảo quản xanh/Khoe vàng; kiểm tra dọc 440×807, ngang 844×390 và máy tính
 - [x] File Câu Cá: 16 loài + 2 rác, 4 cần, phản xạ theo loài; giữ 10 loài và cần cũ; 55 kiểm thử đạt, gồm SQL thật chống giật sớm/bán trùng/nhận đồ người khác
 - [x] File Câu Cá: cảnh/cá/cần tự dựng, 1–4 nhấp giả, âm thanh tổng hợp, kết quả, cầm/khoe/lưu cá; đã câu thật, Bảo quản, Khoe, tải lại, xuất thẻ, gửi chat và bán

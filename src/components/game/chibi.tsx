@@ -301,12 +301,14 @@ export function Chibi({
   emote,
   emoteAt = 0,
   sparkle = false,
+  holdingFish = false,
 }: {
   look: Look;
   moving?: boolean;
   emote?: Emote | null;
   emoteAt?: number;
   sparkle?: boolean;
+  holdingFish?: boolean;
 }) {
   const body = useRef<THREE.Group>(null),
     legL = useRef<THREE.Group>(null),
@@ -366,9 +368,9 @@ export function Chibi({
     }
     if (legL.current) legL.current.rotation.x = sw;
     if (legR.current) legR.current.rotation.x = -sw;
-    if (armL.current) armL.current.rotation.x = -sw * 0.8;
+    if (armL.current) armL.current.rotation.x = holdingFish ? -2.8 : -sw * 0.8;
     if (armR.current) {
-      armR.current.rotation.x = waving ? -2.6 : sw * 0.8;
+      armR.current.rotation.x = holdingFish ? -2.8 : waving ? -2.6 : sw * 0.8;
       armR.current.rotation.z = waving ? Math.sin(t * 12) * 0.5 : 0;
     }
     if (trail.current)
