@@ -1,0 +1,1 @@
+- Farm artwork uses tight frames from the archived crop and animal sheets over a composed bitmap scene. Why: preserves original pixel art without padded thumbnail cards or extra per-sprite downloads.

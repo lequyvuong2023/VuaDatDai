@@ -11,6 +11,13 @@
 
 @custom-variant dark (&:is(.dark *));
 
+.farm-scene {
+  aspect-ratio: 4 / 5;
+  width: min(100%, 640px, calc((100dvh - 158px) * 0.8));
+  flex: 0 1 auto;
+  max-height: 100%;
+}
+
 /*
  * Design system definition.
  *

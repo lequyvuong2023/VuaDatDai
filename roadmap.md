@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Làm lại hình nông trại bằng tài nguyên gốc avatar2D.rar: cảnh vườn, đất/lối đi/cây xanh và sprite gà bò; giữ mọi thao tác và một màn hình trên điện thoại
 - [x] Tiếp tục: nút X/Escape/thoát phòng đều rời ghế đúng cách; hủy thoát giữ nguyên bàn, đóng bàn trống và mở lại không kẹt — đã thử bài/cờ trên điện thoại, 24 kiểm thử đạt
 - [x] Tiếp tục: xác minh thách đấu → đến bàn → chia bài → lượt đánh giữa hai người; tải bàn theo ID và không đọc lại bài riêng mỗi lượt của đối thủ
 - [x] Tiếp tục: kiểm tra 10 phiên mở Tài xỉu (2 tài khoản, 2 cược đồng thời), kết quả trước tiền sau, không lỗi/không tràn màn hình; chưa phải kiểm thử 10 tài khoản độc lập

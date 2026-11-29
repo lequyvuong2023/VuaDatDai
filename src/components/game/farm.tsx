@@ -6,7 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { canHarvest, farmProgress, farmSprite, type FarmItem } from "@/lib/farm";
 import { vnd } from "@/lib/game";
-import { AvatarSprite } from "./avatar-sprite";
+import { FarmArt as AvatarSprite } from "./farm-art";
+import ground from "@/assets/avatar/avatar-farm-meadow.png.asset.json";
 
 type Props = { me: string; profiles: { id: string; username: string; coins: number }[]; onClose: () => void };
 type Tab = "garden" | "warehouse" | "kitchen" | "friends";
@@ -42,19 +43,21 @@ export function Farm({ me, profiles, onClose }: Props) {
     </header>
     <nav className="flex shrink-0 justify-center gap-1 border-b bg-card/90 p-1.5">{switches.map(t=><Button key={t.key} variant={tab===t.key?"default":"ghost"} className="min-w-0 gap-1 px-2 text-xs" onClick={()=>{setTab(t.key);setSlot(null);}}><t.icon className="size-4"/>{t.label}</Button>)}</nav>
     <div className="relative min-h-0 flex-1 overflow-hidden">
-      {tab==="garden" && <div className="flex h-full flex-col items-center justify-center gap-2 px-3 py-2">
+      {tab==="garden" && <div className="flex h-full flex-col items-center justify-center gap-2 px-2 py-2">
         {!mine && <Button variant="secondary" size="sm" onClick={()=>{setOwner(me);setSlot(null);}}>Về vườn của tôi</Button>}
         {beds.isError && <p role="alert" className="text-destructive">Chưa tải được vườn. <Button variant="outline" onClick={()=>void beds.refetch()}>Thử lại</Button></p>}
         {beds.isPending && <p>Đang vào vườn…</p>}
-        <div className="grid min-h-0 w-full max-w-md grid-cols-3 gap-2">
+        <div className="farm-scene relative min-h-0 flex-1">
+          <img src={ground.url} alt="Vườn Avatar với lối đi, cây xanh, luống đất và chuồng gỗ" className="absolute inset-0 size-full [image-rendering:pixelated]" />
+          <div className="absolute inset-x-0 top-[16%] text-center"><span className="bg-card/95 px-3 py-1 font-display text-sm font-bold text-primary">Vườn của {ownerName}</span></div>
           {Array.from({length:12},(_,i)=>{ const b=beds.data?.find(x=>x.slot===i); const item=items.find(x=>x.id===b?.item_id);const ready=b && item && canHarvest(b,item,now);const left=b?Math.max(0,Math.ceil((Date.parse(b.ready_at)-now)/1000)):0;
-            return <Button variant="ghost" key={i} aria-label={b ? `${item?.name ?? "Cây"} ô ${i+1}` : `${i<9?"Luống":"Chuồng"} trống ${i+1}`} onClick={()=>setSlot(i)} className={`relative flex aspect-[1.6] h-auto min-h-0 flex-col justify-end overflow-hidden rounded-lg border-2 p-0.5 ${i<9?"bg-map-frame/30":"bg-card/70"} ${slot===i?"border-gold ring-2 ring-gold":"border-map-frame/40"}`}>
-              {i<9 && <div className="absolute inset-x-0 bottom-0 flex justify-center opacity-70"><AvatarSprite id={48} className="h-16 w-full max-w-24" /></div>}
-              {item && b ? <><div className="relative flex min-h-0 flex-1 items-end justify-center">{item.kind==="animal"?<span className="text-3xl">{item.id==="cow"?"🐄":"🐓"}</span>:<AvatarSprite id={farmSprite(b,item,now)} className="h-12 w-16"/>}</div><span className={`relative rounded bg-card/90 px-1 text-[10px] font-bold ${ready?"text-primary":"text-foreground"}`}>{ready?`✓ ${b.remaining} ${item.kind==="animal"?(item.id==="cow"?"sữa":"trứng"):item.name}`:left>0?`${Math.floor(left/60)}:${String(left%60).padStart(2,"0")} · ${!b.watered?"💧":!b.pests_cleared&&item.kind==="crop"?"🐛":"🌱"}`:"Cần chăm sóc"}</span></>:<span className="relative rounded bg-card/90 px-2 py-1 text-xs font-bold text-foreground">{i<9?"+ Gieo hạt":"+ Vật nuôi"}</span>}
+            const position=i<9?{left:`${(95+(i%3)*180)/720*100}%`,top:`${(205+Math.floor(i/3)*125)/900*100}%`,width:"23.6%",height:"14%"}:{left:`${(80+(i-9)*210)/720*100}%`,top:"79%",width:"19.4%",height:"14%"};
+            return <Button variant="ghost" key={i} aria-label={b ? `${item?.name ?? "Cây"} ô ${i+1}` : `${i<9?"Luống":"Chuồng"} trống ${i+1}`} onClick={()=>setSlot(i)} style={position} className={`absolute flex h-auto min-h-0 flex-col justify-end gap-0 overflow-visible rounded-none p-0 hover:bg-primary/10 focus-visible:ring-gold ${slot===i?"ring-2 ring-gold":""}`}>
+              {item && b ? <><div className="absolute inset-x-[10%] bottom-5 top-0 flex items-end justify-center"><AvatarSprite id={item.kind==="animal"?item.id:farmSprite(b,item,now)} className="size-full"/></div><span className={`relative max-w-full whitespace-normal bg-card/95 px-1 text-[10px] font-bold leading-tight ${ready?"text-primary":"text-foreground"}`}>{ready?`✓ ${b.remaining} ${item.kind==="animal"?(item.id==="cow"?"sữa":"trứng"):item.name}`:left>0?`${Math.floor(left/60)}:${String(left%60).padStart(2,"0")} · ${!b.watered?"💧":!b.pests_cleared&&item.kind==="crop"?"🐛":"🌱"}`:"Cần chăm sóc"}</span></>:<><Sprout className="mb-1 size-5 text-primary"/><span className="relative max-w-full whitespace-normal bg-card/90 px-1 text-[10px] font-bold leading-tight text-foreground">{i<9?"Gieo hạt":"Vật nuôi"}</span></>}
             </Button>;
           })}
         </div>
-        <div className="flex shrink-0 gap-3 text-xs font-bold text-primary"><span>🌱 9 luống</span><span>🐓 3 chuồng</span><span>👨‍🌾 Thương lái Ba Lúa</span></div>
+        <div className="flex shrink-0 flex-wrap justify-center gap-3 text-[11px] font-bold text-primary"><span>9 luống · 3 chuồng</span><span>Thương lái Ba Lúa</span></div>
       </div>}
       {(tab==="warehouse" || tab==="kitchen") && <div className="mx-auto h-full max-w-2xl space-y-3 overflow-y-auto overscroll-contain p-4">
         <h2 className="text-lg font-bold">{tab==="warehouse"?"Kho nông sản":"Bếp nông trại"}</h2>
@@ -63,9 +66,9 @@ export function Farm({ me, profiles, onClose }: Props) {
       </div>}
       {tab==="friends" && <div className="mx-auto h-full max-w-lg space-y-2 overflow-y-auto p-4"><h2 className="text-lg font-bold">Vườn người chơi</h2>{profiles.filter(p=>p.id!==me).map(p=><Button key={p.id} variant="outline" className="w-full justify-between" onClick={()=>{setOwner(p.id);setTab("garden");setSlot(null);}}>{p.username}<span>🌱 Đến thăm</span></Button>)}</div>}
       {slot!==null && tab==="garden" && <div className="absolute inset-0 flex items-center justify-center bg-foreground/30 p-3 backdrop-blur-sm" onClick={()=>setSlot(null)}><div role="dialog" aria-label={`Ô nông trại ${slot+1}`} className="flex max-h-full w-full max-w-sm flex-col overflow-hidden rounded-lg border bg-card shadow-card" onClick={e=>e.stopPropagation()}><div className="flex items-center justify-between border-b p-3"><h2 className="font-bold">{selectedItem?.name??(slot<9?"Chọn hạt giống":"Chọn vật nuôi")}</h2><Button size="icon" variant="ghost" aria-label="Đóng chọn luống" onClick={()=>setSlot(null)}><X/></Button></div><div className="space-y-2 overflow-y-auto p-3">
-        {!selected && mine && items.filter(i=>i.kind===(slot<9?"crop":"animal")).map(i=><Button key={i.id} variant="outline" className="h-auto w-full justify-between gap-2 py-2" disabled={pending} onClick={()=>void act("plant",slot,i.id)}><span className="flex items-center gap-2"><AvatarSprite id={i.sprites.at(-1)??1} className="size-10"/>{i.name}</span><span className="text-right text-xs">{vnd(i.price)}<br/>{i.duration_sec/60} phút</span></Button>)}
+        {!selected && mine && items.filter(i=>i.kind===(slot<9?"crop":"animal")).map(i=><Button key={i.id} variant="outline" className="h-auto w-full justify-between gap-2 py-2" disabled={pending} onClick={()=>void act("plant",slot,i.id)}><span className="flex items-center gap-2"><AvatarSprite id={i.kind==="animal"?i.id:i.sprites.at(-1)??1} className="size-10"/>{i.name}</span><span className="text-right text-xs">{vnd(i.price)}<br/>{i.duration_sec/60} phút</span></Button>)}
         {!selected && !mine && <p>Luống này đang trống.</p>}
-        {selected && selectedItem && <><div className="flex justify-center"><AvatarSprite id={farmSprite(selected,selectedItem,now)} className="size-24"/></div><progress className="h-2 w-full accent-primary" value={farmProgress(selected,now)} max={1}/>
+        {selected && selectedItem && <><div className="flex justify-center"><AvatarSprite id={selectedItem.kind==="animal"?selectedItem.id:farmSprite(selected,selectedItem,now)} className="size-24"/></div><progress className="h-2 w-full accent-primary" value={farmProgress(selected,now)} max={1}/>
           {mine?<div className="grid grid-cols-2 gap-2"><Button variant="outline" disabled={pending||selected.watered} onClick={()=>void act("water",slot)}><Droplets/>{selectedItem.kind==="animal"?"Cho ăn":"Tưới nước"}</Button><Button variant="outline" disabled={pending||selected.fertilized} onClick={()=>void act("fertilize",slot)}><Sprout/>Bón 5.000</Button>{selectedItem.kind==="crop" && <Button variant="outline" disabled={pending||selected.pests_cleared} onClick={()=>void act("pests",slot)}><Bug/>Bắt sâu</Button>}<Button disabled={pending||!canHarvest(selected,selectedItem,now)} onClick={()=>void act("harvest",slot)}><ShoppingBasket/>Thu hoạch</Button></div>:<Button className="w-full" disabled={pending || selectedItem.kind!=="crop" || selected.remaining<=2 || !canHarvest(selected,selectedItem,now)} onClick={()=>void act("steal",slot)}>Hái 1 nông sản</Button>}
         </>}
       </div></div></div>}
