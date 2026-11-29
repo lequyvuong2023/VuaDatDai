@@ -118,6 +118,13 @@
 }
 
 :root {
+  --fish-orange: oklch(0.73 0.18 42);
+  --fish-aqua: oklch(0.77 0.13 190);
+  --fish-silver: oklch(0.82 0.04 230);
+  --fish-blue: oklch(0.52 0.12 240);
+  --fish-violet: oklch(0.68 0.15 300);
+  --fish-pink: oklch(0.81 0.13 350);
+  --fish-green: oklch(0.72 0.15 145);
   --nameplate-gold: oklch(0.91 0.14 90);
   --nameplate-cream: oklch(0.98 0.025 90);
   --nameplate-ink: oklch(0.2 0.035 50);
@@ -253,3 +260,86 @@
 .fishing-remote-name .character-title { font-size: 10px; }
 .fishing-remote-name .title-wing { width: 18px; height: 20px; }
 @media (max-height: 450px) { .fishing-local-name { bottom: calc(21% + 95px); } }
+
+@keyframes fishing-alert { 50% { transform: scale(1.08); } }
+.fishing-alert { animation: fishing-alert .45s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .fishing-alert { animation: none; } }
+
+/* Fishing HUD: full-bleed scene, Play Together-style result receipt and floating controls. */
+:root {
+  --fishing-paper: oklch(0.995 0.003 220);
+  --fishing-ui-ink: oklch(0.34 0.04 40);
+  --fishing-store: oklch(0.74 0.14 220);
+  --fishing-store-shadow: oklch(0.55 0.12 220);
+  --fishing-show: oklch(0.88 0.17 88);
+  --fishing-show-shadow: oklch(0.71 0.15 70);
+  --fishing-ribbon: oklch(0.7 0.14 28);
+  --fishing-record-surface: oklch(0.95 0.025 65);
+  --fishing-ui-shadow: 0 4px 0 color-mix(in oklab, var(--fishing-ui-ink) 18%, transparent), 0 8px 24px color-mix(in oklab, var(--fishing-ui-ink) 12%, transparent);
+}
+.fishing-screen { color: var(--fishing-ui-ink); }
+.fishing-wallet { border-radius: 8px; background: color-mix(in oklab, var(--fishing-paper) 92%, transparent); box-shadow: var(--fishing-ui-shadow); }
+.fishing-controls { pointer-events: none; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+.fishing-controls button, .fishing-controls select, .fishing-controls form { pointer-events: auto; }
+.fishing-chat { width: min(480px, calc(100% - 6px)); background: color-mix(in oklab, var(--fishing-paper) 95%, transparent); border-radius: 8px; padding: 5px 8px; box-shadow: var(--fishing-ui-shadow); }
+.fishing-chat input { background: transparent; border: 0; }
+.fishing-control-row { margin-bottom: 5px; }
+.fishing-held-actions { left: 12px; bottom: 164px; }
+.fishing-player-label { left: 22%; top: 49%; }
+.fishing-result { position: absolute; z-index: 20; right: 22px; top: 156px; width: 292px; max-height: calc(100% - 216px); overflow-y: auto; padding: 18px 14px 9px; border-radius: 8px; background: var(--fishing-paper); box-shadow: var(--fishing-ui-shadow); text-align: center; }
+.fishing-result-name { min-height: 46px; display: flex; align-items: center; justify-content: center; border-bottom: 1px dashed var(--border); padding-bottom: 10px; font-size: 20px; font-weight: 900; line-height: 1.15; }
+.fishing-result-art { position: relative; width: 126px; height: 110px; margin: 12px auto 0; border-radius: 50%; background: color-mix(in oklab, var(--fish-common) 24%, var(--fishing-paper)); }
+.fishing-rarity-rare { background: color-mix(in oklab, var(--fish-blue) 24%, var(--fishing-paper)); }
+.fishing-rarity-epic { background: color-mix(in oklab, var(--fish-violet) 30%, var(--fishing-paper)); }
+.fishing-rarity-legendary { background: color-mix(in oklab, var(--gold) 38%, var(--fishing-paper)); }
+.fishing-new { position: absolute; top: -9px; left: 50%; display: flex; align-items: center; gap: 3px; transform: translateX(-50%); font-size: 10px; font-weight: 900; color: var(--fishing-ui-ink); background: var(--fishing-show); border-radius: 3px; padding: 2px 5px; }
+.fishing-result-rarity { margin-top: 4px; font-size: 11px; font-weight: 700; color: var(--muted-foreground); }
+.fishing-result-price { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 9px 0; font-size: 19px; font-weight: 900; }
+.fishing-result-price svg { color: var(--primary); }
+.fishing-records { background: var(--fishing-record-surface); border-radius: 5px; text-align: left; }
+.fishing-records > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; padding: 8px 9px; align-items: center; }
+.fishing-records > div + div { border-top: 1px solid var(--fishing-paper); color: var(--fishing-ribbon); }
+.fishing-records dt { font-size: 12px; font-weight: 700; line-height: 1.2; }
+.fishing-records dd { font-size: 16px; font-weight: 900; }
+.fishing-record-ribbon { display: inline-block; padding: 2px 12px; background: var(--fishing-ribbon); color: var(--fishing-paper); font-size: 10px; font-weight: 900; transform: rotate(-3deg); margin-top: 5px; }
+.fishing-result-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 12px; }
+.fishing-store-button { background: var(--fishing-store); color: var(--fishing-paper); border-radius: 14px; box-shadow: 0 4px 0 var(--fishing-store-shadow); font-weight: 900; }
+.fishing-show-button { background: var(--fishing-show); color: var(--fishing-ui-ink); border-radius: 14px; box-shadow: 0 4px 0 var(--fishing-show-shadow); font-weight: 900; }
+.fishing-store-button:hover { background: var(--fishing-store); filter: brightness(1.05); }
+.fishing-show-button:hover { background: var(--fishing-show); filter: brightness(1.05); }
+.fishing-sell-button { margin-top: 9px; height: 24px; font-size: 11px; color: var(--muted-foreground); }
+@media (min-width: 600px) {
+  .fishing-screen[data-fishing-stage="caught"] .fishing-player-label { left: 28%; top: 38%; }
+  .fishing-screen[data-fishing-stage="caught"] .fishing-hud { right: 335px; }
+  .fishing-screen[data-fishing-stage="caught"] .fishing-result { top: 24px; max-height: calc(100% - 86px); }
+  .fishing-screen[data-fishing-stage="caught"] .fishing-main-action, .fishing-screen[data-fishing-stage="caught"] .fishing-control-row select { visibility: hidden; }
+}
+@media (max-width: 599px) {
+  .fishing-screen[data-fishing-stage="caught"] .fishing-result { top: auto; bottom: 68px; right: 12px; width: calc(100% - 24px); max-height: 44%; padding: 10px 14px 8px; display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 4px 12px; }
+  .fishing-screen[data-fishing-stage="caught"] .fishing-result-name { grid-column: 1 / -1; min-height: 24px; font-size: 18px; padding-bottom: 6px; }
+  .fishing-screen[data-fishing-stage="caught"] .fishing-result-art { grid-row: 2 / 5; width: 86px; height: 86px; margin-top: 10px; }
+  .fishing-screen[data-fishing-stage="caught"] .fishing-result-rarity { grid-column: 2; margin: 0; text-align: left; }
+  .fishing-screen[data-fishing-stage="caught"] .fishing-result-price { grid-column: 2; justify-content: flex-start; margin: 0; font-size: 17px; }
+  .fishing-screen[data-fishing-stage="caught"] .fishing-records { grid-column: 2; }
+  .fishing-screen[data-fishing-stage="caught"] .fishing-records > div { padding: 5px 7px; }
+  .fishing-screen[data-fishing-stage="caught"] .fishing-record-ribbon { grid-column: 1; grid-row: 5; align-self: center; font-size: 8px; padding: 2px; }
+  .fishing-screen[data-fishing-stage="caught"] .fishing-result-actions { grid-column: 2; margin-top: 5px; }
+  .fishing-screen[data-fishing-stage="caught"] .fishing-result-actions button { padding-inline: 8px; font-size: 12px; gap: 4px; }
+  .fishing-screen[data-fishing-stage="caught"] .fishing-sell-button { grid-column: 1 / -1; margin: 2px 0 0; }
+  .fishing-screen[data-fishing-stage="caught"] .fishing-control-row { display: none; }
+  .fishing-screen[data-fishing-stage="caught"] .fishing-player-label { left: 45%; top: 21%; }
+}
+@media (max-height: 500px) and (min-width: 600px) {
+  .fishing-hud { padding: 8px; }
+  .fishing-hud > div:last-child { display: none; }
+  .fishing-result { width: 245px; padding: 10px 12px 6px; }
+  .fishing-result-name { min-height: 35px; font-size: 18px; padding-bottom: 5px; }
+  .fishing-result-art { width: 100px; height: 83px; margin-top: 9px; }
+  .fishing-result-price { margin: 4px 0; font-size: 17px; }
+  .fishing-records > div { padding: 4px 7px; }
+  .fishing-result-actions { margin-top: 5px; }
+  .fishing-result-actions button { height: 34px; }
+  .fishing-main-action { width: 72px; height: 72px; font-size: 13px; }
+  .fishing-held-actions { bottom: 64px; }
+  .fishing-screen[data-fishing-stage="caught"] .fishing-result { top: 10px; max-height: calc(100% - 66px); }
+}

@@ -1,0 +1,2 @@
+- Catalog and reaction helpers remain browser-independent; the drawing and audio modules access browser APIs only from mounted scenes or handlers. Why: rules can be tested without rendering and SSR stays safe.
+- Fishing receipts, rod ownership and held catches remain authoritative in the existing locked SQL RPCs; localStorage mirrors only the selected catch identifier. Why: local edits cannot mint catches, spend money or bypass ownership.

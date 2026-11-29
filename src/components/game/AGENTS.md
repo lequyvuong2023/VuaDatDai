@@ -1,1 +1,3 @@
 - Farm artwork uses tight frames from the archived crop and animal sheets over a composed bitmap scene. Why: preserves original pixel art without padded thumbnail cards or extra per-sprite downloads.
+- Fishing and wearable previews share procedural drawings from src/lib/fishing/art.ts; Chibi derives the same wearable variants without fetching sprite atlases. Why: keeps old item identifiers while preventing missing-image failures.
+- FishingResult is an unshaded scene overlay; mobile reflows its receipt below the displayed fish and desktop places it at the right. Why: keeps the catch and all actions visible in a locked viewport.

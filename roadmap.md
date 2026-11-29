@@ -1,4 +1,9 @@
 # Roadmap
+- [x] Chỉnh HUD theo IMG_5217.jpeg: cảnh tràn màn hình, cá lớn, thẻ trắng kích thước/kỷ lục, Bảo quản xanh/Khoe vàng; kiểm tra dọc 440×807, ngang 844×390 và máy tính
+- [x] File Câu Cá: 16 loài + 2 rác, 4 cần, phản xạ theo loài; giữ 10 loài và cần cũ; 55 kiểm thử đạt, gồm SQL thật chống giật sớm/bán trùng/nhận đồ người khác
+- [x] File Câu Cá: cảnh/cá/cần tự dựng, 1–4 nhấp giả, âm thanh tổng hợp, kết quả, cầm/khoe/lưu cá; đã câu thật, Bảo quản, Khoe, tải lại, xuất thẻ, gửi chat và bán
+- [x] File Câu Cá: 3.672 trang phục cũ dùng hình dựng, đồng bộ tủ đồ/Chibi/hồ; đã mua/mặc/cởi/mặc lại/xoay và tải lại; màn hình nhỏ 360×640 không tràn
+- Âm thanh nghe thực tế, phản hồi chạm và độ mượt trên thiết bị thật chưa được kiểm tra trong sandbox; mở Câu Cá để nghe và thử Quăng Cần/GIẬT NGAY.
 - [x] Cược thường trên 10 tỷ/cả ván: chọn người tổng cược cao nhất, nhánh thua 95%, không hiện thông báo; 22 kiểm thử đạt, thử 6+5 tỷ trong cùng ván và mở lại để kiểm tra kết quả/tiền không trả lặp
 - [x] Làm lại hình nông trại bằng tài nguyên gốc avatar2D.rar: cảnh vườn, đất/lối đi/cây xanh và sprite gà bò; giữ mọi thao tác và một màn hình trên điện thoại
 - [x] Tiếp tục: nút X/Escape/thoát phòng đều rời ghế đúng cách; hủy thoát giữ nguyên bàn, đóng bàn trống và mở lại không kẹt — đã thử bài/cờ trên điện thoại, 24 kiểm thử đạt

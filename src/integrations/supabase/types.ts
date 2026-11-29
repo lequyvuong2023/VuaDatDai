@@ -627,8 +627,10 @@ export type Database = {
           fish_id: string
           id: string
           kept: boolean
+          new_record: boolean
           session_id: string
           size_cm: number
+          size_decimal: number | null
           sold: boolean
           user_id: string
           value: number
@@ -639,8 +641,10 @@ export type Database = {
           fish_id: string
           id?: string
           kept?: boolean
+          new_record?: boolean
           session_id: string
           size_cm: number
+          size_decimal?: number | null
           sold?: boolean
           user_id: string
           value: number
@@ -651,8 +655,10 @@ export type Database = {
           fish_id?: string
           id?: string
           kept?: boolean
+          new_record?: boolean
           session_id?: string
           size_cm?: number
+          size_decimal?: number | null
           sold?: boolean
           user_id?: string
           value?: number
@@ -676,24 +682,47 @@ export type Database = {
       }
       fishing_gear: {
         Row: {
+          equipped_rod: string
+          held_catch_id: string | null
+          owned_rods: string[]
           rod_level: number
           shrimp: number
           user_id: string
           worms: number
         }
         Insert: {
+          equipped_rod?: string
+          held_catch_id?: string | null
+          owned_rods?: string[]
           rod_level?: number
           shrimp?: number
           user_id: string
           worms?: number
         }
         Update: {
+          equipped_rod?: string
+          held_catch_id?: string | null
+          owned_rods?: string[]
           rod_level?: number
           shrimp?: number
           user_id?: string
           worms?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "fishing_gear_equipped_rod_fkey"
+            columns: ["equipped_rod"]
+            isOneToOne: false
+            referencedRelation: "fishing_rods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fishing_gear_held_catch_id_fkey"
+            columns: ["held_catch_id"]
+            isOneToOne: false
+            referencedRelation: "fishing_catches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "fishing_gear_user_id_fkey"
             columns: ["user_id"]
@@ -735,6 +764,33 @@ export type Database = {
           },
         ]
       }
+      fishing_rods: {
+        Row: {
+          hook_bonus_ms: number
+          id: string
+          large_bonus: number
+          level: number
+          name: string
+          price: number
+        }
+        Insert: {
+          hook_bonus_ms: number
+          id: string
+          large_bonus: number
+          level: number
+          name: string
+          price: number
+        }
+        Update: {
+          hook_bonus_ms?: number
+          id?: string
+          large_bonus?: number
+          level?: number
+          name?: string
+          price?: number
+        }
+        Relationships: []
+      }
       fishing_sessions: {
         Row: {
           bait_cost: number
@@ -744,10 +800,12 @@ export type Database = {
           hook_at: string | null
           id: string
           last_step: string | null
+          nibble_count: number
           progress: number
           rod_level: number
           seed: number
           size_cm: number | null
+          size_decimal: number | null
           spot: string
           stage: string
           tension: number
@@ -762,10 +820,12 @@ export type Database = {
           hook_at?: string | null
           id?: string
           last_step?: string | null
+          nibble_count?: number
           progress?: number
           rod_level?: number
           seed?: number
           size_cm?: number | null
+          size_decimal?: number | null
           spot?: string
           stage?: string
           tension?: number
@@ -780,10 +840,12 @@ export type Database = {
           hook_at?: string | null
           id?: string
           last_step?: string | null
+          nibble_count?: number
           progress?: number
           rod_level?: number
           seed?: number
           size_cm?: number | null
+          size_decimal?: number | null
           spot?: string
           stage?: string
           tension?: number
@@ -809,31 +871,40 @@ export type Database = {
       }
       fishing_species: {
         Row: {
+          bite_window_ms: number
           id: string
           max_cm: number
           min_cm: number
           name: string
           price: number
           rarity: number
+          size_tier: number
           spot: string
+          stylized: boolean
         }
         Insert: {
+          bite_window_ms?: number
           id: string
           max_cm: number
           min_cm: number
           name: string
           price: number
           rarity: number
+          size_tier?: number
           spot: string
+          stylized?: boolean
         }
         Update: {
+          bite_window_ms?: number
           id?: string
           max_cm?: number
           min_cm?: number
           name?: string
           price?: number
           rarity?: number
+          size_tier?: number
           spot?: string
+          stylized?: boolean
         }
         Relationships: []
       }

@@ -309,6 +309,13 @@
       "when": 1795947999895,
       "tag": "0043_high_stakes_shared_round_results",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1795950054430,
+      "tag": "0044_stylized_fishing_catalog_and_rods",
+      "breakpoints": true
     }
   ]
 }
