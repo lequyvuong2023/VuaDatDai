@@ -1,4 +1,7 @@
 # Roadmap
+- [x] Tiếp tục: xác minh thách đấu → đến bàn → chia bài → lượt đánh giữa hai người; tải bàn theo ID và không đọc lại bài riêng mỗi lượt của đối thủ
+- [x] Tiếp tục: kiểm tra 10 phiên mở Tài xỉu (2 tài khoản, 2 cược đồng thời), kết quả trước tiền sau, không lỗi/không tràn màn hình; chưa phải kiểm thử 10 tài khoản độc lập
+- [x] Giảm tải: cập nhật bàn/hồ sơ theo từng bản ghi, bầu một người chạy việc kinh tế chung, ngừng gọi trả thưởng sau khi xác minh đã trả
 - Ngân sách lượt này: người dùng có 80 credit; tái sử dụng tài nguyên, không gọi AI trong vòng lặp gameplay; không cam kết tổng phí cố định.
 - [x] Gói Avatar — 1. Nông trại: ảnh đã gửi, gieo/chăm/thu hoạch, vật nuôi, kho/bán/chế biến, thăm và trộm nông sản
 - [x] Gói Avatar — 2. Kho thời trang: phân loại 3.672 món hợp lệ, shop/tủ đồ, thử đồ và đồng bộ nhân vật; Chibi hiển thị màu/áo, không chuyển nguyên sprite 2D thành mô hình 360 độ
@@ -6,7 +9,7 @@
 - [x] Gói Avatar — 4. Tương tác: bạn bè, quà, cảm xúc, thách đấu và khu vực xã hội
 - [x] Gói Avatar — 5. Mix ảnh bờ hồ và giật cá 1 chạm kiểu cũ, không gọi kéo cá liên tục
 - [x] Tối ưu minigame khi nhiều người cùng chơi: delta cache, một người dẫn nhịp mỗi bàn, khóa chia sẻ đặt cược và điểm tài sản theo delta
-- [ ] Đọc file danh hiệu đã tải, dịch tên sang tiếng Việt và cập nhật nhãn trong game
+- [ ] Đọc file danh hiệu đã tải, dịch tên sang tiếng Việt và cập nhật nhãn trong game — chờ file danh hiệu riêng, thư mục tải lên hiện chỉ có ảnh và avatar2D.rar
 - [x] All-in Tài xỉu/Bầu cua/Đua ngựa: toàn bộ tiền mặt, luôn thua, chia 1/3 cho người thắng; không hiện xác suất
 - [x] Danh hiệu chỉ dành cho top 1 từng bảng tuần; chốt thứ Hai giờ Việt Nam, thu hồi và trao cho top 1 tiếp theo
 - [x] Nhãn Avatar cổ điển: danh hiệu cánh vàng, tên viền đậm, theo nhân vật ở thành phố/nhà/câu cá

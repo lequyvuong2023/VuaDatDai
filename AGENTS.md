@@ -57,3 +57,4 @@ use the editor.
 - Table heartbeat elects one live seated driver and cleans orphan tables; panels do not run their own NPC loop. Why: prevents every online client driving the same table.
 - Social actions, gifts, gem quests and challenge acceptance use authenticated SQL transactions; province/zone-scoped broadcasts carry movement only. Why: keeps consent, fees and rewards authoritative while social animation stays lightweight.
 - Classic fishing resolves a valid hook directly to a stored catch; the gauge helpers remain for older sessions. Why: removes continuous step requests without changing inventory security.
+- Shared city jobs elect one viewer. Why: avoids per-player maintenance fan-out.

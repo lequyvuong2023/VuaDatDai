@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -34,18 +34,36 @@ export function CardsPanel({ me, profiles, initialTableId=null }: { me: string; 
   const [game, setGame] = useState<CardGame>("tienlen");
   const [stake, setStake] = useState("1000000");
   const [pick, setPick] = useState<number[]>([]);
+  const actionLock = useRef(false);
+  useEffect(() => { setOpenId(initialTableId); }, [initialTableId]);
 
   const tables = useQuery({ queryKey: ["cardTables"], queryFn: async () => (await supabase.from("card_tables").select("*").order("created_at", { ascending: false }).limit(30)).data as Table[] ?? [] });
-  const table = tables.data?.find((t) => t.id === openId) ?? tables.data?.find((t) => t.seats.includes(me) && t.status === "playing");
-  const hand = useQuery({ queryKey: ["hand", table?.id, table?.updated_at], enabled: !!table, queryFn: async () => { if (!table) return []; return (await supabase.from("card_hands").select("cards").eq("table_id", table.id).eq("user_id", me).maybeSingle()).data?.cards ?? []; } });
+  const selected = useQuery({ queryKey: ["selectedCardTable", openId], enabled: !!openId, queryFn: async () => {
+    if (!openId) return null;
+    const r = await supabase.from("card_tables").select("*").eq("id", openId).maybeSingle();
+    if (r.error) throw r.error;
+    return r.data as Table | null;
+  } });
+  const table = tables.data?.find((t) => t.id === openId) ?? selected.data ?? tables.data?.find((t) => t.seats.includes(me) && t.status === "playing");
+  const ownCount = table?.counts[table.seats.indexOf(me)] ?? 0;
+  const hand = useQuery({ queryKey: ["hand", table?.id, me, table?.status, ownCount], enabled: table?.status === "playing" && table.seats.includes(me), queryFn: async () => {
+    if (!table) return [];
+    const r = await supabase.from("card_hands").select("cards").eq("table_id", table.id).eq("user_id", me).maybeSingle();
+    if (r.error) throw r.error;
+    return r.data?.cards ?? [];
+  } });
   async function go(data: { action: "create" | "join" | "leave" | "start" | "play" | "pass" | "timeout" | "npc_tick" | "bao_sam"; tableId?: string; game?: CardGame; stake?: number; name?: string; cards?: number[] }, ok?: string) {
+    if (actionLock.current) return null;
+    actionLock.current = true;
     try {
       const r = await act({ data });
       if (!r.ok) { toast.error(r.message); return null; }
       if (ok) toast.success(ok);
-      qc.invalidateQueries({ queryKey: ["cardTables"] }); qc.invalidateQueries({ queryKey: ["profiles"] });
+      void qc.invalidateQueries({ queryKey: ["cardTables"] });
+      if (data.action === "start" || data.action === "leave") void qc.invalidateQueries({ queryKey: ["profiles"] });
       return r;
     } catch { toast.error("Có lỗi, thử lại"); return null; }
+    finally { actionLock.current = false; }
   }
   const person = (id: string | null): Profile | undefined => {
     const n = id ? npcName(id) : undefined;
@@ -77,7 +95,7 @@ export function CardsPanel({ me, profiles, initialTableId=null }: { me: string; 
   );
 
   const mySeat = table.seats.indexOf(me);
-  const cards = (hand.data ?? []) as number[];
+  const cards = (table.status === "playing" ? hand.data ?? [] : []) as number[];
   return <CardTable table={table} me={me} cards={cards} person={person} go={go} onExit={async () => {
     if (mySeat >= 0) {
       if (table.status === "playing" && !window.confirm("Thoát khi đang chơi sẽ mất tiền cược, NPC sẽ chơi thay bạn. Thoát?")) return;

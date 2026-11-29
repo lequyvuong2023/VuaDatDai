@@ -6,6 +6,7 @@ import { cardAction } from "@/lib/cards.functions";
 import { boardAction } from "@/lib/board.functions";
 import { isNpc, NPC_JOIN_MS, NPC_THINK_MS } from "@/lib/npc";
 import { turnExpired, turnStart, type TimedGame } from "@/lib/turns";
+import { mergeTableRow, removeTableRow } from "@/lib/table-cache";
 
 // Keep active tables progressing even while their panel is closed.
 export function useTableDriver() {
@@ -23,7 +24,31 @@ export function useTableDriver() {
   const latest = useRef({ cardTables: cardTables.data, boardTables: boardTables.data });
   latest.current = { cardTables: cardTables.data, boardTables: boardTables.data };
   useEffect(() => {
-    const ch = supabase.channel(`table-clock-${Math.random()}`).on("postgres_changes", { event: "*", schema: "public", table: "card_tables" }, () => qc.invalidateQueries({ queryKey: ["cardTables"] })).on("postgres_changes", { event: "*", schema: "public", table: "board_tables" }, () => qc.invalidateQueries({ queryKey: ["boardTables"] })).subscribe();
+    const ch = supabase.channel(`table-clock-${Math.random()}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "card_tables" }, payload => {
+        if (payload.eventType === "DELETE") {
+          const id = payload.old['id'];
+          if (typeof id !== "string") return;
+          qc.setQueryData<NonNullable<typeof cardTables.data>>(["cardTables"], rows => removeTableRow(rows, id));
+          qc.setQueryData(["selectedCardTable", id], null);
+        } else {
+          const row = payload.new as NonNullable<typeof cardTables.data>[number];
+          qc.setQueryData<NonNullable<typeof cardTables.data>>(["cardTables"], rows => mergeTableRow(rows, row));
+          qc.setQueryData(["selectedCardTable", row.id], row);
+        }
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "board_tables" }, payload => {
+        if (payload.eventType === "DELETE") {
+          const id = payload.old['id'];
+          if (typeof id !== "string") return;
+          qc.setQueryData<NonNullable<typeof boardTables.data>>(["boardTables"], rows => removeTableRow(rows, id));
+          qc.setQueryData(["selectedBoardTable", id], null);
+        } else {
+          const row = payload.new as NonNullable<typeof boardTables.data>[number];
+          qc.setQueryData<NonNullable<typeof boardTables.data>>(["boardTables"], rows => mergeTableRow(rows, row));
+          qc.setQueryData(["selectedBoardTable", row.id], row);
+        }
+      }).subscribe();
     return () => { void supabase.removeChannel(ch); };
   }, [qc]);
   useEffect(() => {
@@ -43,8 +68,9 @@ export function useTableDriver() {
             const npc = t.status === "waiting" ? seats.includes(null) && seats.some(s => s && !isNpc(s)) && age >= NPC_JOIN_MS : isNpc(seats[t.turn]) && age >= NPC_THINK_MS;
             if (!expired && !npc) continue;
             const data = { action: expired ? "timeout" as const : "npc_tick" as const, tableId: t.id };
-            const r = kind === "card" ? await cards({ data }) : await boards({ data });
-            if (r.ok) { void qc.invalidateQueries({ queryKey: [kind === "card" ? "cardTables" : "boardTables"] }); void qc.invalidateQueries({ queryKey: ["profiles"] }); }
+            if (kind === "card") await cards({ data });
+            else await boards({ data });
+            // Realtime merges the changed row; the 15s read is the recovery path.
           }
         }
       } catch { /* Retry on the next tick after a connection failure. */ }

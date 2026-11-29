@@ -60,32 +60,46 @@ export function useGameData(uid: string) {
 
   useEffect(() => {
     let t: ReturnType<typeof setTimeout> | undefined;
+    let globalDriver = false;
+    const viewerKey = crypto.randomUUID();
     const pending = new Set<string>();
     const bump = (k: string) => { pending.add(k); clearTimeout(t); t = setTimeout(() => { for (const key of pending) void qc.invalidateQueries({ queryKey: [key] }); pending.clear(); }, 300); };
-    const ch = supabase.channel(`city-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles" }, () => bump("profiles"))
+    const ch = supabase.channel("city-maintenance", { config: { presence: { key: viewerKey } } })
+      .on("presence", { event: "sync" }, () => { globalDriver = Object.keys(ch.presenceState()).sort()[0] === viewerKey; })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles" }, ({ new: row }) => {
+        qc.setQueryData<NonNullable<typeof profiles.data>>(["profiles"], rows => rows?.map(profile => {
+          if (profile.id !== row['id']) return profile;
+          // Retain the public projection rather than adding unrequested fields.
+          const patch = Object.fromEntries(Object.keys(profile).filter(key => key in row).map(key => [key, row[key]]));
+          return { ...profile, ...patch };
+        }));
+      })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "plots" }, () => { bump("plots"); bump("ownedPlots"); })
       .on("postgres_changes", { event: "*", schema: "public", table: "rentals" }, () => bump("rentals"))
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "city_events" }, () => bump("events"))
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "treasury" }, () => bump("treasury"))
-      .subscribe();
+      .subscribe(status => { if (status === "SUBSCRIBED") void ch.track({ online: true }); });
     // collect rent/interest on the server, then refresh balances
     let collecting=false;
     const iv = setInterval(async () => {
       if(collecting || document.visibilityState==="hidden")return;
       collecting=true;
       try {
-      await Promise.all([supabase.rpc("game_collect"), supabase.rpc("school_sync"), supabase.rpc("treasury_tick"), supabase.rpc("economy_refresh")]);
+      await Promise.all([
+        supabase.rpc("game_collect"), supabase.rpc("school_sync"),
+        ...(globalDriver ? [supabase.rpc("treasury_tick"), supabase.rpc("economy_refresh")] : []),
+      ]);
       qc.invalidateQueries({ queryKey: ["profiles"] });
       qc.invalidateQueries({ queryKey: ["loans", uid] });
       } finally {collecting=false;}
     }, 15000);
     const mk = setInterval(async () => {
+      if (!globalDriver || document.visibilityState === "hidden") return;
       await Promise.all([adjustMarket({ data: {} }).catch(() => null), npcEconomy().catch(() => null)]);
       qc.invalidateQueries({ queryKey: ["market"] });
       qc.invalidateQueries({ queryKey: ["companies"] });
     }, 60000);
-    return () => { supabase.removeChannel(ch); clearInterval(iv); clearInterval(mk); };
+    return () => { supabase.removeChannel(ch); clearInterval(iv); clearInterval(mk); clearTimeout(t); };
   }, [qc, uid]);
 
   return { plots, ownedPlots, profiles, rentals, quests, holdings, loans, market, isAdmin, transfers, decor, events };

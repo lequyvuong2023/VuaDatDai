@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -94,16 +94,28 @@ export function BoardsPanel({ me, profiles, initialTableId=null }: { me: string;
   const [openId, setOpenId] = useState<string | null>(initialTableId);
   const [game, setGame] = useState<"xiangqi" | "ludo">("xiangqi");
   const [stake, setStake] = useState("1000000");
+  const actionLock = useRef(false);
+  useEffect(() => { setOpenId(initialTableId); }, [initialTableId]);
   const tables = useQuery({ queryKey: ["boardTables"], queryFn: async () => (await supabase.from("board_tables").select("*").order("created_at", { ascending: false }).limit(30)).data as Table[] ?? [] });
-  const table = tables.data?.find((t) => t.id === openId) ?? tables.data?.find((t) => t.seats.includes(me) && t.status === "playing");
+  const selected = useQuery({ queryKey: ["selectedBoardTable", openId], enabled: !!openId, queryFn: async () => {
+    if (!openId) return null;
+    const r = await supabase.from("board_tables").select("*").eq("id", openId).maybeSingle();
+    if (r.error) throw r.error;
+    return r.data as Table | null;
+  } });
+  const table = tables.data?.find((t) => t.id === openId) ?? selected.data ?? tables.data?.find((t) => t.seats.includes(me) && t.status === "playing");
   async function go(data: Act, ok?: string) {
+    if (actionLock.current) return null;
+    actionLock.current = true;
     try {
       const r = await act({ data });
       if (!r.ok) { toast.error(r.message); return null; }
       if (ok) toast.success(ok);
-      qc.invalidateQueries({ queryKey: ["boardTables"] }); qc.invalidateQueries({ queryKey: ["profiles"] });
+      void qc.invalidateQueries({ queryKey: ["boardTables"] });
+      if (data.action === "start" || data.action === "leave") void qc.invalidateQueries({ queryKey: ["profiles"] });
       return r;
     } catch { toast.error("Có lỗi, thử lại"); return null; }
+    finally { actionLock.current = false; }
   }
 
   if (!table) return (

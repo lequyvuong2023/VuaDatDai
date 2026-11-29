@@ -42,13 +42,35 @@ function useRound(game: Game, round: number) {
   return { bets: bets.data ?? [], result: result.data, driver };
 }
 
-// When betting closes, anyone online settles the round on the server (idempotent).
+// The elected viewer settles each result and payout stage once, retrying failures.
 function useSettle(game: Game, round: number, betting: boolean, driver:boolean) {
   const qc = useQueryClient();
   useEffect(()=>{
     if(!driver)return;
-    let alive=true,busy=false;
-    const settle=async()=>{if(busy)return;const s=roundState(game);const target=betting?round-1:round;busy=true;try{const {data,error}=await supabase.rpc("round_settle",{_game:game,_round:target});if(!alive||error||!data)return;qc.setQueryData(["roundResult",game,target],data);if(!betting && s.phaseT>=(game==="horse"?27:PAYOUT_SECONDS)){void qc.invalidateQueries({queryKey:["bets",game,target]});void qc.invalidateQueries({queryKey:["profiles"]});}}finally{busy=false;}};
+    let alive=true,busy=false,resultDone=false,payoutDone=false;
+    const settle=async()=>{
+      if(busy || payoutDone || document.visibilityState==="hidden")return;
+      const s=roundState(game);
+      const payoutDue=betting || s.phaseT>=(game==="horse"?27:PAYOUT_SECONDS);
+      if(resultDone && !payoutDue)return;
+      const target=betting?round-1:round;
+      busy=true;
+      try{
+        const {data,error}=await supabase.rpc("round_settle",{_game:game,_round:target});
+        if(!alive||error||!data)return;
+        resultDone=true;
+        qc.setQueryData(["roundResult",game,target],data);
+        if(payoutDue){
+          // A competing settlement can return the result while still paying.
+          // Confirm the receipt rows before stopping retries.
+          const receipt=await supabase.from("round_bets").select("id",{count:"exact",head:true}).eq("game",game).eq("round",target).eq("settled",false);
+          if(!alive || receipt.error || receipt.count!==0)return;
+          payoutDone=true;
+          void qc.invalidateQueries({queryKey:["bets",game,target]});
+          void qc.invalidateQueries({queryKey:["profiles"]});
+        }
+      }finally{busy=false;}
+    };
     void settle();const timer=betting?null:setInterval(()=>void settle(),3000);
     return()=>{alive=false;if(timer)clearInterval(timer);};
   },[game,round,betting,driver,qc]);

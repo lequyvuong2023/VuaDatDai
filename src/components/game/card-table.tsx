@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { GAME_NAME, HAND_SIZE, classify, beats, findMove, isRed, label, playableCards, rank, suit, type CardGame } from "@/lib/cards";
 import { vnd } from "@/lib/game";
 import { TURN_MS, turnStart, turnExpired, type TimedGame } from "@/lib/turns";
+import { Button } from "@/components/ui/button";
 
 export type TableRow = { id: string; game: string; name: string; stake: number; seats: (string | null)[]; status: string; turn: number; last_play: { seat: number; cards: number[] } | null; passed: number[]; counts: number[]; pot: number; winner: string | null; log: string | null; updated_at: string; sam_caller?: number | null };
 type Person = { id: string; username: string; coins: number; outfit: string | null };
@@ -74,7 +75,7 @@ export function CardTable({ table, me, cards, person, go, onExit }: { table: Tab
   const game = table.game as CardGame;
   const mySeat = table.seats.indexOf(me);
   const base = mySeat >= 0 ? mySeat : 0;
-  const posOf = (i: number) => POS[(i - base + 4) % 4]!;
+  const posOf = (i: number): Pos => POS[(i - base + 4) % 4] ?? "bottom";
   const playing = table.status === "playing";
   const myTurn = playing && table.turn === mySeat;
   const start = turnStart(table.updated_at);
@@ -146,7 +147,7 @@ export function CardTable({ table, me, cards, person, go, onExit }: { table: Tab
             </div>
             {/* center play */}
             <div className="absolute inset-0 flex items-center justify-center">
-              {last ? (
+              {playing && last ? (
                 <div key={JSON.stringify(last)} className="flex flex-col items-center gap-1">
                   <div className="flex">
                     {last.cards.map((c, i) => {
@@ -158,7 +159,7 @@ export function CardTable({ table, me, cards, person, go, onExit }: { table: Tab
                   <p className="rounded-full bg-felt-deep/80 px-2 text-[11px]">{person(table.seats[last.seat] ?? null)?.username}</p>
                 </div>
               ) : !playing ? (
-                mySeat >= 0 ? <button type="button" disabled={table.seats.filter(Boolean).length < 2} onClick={() => go({ action: "start", tableId: table.id }, "Chia bài!")} className="rounded-full bg-linear-to-b from-table-gold to-piece-gold px-6 py-3 text-base font-black text-table-wood-dark shadow-[0_0_20px_var(--table-gold)] disabled:opacity-50">CHIA BÀI</button>
+                mySeat >= 0 ? <Button type="button" disabled={table.seats.filter(Boolean).length < 2} onClick={() => go({ action: "start", tableId: table.id }, "Chia bài!")} className="h-auto rounded-full bg-linear-to-b from-table-gold to-piece-gold px-6 py-3 text-base font-black text-table-wood-dark shadow-[0_0_20px_var(--table-gold)] disabled:opacity-50">CHIA BÀI</Button>
                   : <p className="text-sm">Đang chờ ván mới</p>
               ) : <p className="rounded-full bg-felt-deep/70 px-3 py-1 text-xs">{table.sam_caller != null ? "Đang đánh Sâm…" : "Vòng mới — đi đầu đánh bất kỳ"}</p>}
             </div>
