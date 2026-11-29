@@ -490,6 +490,136 @@ export type Database = {
         }
         Relationships: []
       }
+      farm_beds: {
+        Row: {
+          cost_basis: number
+          fertilized: boolean
+          item_id: string
+          pests_cleared: boolean
+          planted_at: string
+          ready_at: string
+          remaining: number
+          slot: number
+          user_id: string
+          watered: boolean
+        }
+        Insert: {
+          cost_basis?: number
+          fertilized?: boolean
+          item_id: string
+          pests_cleared?: boolean
+          planted_at?: string
+          ready_at: string
+          remaining?: number
+          slot: number
+          user_id: string
+          watered?: boolean
+        }
+        Update: {
+          cost_basis?: number
+          fertilized?: boolean
+          item_id?: string
+          pests_cleared?: boolean
+          planted_at?: string
+          ready_at?: string
+          remaining?: number
+          slot?: number
+          user_id?: string
+          watered?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "farm_beds_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "farm_catalog"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      farm_catalog: {
+        Row: {
+          duration_sec: number
+          id: string
+          ingredients: Json
+          kind: string
+          name: string
+          price: number
+          sell_price: number
+          sprites: number[]
+        }
+        Insert: {
+          duration_sec: number
+          id: string
+          ingredients?: Json
+          kind: string
+          name: string
+          price: number
+          sell_price: number
+          sprites: number[]
+        }
+        Update: {
+          duration_sec?: number
+          id?: string
+          ingredients?: Json
+          kind?: string
+          name?: string
+          price?: number
+          sell_price?: number
+          sprites?: number[]
+        }
+        Relationships: []
+      }
+      farm_inventory: {
+        Row: {
+          cost_basis: number
+          item_id: string
+          quantity: number
+          user_id: string
+        }
+        Insert: {
+          cost_basis?: number
+          item_id: string
+          quantity?: number
+          user_id: string
+        }
+        Update: {
+          cost_basis?: number
+          item_id?: string
+          quantity?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "farm_inventory_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "farm_catalog"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      farm_visits: {
+        Row: {
+          day: string
+          owner_id: string
+          stolen: number
+          user_id: string
+        }
+        Insert: {
+          day: string
+          owner_id: string
+          stolen?: number
+          user_id: string
+        }
+        Update: {
+          day?: string
+          owner_id?: string
+          stolen?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       fishing_catches: {
         Row: {
           bait_cost: number
@@ -1807,6 +1937,15 @@ export type Database = {
       economy_stats: { Args: never; Returns: Json }
       economy_summary: { Args: never; Returns: Json }
       equip_title: { Args: { _key: string }; Returns: undefined }
+      farm_action: {
+        Args: {
+          _action: string
+          _item?: string
+          _owner?: string
+          _slot?: number
+        }
+        Returns: Json
+      }
       fishing_action: {
         Args: {
           _action: string

@@ -35,6 +35,7 @@ import {
 } from "@/lib/game";
 
 const City3D = lazy(() => import("@/components/game/City3D"));
+const Farm = lazy(() => import("@/components/game/farm").then(m => ({ default: m.Farm })));
 
 export const Route = createFileRoute("/_authenticated/play")({
   head: () => ({
@@ -50,10 +51,10 @@ export const Route = createFileRoute("/_authenticated/play")({
   component: Play,
 });
 
-type Feature = "map" | "land" | "bank" | "job" | "company" | "stock" | "cards" | "boards" | "school" | "family" | "tax" | "stats" | "chat" | "profile" | "corp" | "newbie" | "shop" | "social" | "baucua" | "taixiu" | "horse" | "wardrobe" | "home" | "fishing" | "admin" | "donate" | "inbox" | "rewards" | "rank";
+type Feature = "farm" | "map" | "land" | "bank" | "job" | "company" | "stock" | "cards" | "boards" | "school" | "family" | "tax" | "stats" | "chat" | "profile" | "corp" | "newbie" | "shop" | "social" | "baucua" | "taixiu" | "horse" | "wardrobe" | "home" | "fishing" | "admin" | "donate" | "inbox" | "rewards" | "rank";
 const FEATURES: [Feature, string, string][] = [["map", "🗺️", "Bản đồ"], ["land", "🏘️", "Bất động sản"], ["bank", "🏦", "Ngân hàng"], ["job", "💼", "Việc làm"],
   ["company", "🏢", "Doanh nghiệp"], ["stock", "📈", "Chứng khoán"], ["cards", "🃏", "Bài"], ["boards", "♟️", "Cờ"],
-  ["school", "🎓", "Giáo dục"], ["family", "👨‍👩‍👧", "Gia đình"], ["tax", "🏛️", "Thuế"], ["stats", "📊", "Thống kê"],
+  ["farm", "🌾", "Nông trại"], ["school", "🎓", "Giáo dục"], ["family", "👨‍👩‍👧", "Gia đình"], ["tax", "🏛️", "Thuế"], ["stats", "📊", "Thống kê"],
   ["chat", "💬", "Chat"], ["profile", "🪪", "Hồ sơ"], ["corp", "🤝", "Tập đoàn & cổ phần"], ["newbie", "🎁", "Ưu đãi người mới"],
   ["shop", "🛍️", "Cửa hàng nạp tiền"], ["social", "👥", "Xã hội"], ["baucua", "🦀", "Bầu cua"], ["taixiu", "🎲", "Tài xỉu"], ["horse", "🐎", "Đua ngựa"], ["wardrobe", "👗", "Tủ đồ"], ["home", "🏠", "Nhà riêng"], ["fishing", "🎣", "Câu cá"]];
 const EXTRA: [Feature, string, string][] = [["donate", "❤️", "Donate"], ["inbox", "📬", "Hộp thư"], ["rewards", "🎟️", "Đổi thưởng"], ["rank", "🏆", "Xếp hạng"]];
@@ -264,7 +265,8 @@ function Play() {
 
       {/* feature window */}
       {active === "fishing" && <Fishing me={me} profiles={profiles} bubbles={bubbles} onClose={() => setActive(null)} />}
-      <div className={active && active !== "fishing" ? "fixed inset-0 z-40 flex items-center justify-center bg-foreground/30 p-2 backdrop-blur-[2px] sm:p-6" : "hidden"} onClick={() => setActive(null)}>
+      {active === "farm" && <Suspense fallback={<div className="fixed inset-0 z-50 grid place-items-center bg-terrain-plain">Đang vào nông trại…</div>}><Farm me={me} profiles={profiles} onClose={() => setActive(null)} /></Suspense>}
+      <div className={active && active !== "fishing" && active !== "farm" ? "fixed inset-0 z-40 flex items-center justify-center bg-foreground/30 p-2 backdrop-blur-[2px] sm:p-6" : "hidden"} onClick={() => setActive(null)}>
         <div role="dialog" aria-label={featureTitle?.[2] ?? ""} onClick={(e) => e.stopPropagation()} className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-2xl border bg-card shadow-card">
           <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2.5">
             <h2 className="truncate text-base font-extrabold">{featureTitle ? `${featureTitle[1]} ${featureTitle[2]}` : ""}</h2>
