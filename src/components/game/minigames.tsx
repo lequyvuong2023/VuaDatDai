@@ -303,10 +303,7 @@ export function MiniGames({ profiles, game }: { profiles: Profile[]; game: "taix
       <label className="block space-y-1 text-xs text-muted-foreground"><span>{allIn ? "All-in dùng toàn bộ tiền mặt" : "Tiền cược mỗi cửa (VNĐ ảo)"}</span><input aria-label="Tiền cược" inputMode="numeric" disabled={allIn || pending} className="h-10 w-full rounded-lg border bg-background px-3 text-sm text-foreground disabled:opacity-50" value={allIn ? "TOÀN BỘ TIỀN MẶT" : amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} /></label>
       <div className="flex flex-wrap gap-1">{BET_CHIPS.map(chip=><Button key={chip} variant={Number(amount)===chip?"default":"outline"} size="sm" disabled={allIn||pending} className="px-2 text-xs" onClick={()=>setAmount(String(chip))}>{vnd(chip)}</Button>)}</div>
       <div className="rounded-xl border bg-card p-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0"><b className="text-sm">All-in toàn bộ tiền mặt</b><p className="text-[11px] text-muted-foreground">All-in luôn thua; 1/3 tiền được chia cho các cửa thắng, phần còn lại vào kho bạc.</p></div>
-          <Button type="button" aria-pressed={allIn} variant={allIn ? "default" : "outline"} disabled={pending} className="shrink-0 touch-manipulation" onClick={() => setAllIn((value) => !value)}>{allIn ? "Hủy All-in" : "All-in"}</Button>
-        </div>
+        <Button type="button" aria-pressed={allIn} variant={allIn ? "default" : "outline"} disabled={pending} className="w-full touch-manipulation" onClick={() => setAllIn((value) => !value)}>{allIn ? "Hủy All-in" : "All-in"}</Button>
         {allIn && <p className="mt-1 text-xs font-bold text-primary">Chọn một cửa bên dưới để xác nhận All-in.</p>}
       </div>
     </>}
