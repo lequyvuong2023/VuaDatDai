@@ -5,6 +5,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 
 export const Route = createFileRoute("/auth")({
+  // Keep this small entry screen in the main bundle: a stale lazy URL must not
+  // prevent players from signing in after a preview update or deployment.
+  codeSplitGroupings: [],
   head: () => ({
     meta: [
       { title: "Đăng nhập — Đế Chế Đất Vàng" },
