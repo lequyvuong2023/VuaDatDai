@@ -8,6 +8,7 @@ import { BAUCUA, ROUNDS, STOCKS, roundState, stockPrice, vnd } from "@/lib/game"
 
 import { incrementalTax } from "@/lib/tax";
 import { useEconomySummary } from "@/hooks/use-economy";
+import { BET_CHIPS, RESULT_SECONDS, PAYOUT_SECONDS, mergeBet, payoutVisible } from "@/lib/betting";
 
 type Profile = { id: string; username: string; coins: number };
 type Bet = { id: number; user_id: string; pick: string; amount: number; payout: number; settled: boolean; all_in: boolean; bonus: number };
@@ -22,41 +23,45 @@ type BetProps = {
 
 function useRound(game: Game, round: number) {
   const qc = useQueryClient();
-  const bets = useQuery({ queryKey: ["bets", game, round], queryFn: async () => (await supabase.from("round_bets").select("*").eq("game", game).eq("round", round).order("id")).data as Bet[] ?? [] });
+  const [driver,setDriver]=useState(false);
+  const bets = useQuery({ queryKey: ["bets", game, round], staleTime:15000, queryFn: async () => (await supabase.from("round_bets").select("id,user_id,pick,amount,payout,settled,all_in,bonus").eq("game", game).eq("round", round).order("id").limit(1000)).data as Bet[] ?? [] });
   const result = useQuery({ queryKey: ["roundResult", game, round], queryFn: async () => (await supabase.from("game_rounds").select("result").eq("game", game).eq("round", round).maybeSingle()).data?.result as Record<string, unknown> | null ?? null });
   useEffect(() => {
-    const ch = supabase.channel(`rb-${game}-${round}-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "round_bets", filter: `game=eq.${game}` }, () => qc.invalidateQueries({ queryKey: ["bets", game, round] }))
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "game_rounds", filter: `game=eq.${game}` }, () => { qc.invalidateQueries({ queryKey: ["roundResult", game, round] }); qc.invalidateQueries({ queryKey: ["history", game] }); })
-      .subscribe();
+    const key=crypto.randomUUID();
+    const ch = supabase.channel(`round-watch-${game}-${round}`,{config:{presence:{key}}})
+      .on("presence",{event:"sync"},()=>{setDriver(Object.keys(ch.presenceState()).sort()[0]===key);})
+      .on("postgres_changes", { event: "*", schema: "public", table: "round_bets", filter: `game=eq.${game}` }, ({eventType,new:row,old}) => {
+        if(eventType==="DELETE"){qc.setQueryData<Bet[]>(["bets",game,round],rows=>rows?.filter(b=>b.id!==old['id']));return;}
+        if(row['round']!==round)return;
+        qc.setQueryData<Bet[]>(["bets",game,round],rows=>rows?mergeBet(rows,row as Bet):rows);
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "game_rounds", filter: `game=eq.${game}` }, ({new:row}) => { if(row['round']===round)qc.setQueryData(["roundResult",game,round],row['result']);void qc.invalidateQueries({queryKey:["history",game]}); })
+      .subscribe(status=>{if(status==="SUBSCRIBED")void ch.track({watching:true});if(status==="CHANNEL_ERROR" || status==="TIMED_OUT")setDriver(true);});
     return () => { supabase.removeChannel(ch); };
   }, [game, round, qc]);
-  return { bets: bets.data ?? [], result: result.data };
+  return { bets: bets.data ?? [], result: result.data, driver };
 }
 
 // When betting closes, anyone online settles the round on the server (idempotent).
-function useSettle(game: Game, round: number, betting: boolean) {
+function useSettle(game: Game, round: number, betting: boolean, driver:boolean) {
   const qc = useQueryClient();
-  const done = useRef<number>(-1);
-  useEffect(() => { supabase.rpc("round_settle", { _game: game, _round: round - 1 }); }, [game]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (betting || done.current === round) return;
-    done.current = round;
-    supabase.rpc("round_settle", { _game: game, _round: round }).then(() => {
-      qc.invalidateQueries({ queryKey: ["roundResult", game, round] });
-      setTimeout(() => { qc.invalidateQueries({ queryKey: ["profiles"] }); qc.invalidateQueries({ queryKey: ["bets", game, round] }); }, 500);
-    });
-  }, [betting, round, game, qc]);
+  useEffect(()=>{
+    if(!driver)return;
+    let alive=true,busy=false;
+    const settle=async()=>{if(busy)return;const s=roundState(game);const target=betting?round-1:round;busy=true;try{const {data,error}=await supabase.rpc("round_settle",{_game:game,_round:target});if(!alive||error||!data)return;qc.setQueryData(["roundResult",game,target],data);if(!betting && s.phaseT>=(game==="horse"?27:PAYOUT_SECONDS)){void qc.invalidateQueries({queryKey:["bets",game,target]});void qc.invalidateQueries({queryKey:["profiles"]});}}finally{busy=false;}};
+    void settle();const timer=betting?null:setInterval(()=>void settle(),3000);
+    return()=>{alive=false;if(timer)clearInterval(timer);};
+  },[game,round,betting,driver,qc]);
 }
 
-function BetList({ bets, profiles, label }: { bets: Bet[]; profiles: Profile[]; label: (p: string) => string }) {
+function BetList({ bets, profiles, label, showMoney=true }: { bets: Bet[]; profiles: Profile[]; label: (p: string) => string; showMoney?:boolean }) {
   return (
     <div className="max-h-28 space-y-0.5 overflow-y-auto text-xs">
       {bets.length === 0 && <p className="text-muted-foreground">Chưa ai đặt cửa ván này.</p>}
       {bets.map((b) => {
         const p = profiles.find((x) => x.id === b.user_id);
         return <p key={b.id} className="flex justify-between gap-2"><span className="truncate">🧑 {p?.username ?? "?"} <span className="opacity-60">({vnd(Number(p?.coins ?? 0))})</span> → {label(b.pick)}{b.all_in ? " · ALL-IN" : ""}</span>
-          <b className={b.settled ? (b.payout > 0 ? "text-primary" : "text-destructive") : ""}>{b.settled ? (b.payout > 0 ? `+${vnd(b.payout)}${b.bonus > 0 ? ` (chia ${vnd(b.bonus)})` : ""}` : `-${vnd(b.amount)}`) : vnd(b.amount)}</b></p>;
+          <b className={b.settled&&showMoney ? (b.payout > 0 ? "text-primary" : "text-destructive") : ""}>{b.settled&&showMoney ? (b.payout > 0 ? `+${vnd(b.payout)}${b.bonus > 0 ? ` (chia ${vnd(b.bonus)})` : ""}` : `-${vnd(b.amount)}`) : vnd(b.amount)}</b></p>;
       })}
     </div>
   );
@@ -66,15 +71,19 @@ function TaiXiu({ profiles, amount, allIn, pending, onBet }: BetProps) {
   const economy = useEconomySummary();
   const tax = incrementalTax(economy.data?.income ?? 0, amount, economy.data?.newcomer ?? false, economy.data?.policy.relief_multiplier ?? 0.8);
   const s = roundState("taixiu");
-  const { bets, result } = useRound("taixiu", s.round);
-  useSettle("taixiu", s.round, s.betting);
-  const reveal = !s.betting && s.phaseT >= 6 && result;
+  const { bets, result, driver } = useRound("taixiu", s.round);
+  useSettle("taixiu", s.round, s.betting,driver);
+  const [openedRound,setOpenedRound]=useState(-1);
+  const ready = !s.betting && s.phaseT>=RESULT_SECONDS && !!result;
+  const opened=openedRound===s.round || (!s.betting&&s.phaseT>=PAYOUT_SECONDS-2);
+  const reveal = ready&&opened;
   const sum = (side: string) => bets.filter((b) => b.pick === side).reduce((a, b) => a + Number(b.amount), 0);
   const dice = (result?.["dice"] as number[] | undefined) ?? [];
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between"><b>Ván #{s.round % 10000}</b><span className={`rounded-full px-3 py-0.5 text-sm font-bold ${s.betting ? "bg-primary text-primary-foreground" : "bg-destructive text-destructive-foreground"}`}>{s.betting ? `Đặt cửa · ${s.left}s` : `${reveal ? "Kết quả" : "Đang lắc"} · ${s.left}s`}</span></div>
-      <DiceBowl phase={s.betting ? "bet" : reveal ? "show" : "roll"} dice={dice} />
+      <DiceBowl phase={s.betting ? "bet" : ready ? "show" : "roll"} dice={dice} covered={!reveal} onOpen={()=>setOpenedRound(s.round)} />
+      {ready&&!opened && <Button variant="outline" className="w-full" onClick={()=>setOpenedRound(s.round)}>Mở bát của tôi</Button>}
       {reveal && <p className="text-center font-bold">Tổng {String(result["sum"])} — {result["result"] === "tai" ? "TÀI" : result["result"] === "xiu" ? "XỈU" : "BỘ BA (nhà cái ăn)"}</p>}
       <div className="grid grid-cols-2 gap-2">
         {(["tai", "xiu"] as const).map((side) => (
@@ -84,15 +93,16 @@ function TaiXiu({ profiles, amount, allIn, pending, onBet }: BetProps) {
         ))}
       </div>
       <p className="text-[11px] text-muted-foreground">{allIn ? "Bạn đang chọn All-in: toàn bộ tiền mặt sẽ được đặt vào cửa đã chọn." : <>Thắng x2, dự kiến nhận {vnd(amount * 2 - tax)} · thuế lãi {vnd(tax)}. Vốn cược không chịu thuế.</>}</p>
-      <BetList bets={bets} profiles={profiles} label={(p) => (p === "tai" ? "Tài" : "Xỉu")} />
-      <History game="taixiu" round={s.round} />
+      {reveal && !payoutVisible(s.phaseT,opened) && <p className="text-center text-xs text-muted-foreground">Đang tính tiền thưởng…</p>}
+      <BetList bets={bets} profiles={profiles} showMoney={payoutVisible(s.phaseT,opened)} label={(p) => (p === "tai" ? "Tài" : "Xỉu")} />
+      <History game="taixiu" round={s.round} showCurrent={reveal} />
     </div>
   );
 }
 
-function History({ game, round }: { game: "taixiu" | "baucua"; round: number }) {
+function History({ game, round,showCurrent=false }: { game: "taixiu" | "baucua"; round: number;showCurrent?:boolean }) {
   const h = useQuery({ queryKey: ["history", game, round], queryFn: async () => (await supabase.from("game_rounds").select("round,result").eq("game", game).lt("round", round + 1).order("round", { ascending: false }).limit(20)).data ?? [] });
-  const rows = (h.data ?? []).filter((r) => r.round < round || !roundState(game).betting);
+  const rows = (h.data ?? []).filter((r) => r.round < round || showCurrent);
   const tai = rows.filter((r) => (r.result as Record<string, unknown>)["result"] === "tai").length;
   return (
     <div className="space-y-1.5 rounded-xl border bg-background/60 p-2">
@@ -111,8 +121,8 @@ function History({ game, round }: { game: "taixiu" | "baucua"; round: number }) 
 
 function BauCua({ profiles, allIn, pending, onBet }: BetProps) {
   const s = roundState("baucua");
-  const { bets, result } = useRound("baucua", s.round);
-  useSettle("baucua", s.round, s.betting);
+  const { bets, result,driver } = useRound("baucua", s.round);
+  useSettle("baucua", s.round, s.betting,driver);
   const reveal = !s.betting && s.phaseT >= 6 && result;
   const dice = (result?.["dice"] as number[] | undefined) ?? [];
   const faces = (result?.["faces"] as string[] | undefined) ?? [];
@@ -133,8 +143,8 @@ function BauCua({ profiles, allIn, pending, onBet }: BetProps) {
         })}
       </div>
       <p className="text-[11px] text-muted-foreground">Lắc 3 xúc xắc. Con bạn chọn ra 1 viên: nhận x2, 2 viên: x3, 3 viên: x4 (tính cả vốn). Không ra: mất cược. Tiền lãi chịu thuế lũy tiến 0–9%, không tính vốn; dưới 10 triệu lãi/ngày được miễn. Được đặt nhiều con trong một ván.</p>
-      <BetList bets={bets} profiles={profiles} label={label} />
-      <History game="baucua" round={s.round} />
+      <BetList bets={bets} profiles={profiles} showMoney={s.phaseT>=PAYOUT_SECONDS&&!s.betting} label={label} />
+      <History game="baucua" round={s.round} showCurrent={!!reveal} />
     </div>
   );
 }
@@ -144,8 +154,8 @@ function Horses({ profiles, amount, allIn, pending, onBet }: BetProps) {
   const economy = useEconomySummary();
   const tax = incrementalTax(economy.data?.income ?? 0, amount * 3.5, economy.data?.newcomer ?? false, economy.data?.policy.relief_multiplier ?? 0.8);
   const s = roundState("horse");
-  const { bets, result } = useRound("horse", s.round);
-  useSettle("horse", s.round, s.betting);
+  const { bets, result,driver } = useRound("horse", s.round);
+  useSettle("horse", s.round, s.betting,driver);
   const order = (result?.["order"] as number[] | undefined) ?? [];
   const t = s.betting || !order.length ? 0 : Math.min(1, s.phaseT / 25);
   return (
@@ -168,7 +178,7 @@ function Horses({ profiles, amount, allIn, pending, onBet }: BetProps) {
         {[1, 2, 3, 4, 5].map((h) => <Button type="button" key={h} disabled={!s.betting || pending} onClick={() => onBet(String(h), s.round)} className="rounded-lg border-2 py-1.5 text-sm font-bold disabled:opacity-40" style={{ borderColor: HORSE_COLORS[h - 1] }}>{allIn ? "ALL-IN " : "🐎"}{h}</Button>)}
       </div>
       <p className="text-[11px] text-muted-foreground">{allIn ? "Bạn đang chọn All-in: toàn bộ tiền mặt sẽ được đặt vào ngựa đã chọn." : <>Ngựa về nhất x4,5, dự kiến nhận {vnd(Math.round(amount * 4.5) - tax)} · thuế lãi {vnd(tax)}.</>}</p>
-      <BetList bets={bets} profiles={profiles} label={(p) => `Ngựa ${p}`} />
+      <BetList bets={bets} profiles={profiles} showMoney={t>=1} label={(p) => `Ngựa ${p}`} />
     </div>
   );
 }
@@ -223,7 +233,7 @@ export function MiniGames({ profiles, game }: { profiles: Profile[]; game: "taix
   const [pending, setPending] = useState(false);
   const pendingRef = useRef(false);
   const [, tick] = useState(0);
-  useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 500); return () => clearInterval(t); }, []);
+  useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(t); }, []);
   useEffect(() => { setAllIn(false); }, [game]);
 
   const placeBet = async (pick: string, round: number) => {
@@ -269,6 +279,7 @@ export function MiniGames({ profiles, game }: { profiles: Profile[]; game: "taix
     <h2 className="text-base font-bold">{game === "taixiu" ? "🎲 Tài xỉu" : game === "baucua" ? "🦀 Bầu cua tôm cá" : game === "horse" ? "🐎 Đua ngựa" : "📈 Chứng khoán"}</h2>
     {game !== "stock" && <>
       <label className="block space-y-1 text-xs text-muted-foreground"><span>{allIn ? "All-in dùng toàn bộ tiền mặt" : "Tiền cược mỗi cửa (VNĐ ảo)"}</span><input aria-label="Tiền cược" inputMode="numeric" disabled={allIn || pending} className="h-10 w-full rounded-lg border bg-background px-3 text-sm text-foreground disabled:opacity-50" value={allIn ? "TOÀN BỘ TIỀN MẶT" : amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} /></label>
+      <div className="flex flex-wrap gap-1">{BET_CHIPS.map(chip=><Button key={chip} variant={Number(amount)===chip?"default":"outline"} size="sm" disabled={allIn||pending} className="px-2 text-xs" onClick={()=>setAmount(String(chip))}>{vnd(chip)}</Button>)}</div>
       <div className="rounded-xl border bg-card p-2">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0"><b className="text-sm">All-in toàn bộ tiền mặt</b><p className="text-[11px] text-muted-foreground">All-in luôn thua; 1/3 tiền được chia cho các cửa thắng, phần còn lại vào kho bạc.</p></div>

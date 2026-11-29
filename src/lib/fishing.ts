@@ -17,7 +17,7 @@ export const FISH = [
 ] as const;
 export const RARITY = ["", "Phổ biến", "Không thường gặp", "Hiếm", "Đặc biệt"];
 export const HOOK_WINDOW_MS = 2400;
-export function hookStage(now: number, biteAt: number): "reeling" | "missed" { return now >= biteAt && now <= biteAt + HOOK_WINDOW_MS ? "reeling" : "missed"; }
+export function hookStage(now: number, biteAt: number): "caught" | "missed" { return now >= biteAt && now <= biteAt + HOOK_WINDOW_MS ? "caught" : "missed"; }
 export function targetZone(elapsed: number, rarity: number, rod: number, seed: number) {
   return { center: 0.5 + Math.sin(elapsed * (0.75 + rarity * 0.12) + seed) * 0.26, width: 0.34 - rarity * 0.025 + (rod - 1) * 0.025 };
 }

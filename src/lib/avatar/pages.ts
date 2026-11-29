@@ -1,0 +1,12 @@
+import page0 from "@/assets/avatar/clothes/clothes-0.png.asset.json";
+import page1 from "@/assets/avatar/clothes/clothes-1.png.asset.json";
+import page2 from "@/assets/avatar/clothes/clothes-2.png.asset.json";
+import page3 from "@/assets/avatar/clothes/clothes-3.png.asset.json";
+import page4 from "@/assets/avatar/clothes/clothes-4.png.asset.json";
+import page5 from "@/assets/avatar/clothes/clothes-5.png.asset.json";
+import page6 from "@/assets/avatar/clothes/clothes-6.png.asset.json";
+import page7 from "@/assets/avatar/clothes/clothes-7.png.asset.json";
+import page8 from "@/assets/avatar/clothes/clothes-8.png.asset.json";
+import page9 from "@/assets/avatar/clothes/clothes-9.png.asset.json";
+import page10 from "@/assets/avatar/clothes/clothes-10.png.asset.json";
+export const avatarPages = [page0.url,page1.url,page2.url,page3.url,page4.url,page5.url,page6.url,page7.url,page8.url,page9.url,page10.url];

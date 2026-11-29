@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import lake from "@/assets/fishing-lake.png.asset.json";
+import lakeside from "@/assets/avatar/avatar-lakeside-tiles.png.asset.json";
 import { OUTFIT_COLOR } from "@/lib/fashion";
 import { targetZone, type FishingSession, type FishingStage } from "@/lib/fishing";
 import { Nameplate } from "./nameplate";
@@ -78,6 +79,7 @@ export function FishingScene({ stage, aim, session, username, title = null, outf
   }, [outfit]);
   return <div data-nameplate-viewport className="absolute inset-0 overflow-hidden">
     <img src={lake.url} alt="Hồ câu xanh ngọc với cầu gỗ, hoa sen và đồi núi Việt Nam" className="h-full w-full object-cover" />
+    <svg aria-hidden="true" viewBox="0 0 48 96" className="pointer-events-none absolute bottom-[12%] left-0 h-28 w-14 [image-rendering:pixelated]"><image href={lakeside.url} width={144} height={384}/></svg>
     <canvas ref={canvas} aria-label="Điểm thả câu" onClick={(e) => { if (stage !== "idle" && stage !== "missed" && stage !== "caught") return; const r = e.currentTarget.getBoundingClientRect(); onAim(Math.max(0, Math.min(2, Math.round(((e.clientX - r.left) / r.width - 0.48) / 0.17)))); }} className="absolute inset-0 h-full w-full" />
     <div className="fishing-local-name pointer-events-none absolute -translate-x-1/2"><Nameplate name={username} title={title} mine icon="🎣" /></div>
     {anglers.map((angler, i) => <div key={angler.id} className="fishing-remote-name pointer-events-none absolute -translate-x-1/2 -translate-y-full" style={{ left: `${(0.5 + (i % 2) * 0.3) * 100}%`, top: `calc(${(0.31 + Math.floor(i / 2) * 0.2) * 100}% - 27px)` }}><Nameplate name={angler.name} title={angler.title} icon="🎣" /></div>)}

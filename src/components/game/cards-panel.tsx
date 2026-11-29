@@ -27,10 +27,10 @@ function CardFace({ c, on, onClick }: { c: number; on?: boolean; onClick?: () =>
   );
 }
 
-export function CardsPanel({ me, profiles }: { me: string; profiles: Profile[] }) {
+export function CardsPanel({ me, profiles, initialTableId=null }: { me: string; profiles: Profile[]; initialTableId?:string|null }) {
   const qc = useQueryClient();
   const act = useServerFn(cardAction);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(initialTableId);
   const [game, setGame] = useState<CardGame>("tienlen");
   const [stake, setStake] = useState("1000000");
   const [pick, setPick] = useState<number[]>([]);
@@ -53,12 +53,6 @@ export function CardsPanel({ me, profiles }: { me: string; profiles: Profile[] }
     return profiles.find((p) => p.id === id);
   };
   useEffect(() => { setPick([]); }, [table?.id, table?.turn, table?.updated_at]);
-
-  useEffect(() => {
-    if (!table) return;
-    const iv = setInterval(() => { act({ data: { action: "npc_tick", tableId: table.id } }).catch(() => null); }, 2000);
-    return () => clearInterval(iv);
-  }, [table?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!table) return (
     <>

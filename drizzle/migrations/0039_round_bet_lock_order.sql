@@ -1,0 +1,5 @@
+DO $$ DECLARE def text; BEGIN
+SELECT pg_get_functiondef('public.place_round_bet(text,text,bigint,boolean,bigint,uuid)'::regprocedure) INTO def;
+def:=replace(def,'PERFORM public.g_assert_active(uid); PERFORM 1 FROM public.profiles WHERE id=uid FOR UPDATE;','PERFORM public.g_assert_active(uid);');
+def:=replace(def,'PERFORM pg_advisory_xact_lock_shared(hashtext(_game),r::integer);','PERFORM pg_advisory_xact_lock_shared(hashtext(_game),r::integer); PERFORM 1 FROM public.profiles WHERE id=uid FOR UPDATE; IF _request IS NOT NULL THEN SELECT * INTO previous FROM public.round_bets WHERE user_id=uid AND request_id=_request; IF FOUND THEN IF previous.game IS DISTINCT FROM _game OR previous.pick IS DISTINCT FROM _pick OR previous.all_in IS DISTINCT FROM coalesce(_all_in,false) THEN RAISE EXCEPTION ''Yêu cầu cược đã được dùng''; END IF; RETURN jsonb_build_object(''round'',previous.round,''id'',previous.id,''amount'',previous.amount,''all_in'',previous.all_in); END IF; END IF;');
+EXECUTE def; END $$;

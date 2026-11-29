@@ -4,7 +4,7 @@ import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitImpl } from "three-stdlib";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Plot, Terrain } from "@/lib/game";
+import type { Plot, Terrain, BuildingType } from "@/lib/game";
 import { GRID, gameHour, weatherAt } from "@/lib/game";
 import { Chibi } from "./chibi";
 import type { Emote, Look } from "@/lib/fashion";
@@ -274,7 +274,7 @@ function Person({ a, me, moving, bubble }: { a: Avatar; me?: boolean; moving?: b
 }
 
 // Your own character: moves with WASD / arrow keys, camera follows, position is shared with players in the same province.
-function Player({ me, province, limit, bubbles }: { me: Avatar; province: number; limit: number; bubbles: Record<string, string> }) {
+function Player({ me, province, limit, bubbles, zone, onPlayer }: { me: Avatar; province: number; limit: number; bubbles: Record<string, string>;zone:string;onPlayer:(id:string)=>void }) {
   const [moving, setMoving] = useState(false);
   const movingRef = useRef(false);
   const ref = useRef<THREE.Group>(null);
@@ -286,7 +286,7 @@ function Player({ me, province, limit, bubbles }: { me: Avatar; province: number
   const last = useRef(0);
   const meRef = useRef(me); meRef.current = me;
   useEffect(() => {
-    const ch = supabase.channel(`walk-${province}`, { config: { broadcast: { self: false } } });
+    const ch = supabase.channel(`walk-${province}-${zone}`, { config: { broadcast: { self: false } } });
     ch.on("broadcast", { event: "pos" }, ({ payload }) => { const r = payload as Remote; if (r.id === meRef.current.id) return; const old = remote.current.get(r.id); const emoteAt = r.emoteId && r.emoteId !== old?.emoteId ? performance.now() : old?.emoteAt ?? 0; remote.current.set(r.id, { ...r, emoteAt, t: Date.now() }); }).subscribe();
     chan.current = ch;
     const iv = setInterval(() => {
@@ -295,7 +295,7 @@ function Player({ me, province, limit, bubbles }: { me: Avatar; province: number
       setOthers([...remote.current.values()]);
     }, 200);
     return () => { clearInterval(iv); supabase.removeChannel(ch); remote.current.clear(); };
-  }, [province]);
+  }, [province,zone]);
   useFrame((_, d) => {
     const g = ref.current; if (!g) return;
     const dt = Math.min(d, 0.05);
@@ -332,7 +332,7 @@ function Player({ me, province, limit, bubbles }: { me: Avatar; province: number
   return (<>
     <group ref={ref} position={[SIZE / 2, 0, SIZE / 2]}><Person a={me} me moving={moving} bubble={bubbles[me.id]} /></group>
     {moveTarget.on && <mesh position={[moveTarget.x, 0.01, moveTarget.z]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.08, 0.12, 24]} /><meshBasicMaterial color="#f2b632" /></mesh>}
-    {others.map((o) => <group key={o.id} position={[o.x, 0, o.z]} rotation={[0, o.ry, 0]}><Person a={o} moving={!!o.moving} bubble={bubbles[o.id]} /></group>)}
+    {others.map((o) => <group key={o.id} position={[o.x, 0, o.z]} rotation={[0, o.ry, 0]} onClick={e=>{e.stopPropagation();onPlayer(o.id);}}><Person a={o} moving={!!o.moving} bubble={bubbles[o.id]} /></group>)}
   </>);
 }
 
@@ -364,9 +364,9 @@ function Stage({ x, z }: { x: number; z: number }) {
   );
 }
 
-export default function City3D({ plots, me, selected, onSelect, decor, avatar, province, concert, bubbles, paused = false, controlsEnabled = true }: {
+export default function City3D({ plots, me, selected, onSelect, decor, avatar, province, concert, bubbles, paused = false, controlsEnabled = true, zone="city",onPlayer }: {
   plots: Plot[]; me: string; selected: number | null; onSelect: (id: number) => void;
-  decor: { plot_id: number; slot: number; item_id: string }[]; avatar: Avatar; province: number; concert: boolean; bubbles: Record<string, string>; paused?: boolean; controlsEnabled?: boolean;
+  decor: { plot_id: number; slot: number; item_id: string }[]; avatar: Avatar; province: number; concert: boolean; bubbles: Record<string, string>; paused?: boolean; controlsEnabled?: boolean;zone?:string;onPlayer:(id:string)=>void;
 }) {
   const off = ((GRID - 1) * SIZE) / 2;
   const labelPortal = useRef<HTMLDivElement>(null);
@@ -402,7 +402,13 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.16, 0]} receiveShadow onClick={(e) => { e.stopPropagation(); moveTarget.x = e.point.x; moveTarget.z = e.point.z; moveTarget.on = true; burst.x = e.point.x; burst.z = e.point.z; burst.t = performance.now() / 1000 - startT; }}>
           <planeGeometry args={[90, 90]} /><meshStandardMaterial color="#ffffff" map={grass} roughness={1} />
         </mesh>
-        {plots.map((p) => {
+        {zone!=="city" && <group>
+          <mesh position={[0,-0.1,0]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[16,16]}/><meshStandardMaterial color={zone==="park"?"#6bb67c":zone==="community_farm"?"#a5bc71":"#9ca5bf"}/></mesh>
+          {zone==="park"&&Array.from({length:12},(_,i)=><Tree key={i} x={Math.cos(i*Math.PI/6)*5} z={Math.sin(i*Math.PI/6)*5}/>)}
+          {zone==="community_farm"&&Array.from({length:9},(_,i)=><group key={i} position={[(i%3)*1.5-1.5,0,Math.floor(i/3)*1.5-1.5]}><mesh><boxGeometry args={[1.2,0.15,1.2]}/><meshStandardMaterial color="#846d49"/></mesh>{[-0.35,0,0.35].map(x=><mesh key={x} position={[x,0.25,0]}><coneGeometry args={[0.12,0.35,6]}/><meshStandardMaterial color="#50a85b"/></mesh>)}</group>)}
+          {zone==="arcade"&&["shop","tower","house"].map((type,i)=><group key={type} position={[(i-1)*3,0,-3]}><Building type={type as BuildingType} level={1} seed={i}/></group>)}
+        </group>}
+        {(zone==="city"?plots:[]).map((p) => {
           const [x, z] = pos(p.id);
           const ring = selected === p.id ? SELECT : p.owner_id === me ? OWN : p.owner_id ? OTHER : null;
           return (
@@ -431,7 +437,7 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
           return [<Tree key={`${p.id}a`} x={x - 0.3} z={z - 0.2} />, <Tree key={`${p.id}b`} x={x + 0.3} z={z + 0.3} />, <Tree key={`${p.id}c`} x={x + 0.25} z={z - 0.35} />];
         })}
         {concert && <Stage x={0} z={off + SIZE * 1.4} />}
-        <Player me={avatar} province={province} limit={off + SIZE} bubbles={bubbles} />
+        <Player me={avatar} province={province} limit={off + SIZE} bubbles={bubbles} zone={zone} onPlayer={onPlayer}/>
         <TapBurst />
         <ClockSync />
         <OrbitControls makeDefault maxPolarAngle={1.25} minDistance={4} maxDistance={32} enablePan />

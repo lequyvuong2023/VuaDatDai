@@ -1,4 +1,4 @@
-import atlas from "@/assets/avatar/farm-atlas.png.asset.json";
+import atlas from "@/assets/avatar/farm-atlas-large.png.asset.json";
 import map from "@/assets/avatar/farm-atlas-map.json";
 
 export function AvatarSprite({ id, className = "size-16" }: { id: number; className?: string }) {

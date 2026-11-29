@@ -1,0 +1,4 @@
+DO $$ DECLARE def text; BEGIN
+SELECT pg_get_functiondef('public.fishing_action(text,text,text,boolean,uuid,uuid)'::regprocedure) INTO def;
+def:=replace(def,'IF n<s.bite_at OR n>s.bite_at+interval ''2.4 seconds'' THEN s.stage:=''missed''; ELSE s.stage:=''reeling''; s.hook_at:=n; s.last_step:=n; END IF;','IF n<s.bite_at OR n>s.bite_at+interval ''2.4 seconds'' THEN s.stage:=''missed''; ELSE s.stage:=''caught''; s.hook_at:=n; s.last_step:=n; s.progress:=1; INSERT INTO public.fishing_catches(user_id,session_id,fish_id,size_cm,value) VALUES(uid,s.id,s.fish_id,s.size_cm,round(f.price*(0.7+0.6*(s.size_cm-f.min_cm)::numeric/greatest(1,f.max_cm-f.min_cm)))) ON CONFLICT(session_id) DO NOTHING; END IF;');
+EXECUTE def; END $$;

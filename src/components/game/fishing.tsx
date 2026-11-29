@@ -109,6 +109,7 @@ export function Fishing({ me, profiles, bubbles, onClose }: { me: string; profil
       const s = selectedBait ? await supabase.rpc("fishing_action", { _action: what, _bait: selectedBait }).then(({ data, error }) => { if (error) throw new Error(error.message); return data as unknown as FishingSession; }) : await action(what, id);
       if (what === "cast" && live.current) { setStage("casting"); timer.current = setTimeout(() => { if (live.current) setStage(s.stage); }, 750); }
       if (["cast", "sell", "keep", "upgrade", "bait"].includes(what)) refresh();
+      if(what==="hook" && s.stage==="caught")refresh();
       if (what === "sell") { toast.success("Cá đã bán, tiền đã vào tài khoản"); if (id === session?.catch?.id) { setStage("idle"); setSession(null); } }
       if (what === "keep") { toast.success("Đã lưu cá vào bể"); if (id === session?.catch?.id) { setStage("idle"); setSession(null); } }
       if (what === "abort") { hold.current = false; setStage("idle"); }

@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { HAND_SIZE, beats, classify, findMove, nextSeat, shuffledDeck, type CardGame, type Combo } from "./cards";
 import { NPCS, NPC_JOIN_MS, NPC_THINK_MS, isNpc } from "./npc";
 import { skipCardTurn, turnExpired, turnStart } from "./turns";
+import { validStake } from "./betting";
 
 const Input = z.object({
   action: z.enum(["create", "join", "leave", "start", "play", "pass", "timeout", "npc_tick", "bao_sam"]),
@@ -28,7 +29,7 @@ export const cardAction = createServerFn({ method: "POST" })
 
     if (data.action === "create") {
       const stake = data.stake ?? 0;
-      if (stake < 100_000 || stake > 500_000_000) return fail("Tiền cược từ 100 nghìn đến 500 triệu");
+      if (!validStake(stake)) return fail("Tiền cược từ 100 nghìn đến 50 tỷ");
       const { data: t, error } = await db.from("card_tables").insert({
         game: data.game ?? "tienlen", stake, name: (data.name ?? "").trim() || "Bàn mới", created_by: uid, seats: [uid, null, null, null] as unknown as string[],
       }).select("id").single();

@@ -1259,6 +1259,7 @@ export type Database = {
           coins: number
           created_at: string
           edu_level: number
+          gems: number
           glasses: string | null
           hat: string | null
           id: string
@@ -1285,6 +1286,7 @@ export type Database = {
           school_repeats: number
           school_started: string | null
           shoes: string | null
+          social_zone: string
           steal_day: string | null
           steals_today: number
           stolen_unaudited: number
@@ -1304,6 +1306,7 @@ export type Database = {
           coins?: number
           created_at?: string
           edu_level?: number
+          gems?: number
           glasses?: string | null
           hat?: string | null
           id: string
@@ -1330,6 +1333,7 @@ export type Database = {
           school_repeats?: number
           school_started?: string | null
           shoes?: string | null
+          social_zone?: string
           steal_day?: string | null
           steals_today?: number
           stolen_unaudited?: number
@@ -1349,6 +1353,7 @@ export type Database = {
           coins?: number
           created_at?: string
           edu_level?: number
+          gems?: number
           glasses?: string | null
           hat?: string | null
           id?: string
@@ -1375,6 +1380,7 @@ export type Database = {
           school_repeats?: number
           school_started?: string | null
           shoes?: string | null
+          social_zone?: string
           steal_day?: string | null
           steals_today?: number
           stolen_unaudited?: number
@@ -1617,6 +1623,96 @@ export type Database = {
         }
         Relationships: []
       }
+      social_challenges: {
+        Row: {
+          created_at: string
+          expires_at: string
+          game: string
+          id: string
+          receiver_id: string
+          sender_id: string
+          stake: number
+          status: string
+          table_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string
+          game: string
+          id?: string
+          receiver_id: string
+          sender_id: string
+          stake?: number
+          status?: string
+          table_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          game?: string
+          id?: string
+          receiver_id?: string
+          sender_id?: string
+          stake?: number
+          status?: string
+          table_id?: string | null
+        }
+        Relationships: []
+      }
+      social_gifts: {
+        Row: {
+          cost: number
+          created_at: string
+          gift: string
+          id: string
+          receiver_id: string
+          sender_id: string
+        }
+        Insert: {
+          cost?: number
+          created_at?: string
+          gift: string
+          id?: string
+          receiver_id: string
+          sender_id: string
+        }
+        Update: {
+          cost?: number
+          created_at?: string
+          gift?: string
+          id?: string
+          receiver_id?: string
+          sender_id?: string
+        }
+        Relationships: []
+      }
+      social_links: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          receiver_id: string
+          sender_id: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          receiver_id: string
+          sender_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          receiver_id?: string
+          sender_id?: string
+          status?: string
+        }
+        Relationships: []
+      }
       stock_holdings: {
         Row: {
           cost_basis: number
@@ -1675,6 +1771,21 @@ export type Database = {
           price?: number
           qty?: number
           ticker?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      table_presence: {
+        Row: {
+          seen_at: string
+          user_id: string
+        }
+        Insert: {
+          seen_at?: string
+          user_id: string
+        }
+        Update: {
+          seen_at?: string
           user_id?: string
         }
         Relationships: []
@@ -2092,10 +2203,21 @@ export type Database = {
       send_chat: { Args: { _body: string }; Returns: undefined }
       shop_buy: { Args: { _item: string; _plot?: number }; Returns: number }
       shop_equip: { Args: { _item: string; _kind: string }; Returns: undefined }
+      social_action: {
+        Args: {
+          _action: string
+          _id?: string
+          _key?: string
+          _stake?: number
+          _target?: string
+        }
+        Returns: Json
+      }
       spin_wheel: { Args: never; Returns: Json }
       start_quest: { Args: { _quest: string }; Returns: undefined }
       state_audit: { Args: never; Returns: Json }
       steal: { Args: { _target: string }; Returns: Json }
+      table_heartbeat: { Args: never; Returns: Json }
       trade_stock: {
         Args: { _qty: number; _ticker: string }
         Returns: undefined

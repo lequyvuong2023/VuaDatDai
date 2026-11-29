@@ -267,6 +267,41 @@
       "when": 1795943506201,
       "tag": "0037_avatar_farm",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1795943896612,
+      "tag": "0038_minigame_load_and_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1795943918274,
+      "tag": "0039_round_bet_lock_order",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1795944043749,
+      "tag": "0040_result_before_payout",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1795944103137,
+      "tag": "0041_avatar_social",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1795944461066,
+      "tag": "0042_classic_fishing_hook",
+      "breakpoints": true
     }
   ]
 }

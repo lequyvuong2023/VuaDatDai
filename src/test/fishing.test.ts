@@ -3,7 +3,7 @@ import { FISH, hookStage, reelStep, targetZone, upgradeCost } from "@/lib/fishin
 import { fishingSale } from "@/lib/tax";
 describe("fishing rules", () => {
   it("early hooks miss", () => expect(hookStage(999, 1000)).toBe("missed"));
-  it("hooks in bite window start reeling", () => expect(hookStage(3400, 1000)).toBe("reeling"));
+  it("classic hook catches fish immediately inside the 2.4 second window", () => expect(hookStage(3400, 1000)).toBe("caught"));
   it("late hooks miss", () => expect(hookStage(3401, 1000)).toBe("missed"));
   it("only progress in the target can reach 100 percent", () => {
     const z = targetZone(0, 1, 1, 0);

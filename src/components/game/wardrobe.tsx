@@ -8,6 +8,13 @@ import { vnd } from "@/lib/game";
 import { STYLES, WEAR_KINDS, wear, type Look, type Style, type WearKind } from "@/lib/fashion";
 import { Chibi } from "./chibi";
 import type { Run } from "./ui";
+import { useServerFn } from "@tanstack/react-start";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { avatarCatalog, avatarById } from "@/lib/avatar/catalog";
+import { buyAvatarItem } from "@/lib/avatar.functions";
+import { AvatarLook, ClothingSprite } from "./avatar-look";
 
 type Item = { id: string; kind: string; name: string; icon: string; price: number; style: string | null };
 const FRAME: Record<Style, string> = {
@@ -47,6 +54,8 @@ export function TryOnStage({ look, sparkleKey }: { look: Look; sparkleKey: numbe
 }
 
 export function WardrobePanel({ me, shopIndex, run }: { me: Look; shopIndex: number; run: Run }) {
+  const buyAvatar = useServerFn(buyAvatarItem);
+  const qc = useQueryClient();
   const items = useQuery({ queryKey: ["shopItems"], staleTime: Infinity, queryFn: async () => (await supabase.from("shop_items").select("*").order("sort")).data as Item[] ?? [] });
   const owned = useQuery({ queryKey: ["owned"], queryFn: async () => (await supabase.from("owned_items").select("item_id")).data?.map((r) => r.item_id) ?? [] });
   const [kind, setKind] = useState<WearKind>("outfit");
@@ -55,17 +64,27 @@ export function WardrobePanel({ me, shopIndex, run }: { me: Look; shopIndex: num
   const [sel, setSel] = useState<string | null>(null);
   const [sparkle, setSparkle] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [collection, setCollection] = useState<"modern" | "avatar">("avatar");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
   const savingRef = useRef(false);
   useEffect(() => { setPreview(me); }, [me.outfit, me.pants, me.shoes, me.jewelry, me.hat, me.glasses, me.wings, me.backpack, me.pet]); // eslint-disable-line react-hooks/exhaustive-deps
   const price = (i: Item) => Math.round(i.price * shopIndex);
-  const list = (items.data ?? []).filter((i) => i.kind === kind && (!style || i.style === style));
-  const selItem = (items.data ?? []).find((i) => i.id === sel);
+  const catalog = collection === "avatar" ? avatarCatalog.map(i=>({id:i.id,kind:i.kind,name:i.name,icon:"👗",price:i.price,style:"street"})) : (items.data ?? []).filter(i=>!i.id.startsWith("avatar_"));
+  const list = catalog.filter((i) => i.kind === kind && (!style || i.style === style) && i.name.toLocaleLowerCase("vi").includes(search.toLocaleLowerCase("vi")));
+  const selItem = catalog.find((i) => i.id === sel);
   const has = (id: string) => owned.data?.includes(id);
   const worn = (id: string) => me[kind] === id;
   async function act(i: Item) {
     if (savingRef.current) return;
     savingRef.current = true; setSaving(true);
     try {
+    if(i.id.startsWith("avatar_") && !has(i.id)) {
+      const r=await buyAvatar({data:{id:i.id}});
+      if("error" in r){toast.error(r.error);return;}
+      toast.success(`Đã mua và mặc ${i.name}`);setSparkle(Date.now());
+      await Promise.all([qc.invalidateQueries({queryKey:["profiles"]}),qc.invalidateQueries({queryKey:["owned"]}),qc.invalidateQueries({queryKey:["shopItems"]})]);return;
+    }
     const r = has(i.id)
       ? await run(() => supabase.rpc("shop_equip", { _kind: i.kind, _item: (worn(i.id) ? null : i.id) as string }), worn(i.id) ? "Đã cởi" : "Đã mặc ✨")
       : await run(() => supabase.rpc("shop_buy", { _item: i.id }), "Đã mua và mặc ✨");
@@ -75,8 +94,11 @@ export function WardrobePanel({ me, shopIndex, run }: { me: Look; shopIndex: num
   return (
     <div className="space-y-3">
       <TryOnStage look={preview} sparkleKey={sparkle} />
+      <div className="flex items-center justify-center gap-2"><Button size="sm" variant={collection==="avatar"?"default":"outline"} onClick={()=>{setCollection("avatar");setPage(0);setSel(null);}}>Avatar · {avatarCatalog.length} món</Button><Button size="sm" variant={collection==="modern"?"default":"outline"} onClick={()=>{setCollection("modern");setPage(0);setSel(null);}}>Chibi</Button></div>
+      {collection==="avatar" && <div className="flex justify-center rounded-lg border bg-secondary/40"><AvatarLook look={preview}/></div>}
+      <input aria-label="Tìm trang phục" className="h-10 w-full rounded-lg border bg-background px-3 text-sm" placeholder="Tìm trang phục…" value={search} onChange={e=>{setSearch(e.target.value);setPage(0);}}/>
       <div className="flex gap-1.5 overflow-x-auto pb-1">
-        {WEAR_KINDS.map((k) => <button key={k.kind} type="button" onClick={() => { setKind(k.kind); setSel(null); setPreview(me); }}
+        {WEAR_KINDS.map((k) => <button key={k.kind} type="button" onClick={() => { setKind(k.kind); setSel(null); setPreview(me); setPage(0); }}
           className={`shrink-0 rounded-full border-2 px-3 py-1 text-xs font-bold ${kind === k.kind ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}>{k.icon} {k.name}</button>)}
       </div>
       <div className="flex flex-wrap gap-1.5">
@@ -85,18 +107,19 @@ export function WardrobePanel({ me, shopIndex, run }: { me: Look; shopIndex: num
       </div>
       <div className="grid grid-cols-3 gap-2">
         {list.length === 0 && <p className="col-span-3 text-center text-xs text-muted-foreground">Chưa có món nào ở mục này.</p>}
-        {list.map((i) => {
+        {list.slice(page*30,(page+1)*30).map((i) => {
           const st = (i.style ?? "street") as Style;
           return <button key={i.id} type="button" onClick={() => { setSel(i.id); setPreview(wear(me, kind, i.id)); }}
             className={`relative rounded-2xl border-2 p-2 text-center shadow-tile transition active:scale-95 ${FRAME[st]} ${sel === i.id ? "-translate-y-1 ring-4 ring-primary/50" : ""}`}>
             <span className={`absolute left-1 top-1 rounded-full px-1.5 text-[9px] font-bold text-foreground ${BADGE[st]}`}>{STYLES[st].name}</span>
             {worn(i.id) && <span className="absolute right-1 top-1 rounded-full bg-primary px-1.5 text-[9px] font-bold text-primary-foreground">Đang mặc</span>}
-            <span className="mt-3 block text-3xl drop-shadow">{i.icon}</span>
+            <span className="mt-3 flex h-16 items-center justify-center text-3xl drop-shadow">{avatarById.get(i.id) ? <ClothingSprite item={avatarById.get(i.id) as NonNullable<ReturnType<typeof avatarById.get>>}/> : i.icon}</span>
             <span className="block truncate text-[11px] font-bold">{i.name}</span>
             <span className="block text-[10px] text-muted-foreground">{has(i.id) ? "Đã có" : vnd(price(i))}</span>
           </button>;
         })}
       </div>
+      {list.length>30 && <div className="flex items-center justify-between"><Button variant="outline" size="sm" disabled={page===0} onClick={()=>setPage(n=>n-1)}>←</Button><span className="text-xs">{page+1}/{Math.ceil(list.length/30)} · {list.length} món</span><Button variant="outline" size="sm" disabled={(page+1)*30>=list.length} onClick={()=>setPage(n=>n+1)}>→</Button></div>}
       {selItem && (
         <div className="sticky bottom-0 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border-2 bg-card p-2 shadow-card">
           <p className="min-w-0 truncate text-sm font-bold">{selItem.icon} {selItem.name}</p>

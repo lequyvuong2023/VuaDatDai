@@ -8,7 +8,7 @@ import { npcEconomy } from "@/lib/economy.functions";
 export function useGameData(uid: string) {
   const qc = useQueryClient();
   const profiles = useQuery({ queryKey: ["profiles"], queryFn: async () => {
-    const { data, error } = await supabase.from("profiles").select("id,username,coins,savings,job,quest_id,quest_ends_at,quests_done,player_code,banned,edu_level,school_level,school_started,school_day,school_done_today,school_repeats,approved,province,outfit,vehicle,pants,shoes,jewelry,jail_until,title,last_spin,hat,glasses,wings,backpack,pet");
+    const { data, error } = await supabase.from("profiles").select("id,username,coins,savings,job,quest_id,quest_ends_at,quests_done,player_code,banned,edu_level,school_level,school_started,school_day,school_done_today,school_repeats,approved,province,outfit,vehicle,pants,shoes,jewelry,jail_until,title,last_spin,hat,glasses,wings,backpack,pet,social_zone,gems");
     if (error) throw error; return data;
   }});
   const province = profiles.data?.find((p) => p.id === uid)?.province;
@@ -70,11 +70,16 @@ export function useGameData(uid: string) {
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "treasury" }, () => bump("treasury"))
       .subscribe();
     // collect rent/interest on the server, then refresh balances
+    let collecting=false;
     const iv = setInterval(async () => {
+      if(collecting || document.visibilityState==="hidden")return;
+      collecting=true;
+      try {
       await Promise.all([supabase.rpc("game_collect"), supabase.rpc("school_sync"), supabase.rpc("treasury_tick"), supabase.rpc("economy_refresh")]);
       qc.invalidateQueries({ queryKey: ["profiles"] });
       qc.invalidateQueries({ queryKey: ["loans", uid] });
-    }, 5000);
+      } finally {collecting=false;}
+    }, 15000);
     const mk = setInterval(async () => {
       await Promise.all([adjustMarket({ data: {} }).catch(() => null), npcEconomy().catch(() => null)]);
       qc.invalidateQueries({ queryKey: ["market"] });

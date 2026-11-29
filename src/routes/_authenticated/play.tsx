@@ -8,6 +8,7 @@ import { BoardsPanel } from "@/components/game/boards-panel";
 import { MiniGames } from "@/components/game/minigames";
 import { Button } from "@/components/ui/button";
 import { Pencil } from "lucide-react";
+import { SocialPanel } from "@/components/game/social";
 import { RenameDialog } from "@/components/game/rename-dialog";
 import { WeeklyTitlePanel } from "@/components/game/weekly-titles";
 import { useWeeklyTitles } from "@/hooks/use-weekly-titles";
@@ -77,6 +78,8 @@ function Play() {
   useTableDriver();
   useAchievements(me);
   const [active, setActive] = useState<Feature | null>(null);
+  const [challengeTable,setChallengeTable]=useState<string|null>(null);
+  const [socialTarget,setSocialTarget]=useState<string|null>(null);
   const [menu, setMenu] = useState(true);
   const [renaming, setRenaming] = useState(false);
   const [noticeOff, setNoticeOff] = useState<string | null>(null);
@@ -171,7 +174,7 @@ function Play() {
       <section className={`absolute inset-0 ${active !== null ? "invisible" : ""}`}>
         <Suspense fallback={<div className="flex h-full items-center justify-center bg-sky">Đang dựng thành phố…</div>}>
           <City3D plots={plots} me={me} selected={sel} onSelect={onSelect}
-            decor={d.decor.data ?? []} avatar={avatar} province={province} concert={!!concert && concert.province === province} bubbles={bubbles} paused={active !== null} controlsEnabled={!menu && active === null} />
+            decor={d.decor.data ?? []} avatar={avatar} province={province} concert={!!concert && concert.province === province} bubbles={bubbles} paused={active !== null} controlsEnabled={!menu && active === null} zone={meP.social_zone} onPlayer={setViewing} />
         </Suspense>
         {concert && <ConcertBar title={concert.title} where={PROVINCES[concert.province ?? 0]?.name ?? ""} song={SONGS[concert.song ?? 0] ?? SONGS[0]!} />}
         {meP.jail_until && <JailBanner until={meP.jail_until} />}
@@ -276,8 +279,8 @@ function Play() {
             {active === "map" && <MapPanel province={province} coins={Number(meP.coins)} run={run} />}
             {(active === "company" || active === "corp") && <CompanyPanel me={me} towers={towers} profiles={profiles} demand={(d.market.data?.demand ?? {}) as Record<string, number>} note={d.market.data?.npc_note ?? null} run={run} />}
             {active === "shop" && <><p className="rounded-lg bg-secondary p-2 text-xs">Cửa hàng dùng tiền ảo trong game. Game không nhận nạp tiền thật.</p><ShopPanel me={meP} myPlots={myPlots} shopIndex={Number(d.market.data?.shop_index ?? 1)} run={run} /></>}
-            {active === "cards" && <CardsPanel me={me} profiles={profiles} />}
-            {active === "boards" && <BoardsPanel me={me} profiles={profiles} />}
+            {active === "cards" && <CardsPanel me={me} profiles={profiles} initialTableId={challengeTable} />}
+            {active === "boards" && <BoardsPanel me={me} profiles={profiles} initialTableId={challengeTable} />}
             {active === "stock" && <MiniGames game="stock" profiles={profiles} />}
             {active === "wardrobe" && <WardrobePanel me={{ outfit: meP.outfit, pants: meP.pants, shoes: meP.shoes, jewelry: meP.jewelry, hat: meP.hat, glasses: meP.glasses, wings: meP.wings, backpack: meP.backpack, pet: meP.pet }} shopIndex={Number(d.market.data?.shop_index ?? 1)} run={run} />}
             {active === "home" && <HomePanel me={me} owner={homeOf ?? me} profiles={profiles} run={run} onVisit={(id) => setHomeOf(id)} />}
@@ -297,7 +300,7 @@ function Play() {
             {active === "admin" && isAdmin && <><Link to="/admin" className="text-sm font-bold text-primary underline">Mở trang quản trị đầy đủ</Link><AdminPanel plots={plots} profiles={profiles} market={d.market.data} run={run} /></>}
             {(active === "stats" || active === "rank") && <><WeeklyTitlePanel me={me} /><RankPanel plots={owned} profiles={profiles} me={me} onView={setViewing} /></>}
             {(active === "stats" || active === "rank") && <GambleRank me={me} onView={setViewing} />}
-            {active === "social" && <Card title="👥 Người chơi">{profiles.filter((p) => p.approved && !p.banned).slice(0, 60).map((p) => <button key={p.id} onClick={() => setViewing(p.id)} className="flex w-full justify-between gap-2 rounded-lg border bg-background/60 px-3 py-1.5 text-left text-sm"><span className="min-w-0 truncate">{p.username} <span className="text-xs text-muted-foreground">{titleLabel(p.title) ?? ""}</span></span><span className="shrink-0 text-xs">📍 {PROVINCES[p.province]?.name}</span></button>)}</Card>}
+            {active === "social" && <SocialPanel me={me} initialTarget={socialTarget} profiles={profiles.filter(p=>p.approved&&!p.banned)} onView={setViewing} onChallenge={(id,game)=>{setChallengeTable(id);setActive(game==="sam"||game==="tienlen"?"cards":"boards");}} onEmote={key=>setEmote({key,id:Date.now(),at:performance.now()})} onZone={()=>{setActive(null);setMenu(false);}} />}
             {active === "family" && <p className="text-muted-foreground">👨‍👩‍👧 Tính năng Gia đình (kết hôn, con cái, thừa kế) đang được xây dựng.</p>}
             {active === "profile" && <Card title="Tài khoản">
               <p>{meP.username} · ID #{meP.player_code} · {titleLabel(meP.title) ?? "Chưa đeo danh hiệu"}</p>
@@ -311,7 +314,7 @@ function Play() {
           </div>
         </div>
       </div>
-      <ProfileDialog id={viewing} profiles={profiles} plots={owned} onClose={() => setViewing(null)} />
+      <ProfileDialog id={viewing} profiles={profiles} plots={owned} onClose={() => setViewing(null)} onInteract={id=>{setViewing(null);setSocialTarget(id===me?null:id);setActive("social");}} />
       {renaming && <RenameDialog id={me} current={meP.username} coins={Number(meP.coins)} onClose={() => setRenaming(false)} />}
     </main>
   );

@@ -1,11 +1,11 @@
 # Roadmap
 - Ngân sách lượt này: người dùng có 80 credit; tái sử dụng tài nguyên, không gọi AI trong vòng lặp gameplay; không cam kết tổng phí cố định.
-- [ ] Gói Avatar — 1. Nông trại: ảnh đã gửi, gieo/chăm/thu hoạch, vật nuôi, kho/bán/chế biến, thăm và trộm nông sản
-- [ ] Gói Avatar — 2. Kho thời trang: phân loại tài nguyên, shop/tủ đồ, thử đồ và đồng bộ nhân vật
-- [ ] Gói Avatar — 3. Tài xỉu: mở bát riêng, kết quả trước tiền sau, mở cược, dọn phòng trống và giảm tải
-- [ ] Gói Avatar — 4. Tương tác: bạn bè, quà, cảm xúc, thách đấu và khu vực xã hội
-- [ ] Gói Avatar — 5. Nếu còn credit sau bốn phần chính: mix tài nguyên câu cá và giật cá kiểu cũ
-- [ ] Tối ưu minigame khi nhiều ngườ i cùng chơi: giảm chốt ván trùng, truy vấn nặng và timeout máy chủ
+- [x] Gói Avatar — 1. Nông trại: ảnh đã gửi, gieo/chăm/thu hoạch, vật nuôi, kho/bán/chế biến, thăm và trộm nông sản
+- [x] Gói Avatar — 2. Kho thời trang: phân loại 3.672 món hợp lệ, shop/tủ đồ, thử đồ và đồng bộ nhân vật; Chibi hiển thị màu/áo, không chuyển nguyên sprite 2D thành mô hình 360 độ
+- [x] Gói Avatar — 3. Tài xỉu: mở bát riêng, kết quả trước tiền sau, mở cược, dọn phòng trống và giảm tải
+- [x] Gói Avatar — 4. Tương tác: bạn bè, quà, cảm xúc, thách đấu và khu vực xã hội
+- [x] Gói Avatar — 5. Mix ảnh bờ hồ và giật cá 1 chạm kiểu cũ, không gọi kéo cá liên tục
+- [x] Tối ưu minigame khi nhiều người cùng chơi: delta cache, một người dẫn nhịp mỗi bàn, khóa chia sẻ đặt cược và điểm tài sản theo delta
 - [ ] Đọc file danh hiệu đã tải, dịch tên sang tiếng Việt và cập nhật nhãn trong game
 - [x] All-in Tài xỉu/Bầu cua/Đua ngựa: toàn bộ tiền mặt, luôn thua, chia 1/3 cho người thắng; không hiện xác suất
 - [x] Danh hiệu chỉ dành cho top 1 từng bảng tuần; chốt thứ Hai giờ Việt Nam, thu hồi và trao cho top 1 tiếp theo

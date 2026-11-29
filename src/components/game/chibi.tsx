@@ -3,6 +3,8 @@ import { useFrame } from "@react-three/fiber";
 import { Html, Outlines, Sparkles } from "@react-three/drei";
 import * as THREE from "three";
 import { OUTFIT_COLOR, OUTFIT_PATTERN, PANTS_COLOR, SHOES_COLOR, EMOTES, type Look, type Emote, type Pattern } from "@/lib/fashion";
+import { avatarColor, avatarById } from "@/lib/avatar/catalog";
+import { useAvatarTexture } from "./avatar-texture";
 
 // Three-step toon ramp so shapes read as soft-shaded volumes instead of flat fills.
 let ramp: THREE.DataTexture | null = null;
@@ -61,6 +63,8 @@ function Wings({ id }: { id: string }) {
 }
 
 function Hat({ id }: { id: string }) {
+  const avatar = avatarById.get(id);
+  if (avatar) return <group position={[0, 0.31, 0]}><mesh><sphereGeometry args={[0.096, 20, 12, 0, Math.PI*2, 0, Math.PI/2]}/><Toon color={avatar.color}/><Outlines {...LINE}/></mesh></group>;
   if (id === "tai_meo" || id === "tai_tho") {
     const rabbit = id === "tai_tho"; const c = rabbit ? "#ffffff" : "#ffb3c7";
     return <>{[-1, 1].map((s) => <group key={s} position={[s * 0.045, 0.335, 0]} rotation={[0, 0, -s * 0.25]}>
@@ -94,12 +98,14 @@ function Glasses({ id }: { id: string }) {
 export function Chibi({ look, moving = false, emote, emoteAt = 0, sparkle = false }: { look: Look; moving?: boolean; emote?: Emote | null; emoteAt?: number; sparkle?: boolean }) {
   const body = useRef<THREE.Group>(null), legL = useRef<THREE.Group>(null), legR = useRef<THREE.Group>(null), armL = useRef<THREE.Group>(null), armR = useRef<THREE.Group>(null);
   const trail = useRef<THREE.Group>(null);
-  const shirt = OUTFIT_COLOR[look.outfit ?? ""] ?? "#ff7a59";
+  const shirt = avatarColor(look.outfit) ?? OUTFIT_COLOR[look.outfit ?? ""] ?? "#ff7a59";
   const pat = OUTFIT_PATTERN[look.outfit ?? ""];
-  const map = useMemo(() => (pat && typeof document !== "undefined" ? patternTex(pat, shirt) : null), [pat, shirt]);
-  const pants = PANTS_COLOR[look.pants ?? ""] ?? "#4a6bd0";
-  const shoes = SHOES_COLOR[look.shoes ?? ""] ?? "#ffffff";
-  const skirt = look.pants === "vay";
+  const patternMap = useMemo(() => (pat && typeof document !== "undefined" ? patternTex(pat, shirt) : null), [pat, shirt]);
+  const atlasMap = useAvatarTexture(look.outfit);
+  const map = atlasMap ?? patternMap;
+  const pants = avatarColor(look.pants) ?? PANTS_COLOR[look.pants ?? ""] ?? "#4a6bd0";
+  const shoes = avatarColor(look.shoes) ?? SHOES_COLOR[look.shoes ?? ""] ?? "#ffffff";
+  const skirt = look.pants === "vay" || /váy/i.test(avatarById.get(look.pants ?? "")?.name ?? "");
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
     const since = (performance.now() - emoteAt) / 1000;

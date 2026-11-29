@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Btn, Card, MoneyInput, type Run } from "./ui";
 import { TITLE_CATEGORY } from "@/lib/weekly-titles";
 import { WeeklyTitlePanel } from "./weekly-titles";
+import { Button } from "@/components/ui/button";
 
 type Quest = { key: string; label: string; kind: "day" | "week"; goal: number; reward: number; progress: number; claimed: boolean };
 const errMsg = (e: unknown) => (e as { message?: string })?.message ?? "Có lỗi xảy ra";
@@ -82,7 +83,7 @@ export function FunPanel({ me, title, lastSpin, run }: { me: string; title: stri
 
 type Profile = { id: string; username: string; coins: number; savings: number; job: string | null; province: number; player_code: number | null; title?: string | null; quests_done: number };
 
-export function ProfileDialog({ id, profiles, plots, onClose }: { id: string | null; profiles: Profile[]; plots: Plot[]; onClose: () => void }) {
+export function ProfileDialog({ id, profiles, plots, onClose,onInteract }: { id: string | null; profiles: Profile[]; plots: Plot[]; onClose: () => void;onInteract?:(id:string)=>void }) {
   const p = profiles.find((x) => x.id === id);
   const ach = useAchievements(id);
   const lands = plots.filter((x) => x.owner_id === id);
@@ -92,6 +93,7 @@ export function ProfileDialog({ id, profiles, plots, onClose }: { id: string | n
       <DialogContent className="max-w-sm">
         {p && <>
           <DialogHeader><DialogTitle>{p.username}</DialogTitle></DialogHeader>
+          {onInteract&&<Button variant="outline" onClick={()=>onInteract(p.id)}>🤝 Tương tác với {p.username}</Button>}
           {titleLabel(p.title) && <p className="w-fit rounded-md bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">{titleLabel(p.title)}</p>}
           <div className="grid grid-cols-2 gap-2 text-sm">
             <p>ID: <b>#{p.player_code}</b></p><p>📍 {PROVINCES[p.province]?.name}</p>

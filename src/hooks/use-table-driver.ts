@@ -11,8 +11,15 @@ import { turnExpired, turnStart, type TimedGame } from "@/lib/turns";
 export function useTableDriver() {
   const qc = useQueryClient();
   const cards = useServerFn(cardAction), boards = useServerFn(boardAction);
-  const cardTables = useQuery({ queryKey: ["cardTables"], queryFn: async () => (await supabase.from("card_tables").select("*").order("created_at", { ascending: false }).limit(30)).data ?? [], refetchInterval: 5000 });
-  const boardTables = useQuery({ queryKey: ["boardTables"], queryFn: async () => (await supabase.from("board_tables").select("*").order("created_at", { ascending: false }).limit(30)).data ?? [], refetchInterval: 5000 });
+  const cardTables = useQuery({ queryKey: ["cardTables"], queryFn: async () => (await supabase.from("card_tables").select("*").order("created_at", { ascending: false }).limit(30)).data ?? [], refetchInterval: 15000 });
+  const boardTables = useQuery({ queryKey: ["boardTables"], queryFn: async () => (await supabase.from("board_tables").select("*").order("created_at", { ascending: false }).limit(30)).data ?? [], refetchInterval: 15000 });
+  const captained = useRef<{card:string[];board:string[]}>({card:[],board:[]});
+  useEffect(()=>{
+    let alive=true,busy=false;
+    const heartbeat=async()=>{if(busy || document.visibilityState==="hidden")return;busy=true;try{const {data,error}=await supabase.rpc("table_heartbeat");if(alive&&!error&&data)captained.current=data as {card:string[];board:string[]};}finally{busy=false;}};
+    void heartbeat();const t=setInterval(()=>void heartbeat(),15000);
+    return ()=>{alive=false;clearInterval(t);};
+  },[]);
   const latest = useRef({ cardTables: cardTables.data, boardTables: boardTables.data });
   latest.current = { cardTables: cardTables.data, boardTables: boardTables.data };
   useEffect(() => {
@@ -22,12 +29,13 @@ export function useTableDriver() {
   useEffect(() => {
     let busy = false;
     const id = setInterval(async () => {
-      if (busy) return;
+      if (busy || document.visibilityState === "hidden") return;
       busy = true;
       try {
         for (const kind of ["card", "board"] as const) {
           const tables = kind === "card" ? latest.current.cardTables : latest.current.boardTables;
           for (const t of tables ?? []) {
+            if (!captained.current[kind].includes(t.id)) continue;
             const seats = t.seats as (string | null)[];
             const age = Date.now() - Date.parse(t.updated_at);
             const start = turnStart(t.updated_at, "state" in t ? t.state : undefined);

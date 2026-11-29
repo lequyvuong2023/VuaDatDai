@@ -88,10 +88,10 @@ function Ludo({ t, mySeat, go }: { t: Table; mySeat: number; go: (a: Act) => voi
   );
 }
 
-export function BoardsPanel({ me, profiles }: { me: string; profiles: Profile[] }) {
+export function BoardsPanel({ me, profiles, initialTableId=null }: { me: string; profiles: Profile[]; initialTableId?:string|null }) {
   const qc = useQueryClient();
   const act = useServerFn(boardAction);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(initialTableId);
   const [game, setGame] = useState<"xiangqi" | "ludo">("xiangqi");
   const [stake, setStake] = useState("1000000");
   const tables = useQuery({ queryKey: ["boardTables"], queryFn: async () => (await supabase.from("board_tables").select("*").order("created_at", { ascending: false }).limit(30)).data as Table[] ?? [] });

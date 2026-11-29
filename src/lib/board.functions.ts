@@ -5,6 +5,7 @@ import { NPCS, NPC_JOIN_MS, NPC_THINK_MS, isNpc } from "./npc";
 import { initialBoard, isLegal, legalMoves, apply, inCheck, npcMove, type Board, type Side } from "./xiangqi";
 import { hasWon, initialLudo, moveHorse, movable, npcPick, type LudoState } from "./ludo";
 import { followingSeat, turnExpired, turnStart } from "./turns";
+import { validStake } from "./betting";
 
 const Input = z.object({
   action: z.enum(["create", "join", "leave", "start", "move", "roll", "npc_tick", "timeout"]),
@@ -32,7 +33,7 @@ export const boardAction = createServerFn({ method: "POST" })
     if (data.action === "create") {
       const game = data.game ?? "xiangqi";
       const stake = data.stake ?? 0;
-      if (stake < 100_000 || stake > 500_000_000) return fail("Tiền cược từ 100 nghìn đến 500 triệu");
+      if (!validStake(stake)) return fail("Tiền cược từ 100 nghìn đến 50 tỷ");
       const seats = Array(SEATS[game]).fill(null); seats[0] = uid;
       const { data: t, error } = await db.from("board_tables").insert({ game, stake, seats, name: (data.name ?? "").trim() || "Bàn cờ", created_by: uid }).select("id").single();
       return error ? fail("Không tạo được bàn") : { ok: true as const, tableId: t.id };
