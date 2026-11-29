@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Đọc file danh hiệu đã tải, dịch tên sang tiếng Việt và cập nhật nhãn trong game
 - [x] All-in Tài xỉu/Bầu cua/Đua ngựa: toàn bộ tiền mặt, luôn thua, chia 1/3 cho người thắng; không hiện xác suất
 - [x] Danh hiệu chỉ dành cho top 1 từng bảng tuần; chốt thứ Hai giờ Việt Nam, thu hồi và trao cho top 1 tiếp theo
 - [x] Nhãn Avatar cổ điển: danh hiệu cánh vàng, tên viền đậm, theo nhân vật ở thành phố/nhà/câu cá
