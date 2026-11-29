@@ -14,6 +14,7 @@ import { WeeklyTitlePanel } from "@/components/game/weekly-titles";
 import { useWeeklyTitles } from "@/hooks/use-weekly-titles";
 import { canWearWeeklyTitle } from "@/lib/weekly-titles";
 import { useTableDriver } from "@/hooks/use-table-driver";
+import { requestFeatureClose } from "@/lib/feature-close";
 import { Chat } from "@/components/game/chat";
 import { WardrobePanel } from "@/components/game/wardrobe";
 import { HomePanel } from "@/components/game/home";
@@ -88,6 +89,9 @@ function Play() {
   const [emote, setEmote] = useState<{ key: Emote; id: number; at: number } | null>(null);
   const [emoteOpen, setEmoteOpen] = useState(false);
   const [homeOf, setHomeOf] = useState<string | null>(null);
+  const closeFeature = useCallback(() => requestFeatureClose(() => {
+    setActive(null); setChallengeTable(null);
+  }), []);
   useEffect(() => { if (active === "chat") { setChatOpen(true); setMenu(false); setActive(null); } }, [active]);
   useEffect(() => {
     let alive = true;
@@ -104,7 +108,7 @@ function Play() {
     const t = setInterval(pull, 8000);
     return () => { alive = false; clearInterval(t); };
   }, []);
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") setActive(null); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) closeFeature(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [closeFeature]);
   const [sel, setSel] = useState<number | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
   const [bubbles, setBubbles] = useState<Record<string, string>>({});
@@ -269,11 +273,11 @@ function Play() {
       {/* feature window */}
       {active === "fishing" && <Fishing me={me} profiles={profiles} bubbles={bubbles} onClose={() => setActive(null)} />}
       {active === "farm" && <Suspense fallback={<div className="fixed inset-0 z-50 grid place-items-center bg-terrain-plain">Đang vào nông trại…</div>}><Farm me={me} profiles={profiles} onClose={() => setActive(null)} /></Suspense>}
-      <div className={active && active !== "fishing" && active !== "farm" ? "fixed inset-0 z-40 flex items-center justify-center bg-foreground/30 p-2 backdrop-blur-[2px] sm:p-6" : "hidden"} onClick={() => setActive(null)}>
+      <div className={active && active !== "fishing" && active !== "farm" ? "fixed inset-0 z-40 flex items-center justify-center bg-foreground/30 p-2 backdrop-blur-[2px] sm:p-6" : "hidden"} onClick={closeFeature}>
         <div role="dialog" aria-label={featureTitle?.[2] ?? ""} onClick={(e) => e.stopPropagation()} className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-2xl border bg-card shadow-card">
           <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2.5">
             <h2 className="truncate text-base font-extrabold">{featureTitle ? `${featureTitle[1]} ${featureTitle[2]}` : ""}</h2>
-            <button onClick={() => setActive(null)} aria-label="Đóng cửa sổ" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-teal text-teal-foreground">✕</button>
+            <Button onClick={closeFeature} aria-label="Đóng cửa sổ" size="icon" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-teal text-teal-foreground">✕</Button>
           </div>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
             {active === "map" && <MapPanel province={province} coins={Number(meP.coins)} run={run} />}

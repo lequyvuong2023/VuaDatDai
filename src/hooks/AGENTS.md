@@ -1,0 +1,1 @@
+- Table panels register a cancellable feature-close guard before unmounting. Why: X, backdrop and Escape must complete the same server-authoritative leave as the room exit button.

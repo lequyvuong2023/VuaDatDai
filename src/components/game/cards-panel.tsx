@@ -12,6 +12,7 @@ import { TurnClock } from "./turn-clock";
 import { turnStart, turnExpired, type TimedGame } from "@/lib/turns";
 import { Button } from "@/components/ui/button";
 import { CardTable } from "./card-table";
+import { useFeatureClose } from "@/hooks/use-feature-close";
 
 type Profile = { id: string; username: string; coins: number; outfit: string | null };
 type Table = { id: string; game: string; name: string; stake: number; seats: (string | null)[]; status: string; turn: number; last_play: { seat: number; cards: number[] } | null; passed: number[]; counts: number[]; pot: number; winner: string | null; log: string | null; updated_at: string; sam_caller?: number | null };
@@ -71,6 +72,19 @@ export function CardsPanel({ me, profiles, initialTableId=null }: { me: string; 
     return profiles.find((p) => p.id === id);
   };
   useEffect(() => { setPick([]); }, [table?.id, table?.turn, table?.updated_at]);
+  async function leaveTable() {
+    if (actionLock.current) return false;
+    if (table?.seats.includes(me)) {
+      if (table.status === "playing" && !window.confirm("Thoát khi đang chơi sẽ mất tiền cược, NPC sẽ chơi thay bạn. Thoát?")) return false;
+      if (!(await go({ action: "leave", tableId: table.id }))) return false;
+      // Refresh before clearing selection; stale playing rows must not reopen us.
+      await qc.invalidateQueries({ queryKey: ["cardTables"] });
+    }
+    if (table) qc.removeQueries({ queryKey: ["selectedCardTable", table.id], exact: true });
+    setOpenId(null); setPick([]);
+    return true;
+  }
+  useFeatureClose(leaveTable);
 
   if (!table) return (
     <>
@@ -94,13 +108,6 @@ export function CardsPanel({ me, profiles, initialTableId=null }: { me: string; 
     </>
   );
 
-  const mySeat = table.seats.indexOf(me);
   const cards = (table.status === "playing" ? hand.data ?? [] : []) as number[];
-  return <CardTable table={table} me={me} cards={cards} person={person} go={go} onExit={async () => {
-    if (mySeat >= 0) {
-      if (table.status === "playing" && !window.confirm("Thoát khi đang chơi sẽ mất tiền cược, NPC sẽ chơi thay bạn. Thoát?")) return;
-      if (!(await go({ action: "leave", tableId: table.id }))) return;
-    }
-    setOpenId(null); setPick([]); qc.invalidateQueries({ queryKey: ["cardTables"] });
-  }} />;
+  return <CardTable table={table} me={me} cards={cards} person={person} go={go} onExit={() => { void leaveTable(); }} />;
 }

@@ -12,6 +12,7 @@ import { Btn, Card, MoneyInput } from "./ui";
 import { TurnClock } from "./turn-clock";
 import { turnStart, turnExpired } from "@/lib/turns";
 import { Button } from "@/components/ui/button";
+import { useFeatureClose } from "@/hooks/use-feature-close";
 
 type Profile = { id: string; username: string; coins: number };
 type Table = { id: string; game: "xiangqi" | "ludo"; name: string; stake: number; seats: (string | null)[]; status: string; turn: number; state: unknown; pot: number; winner: string | null; log: string | null; updated_at: string };
@@ -118,6 +119,19 @@ export function BoardsPanel({ me, profiles, initialTableId=null }: { me: string;
     finally { actionLock.current = false; }
   }
 
+  async function leaveTable() {
+    if (actionLock.current) return false;
+    if (table?.seats.includes(me)) {
+      if (table.status === "playing" && !window.confirm("Thoát khi đang chơi sẽ mất tiền cược, NPC sẽ chơi thay bạn. Thoát?")) return false;
+      if (!(await go({ action: "leave", tableId: table.id }))) return false;
+      await qc.invalidateQueries({ queryKey: ["boardTables"] });
+    }
+    if (table) qc.removeQueries({ queryKey: ["selectedBoardTable", table.id], exact: true });
+    setOpenId(null);
+    return true;
+  }
+  useFeatureClose(leaveTable);
+
   if (!table) return (
     <>
       <Card title="🎮 Tạo bàn cờ">
@@ -163,13 +177,7 @@ export function BoardsPanel({ me, profiles, initialTableId=null }: { me: string;
           <Btn disabled={table.seats.filter(Boolean).length < 2} onClick={() => go({ action: "start", tableId: table.id }, "Bắt đầu!")}>Bắt đầu ván</Btn>
         </div>
       )}
-      <Btn variant="soft" onClick={async () => {
-        if (mySeat >= 0) {
-          if (table.status === "playing" && !window.confirm("Thoát khi đang chơi sẽ mất tiền cược, NPC sẽ chơi thay bạn. Thoát?")) return;
-          if (!(await go({ action: "leave", tableId: table.id }))) return;
-        }
-        setOpenId(null); qc.invalidateQueries({ queryKey: ["boardTables"] });
-      }}>🚪 Thoát phòng về sảnh</Btn>
+      <Btn variant="soft" onClick={() => { void leaveTable(); }}>🚪 Thoát phòng về sảnh</Btn>
       <p className="text-xs text-muted-foreground">{table.game === "xiangqi" ? "Đỏ đi trước. Chạm quân rồi chạm ô sáng để đi. Chiếu bí hoặc đối phương hết nước là thắng." : "Gieo 6 mới ra quân, được 6 hoặc đá ngựa thì đi tiếp. Đưa đủ 4 ngựa về chuồng là thắng."}</p>
     </Card>
   );
