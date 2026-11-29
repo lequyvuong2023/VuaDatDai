@@ -260,7 +260,6 @@ export function MiniGames({ profiles, game }: { profiles: Profile[]; game: "taix
 
   const placeBet = async (pick: string, round: number) => {
     if (pendingRef.current || game === "stock") return;
-    if (allIn && !window.confirm("Xác nhận All-in toàn bộ tiền mặt vào cửa này? Người All-in luôn thua; 1/3 tiền All-in được chia cho các cửa thắng.")) return;
     pendingRef.current = true;
     setPending(true);
     try {
@@ -304,7 +303,6 @@ export function MiniGames({ profiles, game }: { profiles: Profile[]; game: "taix
       <div className="flex flex-wrap gap-1">{BET_CHIPS.map(chip=><Button key={chip} variant={Number(amount)===chip?"default":"outline"} size="sm" disabled={allIn||pending} className="px-2 text-xs" onClick={()=>setAmount(String(chip))}>{vnd(chip)}</Button>)}</div>
       <div className="rounded-xl border bg-card p-2">
         <Button type="button" aria-pressed={allIn} variant={allIn ? "default" : "outline"} disabled={pending} className="w-full touch-manipulation" onClick={() => setAllIn((value) => !value)}>{allIn ? "Hủy All-in" : "All-in"}</Button>
-        {allIn && <p className="mt-1 text-xs font-bold text-primary">Chọn một cửa bên dưới để xác nhận All-in.</p>}
       </div>
     </>}
     {game === "taixiu" && <TaiXiu {...betProps} />}
