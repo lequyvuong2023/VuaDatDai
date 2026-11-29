@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Cược thường trên 10 tỷ/cả ván: chọn người tổng cược cao nhất, nhánh thua 95%, không hiện thông báo; 22 kiểm thử đạt, thử 6+5 tỷ trong cùng ván và mở lại để kiểm tra kết quả/tiền không trả lặp
 - [x] Làm lại hình nông trại bằng tài nguyên gốc avatar2D.rar: cảnh vườn, đất/lối đi/cây xanh và sprite gà bò; giữ mọi thao tác và một màn hình trên điện thoại
 - [x] Tiếp tục: nút X/Escape/thoát phòng đều rời ghế đúng cách; hủy thoát giữ nguyên bàn, đóng bàn trống và mở lại không kẹt — đã thử bài/cờ trên điện thoại, 24 kiểm thử đạt
 - [x] Tiếp tục: xác minh thách đấu → đến bàn → chia bài → lượt đánh giữa hai người; tải bàn theo ID và không đọc lại bài riêng mỗi lượt của đối thủ

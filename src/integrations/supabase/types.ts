@@ -2079,6 +2079,16 @@ export type Database = {
       g_construction_index: { Args: never; Returns: number }
       g_cost: { Args: { b: string }; Returns: number }
       g_distance_km: { Args: { a: number; b: number }; Returns: number }
+      g_high_stakes_result: {
+        Args: {
+          _base: Json
+          _bets: Json
+          _draw: number
+          _game: string
+          _roll: number
+        }
+        Returns: Json
+      }
       g_income: { Args: { b: string; lvl: number; t: string }; Returns: number }
       g_income_tax: {
         Args: { _profit: number; _source: string; _uid: string }

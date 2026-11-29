@@ -302,6 +302,13 @@
       "when": 1795944461066,
       "tag": "0042_classic_fishing_hook",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1795947999895,
+      "tag": "0043_high_stakes_shared_round_results",
+      "breakpoints": true
     }
   ]
 }
