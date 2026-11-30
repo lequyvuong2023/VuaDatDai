@@ -343,3 +343,15 @@
   .fishing-held-actions { bottom: 64px; }
   .fishing-screen[data-fishing-stage="caught"] .fishing-result { top: 10px; max-height: calc(100% - 66px); }
 }
+
+/* Open-world fishing overlays the shared city scene. */
+.fishing-world .fishing-controls { padding-left: 140px; }
+.fishing-world .fishing-control-row { justify-content: flex-end; gap: 8px; }
+.fishing-world .fishing-chat { margin-left: auto; }
+.fishing-world .fishing-result { pointer-events: auto; }
+.world-fish-label { display: grid; justify-items: center; white-space: nowrap; border-radius: 8px; padding: 2px 7px; background: color-mix(in oklab, var(--fishing-paper) 90%, transparent); color: var(--fishing-ui-ink); font-size: 10px; box-shadow: var(--fishing-ui-shadow); }
+.world-fish-label b { font-size: 12px; }
+.world-fish-rare { outline: 2px solid var(--fish-blue); }
+.world-fish-epic { outline: 2px solid var(--fish-violet); }
+.world-fish-legendary { outline: 2px solid var(--gold); box-shadow: 0 0 18px var(--gold); }
+.fishing-bite-mark { display: block; color: var(--gold); font: 900 46px/1 var(--font-display); text-shadow: 0 3px 0 var(--fish-orange); }

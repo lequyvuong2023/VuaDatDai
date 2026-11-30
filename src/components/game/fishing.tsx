@@ -37,7 +37,7 @@ import { fishingSale } from "@/lib/tax";
 import { FishArt } from "./fish-art";
 import { FishingResult } from "./fishing-result";
 import { RodArt } from "./rod-art";
-import { FishingScene } from "./fishing-scene";
+import { FISHING_MOVE, SHOWCASE_CHANGED, type WorldFishing } from "@/lib/fishing/world";
 import { WardrobePanel } from "./wardrobe";
 import type { Run } from "./ui";
 import { titleLabel } from "@/lib/achievements";
@@ -57,11 +57,13 @@ export function Fishing({
   profiles,
   bubbles,
   onClose,
+  onWorldState,
 }: {
   me: string;
   profiles: Profile[];
   bubbles: Record<string, string>;
   onClose: () => void;
+  onWorldState?: (state: WorldFishing | null) => void;
 }) {
   const qc = useQueryClient(),
     economy = useEconomySummary();
@@ -81,7 +83,8 @@ export function Fishing({
     offset = useRef(0),
     animation = useRef<ReturnType<typeof setTimeout> | null>(null),
     audio = useRef<FishingAudio | null>(null),
-    generation = useRef(0);
+    generation = useRef(0),
+    castCount = useRef(0);
   const inventory = useQuery({
     queryKey: ["fishingInventory", me],
     queryFn: async () => {
@@ -202,6 +205,7 @@ export function Fishing({
       const request = generation.current;
       try {
         if (what === "cast") {
+          castCount.current++;
           setStage("casting");
           setPanel(null);
           void audio.current?.resume().then(() => audio.current?.play("cast"));
@@ -258,6 +262,7 @@ export function Fishing({
           setPanel(null);
           setStage("idle");
         }
+        if (["hold", "unhold", "sell", "cast"].includes(what)) window.dispatchEvent(new Event(SHOWCASE_CHANGED));
         if (what !== "abort") await refresh();
       } catch (e) {
         if (live.current) {
@@ -271,6 +276,18 @@ export function Fishing({
     },
     [spot, bait, refresh],
   );
+  useEffect(() => {
+    onWorldState?.({ stage, session, rod: rod.id, clockOffset: offset.current, blocked: stage === "caught" || !!panel, castId: castCount.current });
+  }, [onWorldState, stage, session, rod.id, panel]);
+  useEffect(() => () => onWorldState?.(null), [onWorldState]);
+  useEffect(() => {
+    const reel = () => {
+      if (!lock.current) { toast("Đã thu cần để chạy tiếp"); void command("abort"); return; }
+      generation.current++; state.current = null; setSession(null); setStage("idle"); lock.current = false; setBusy(false);
+    };
+    window.addEventListener(FISHING_MOVE, reel);
+    return () => window.removeEventListener(FISHING_MOVE, reel);
+  }, [command]);
   useEffect(() => {
     if (stage !== "waiting" || !session?.bite_at) return;
     const bite = Date.parse(session.bite_at);
@@ -360,13 +377,13 @@ export function Fishing({
   }
   const caught = session?.catch,
     labels: Record<FishingStage, string> = {
-      idle: "Quăng Cần",
+      idle: "Thả Cần",
       casting: "Đang Quăng…",
       waiting: "Đang Chờ…",
       bite: "GIẬT NGAY!",
       reeling: "Đang Kéo…",
       caught: "Cất Cá",
-      missed: "Quăng Cần",
+      missed: "Thả Cần",
     };
   const allFish = [...FISH_CATALOG, ...FISH.map((f) => ({ id: f.id, name: f.name }))];
   return (
@@ -375,32 +392,10 @@ export function Fishing({
       aria-modal="true"
       aria-label="Câu cá"
       data-fishing-stage={stage}
-      className="fishing-screen fixed inset-0 z-50 flex h-dvh w-full flex-col overflow-hidden bg-sky"
+      className="fishing-screen fishing-world pointer-events-none fixed inset-0 z-30 flex h-dvh w-full flex-col overflow-hidden"
     >
       <div className="relative min-h-0 flex-1 overflow-hidden">
-        <FishingScene
-          stage={stage}
-          aim={aim}
-          session={session}
-          username={meP?.username ?? "Bạn"}
-          title={titleLabel(meP?.title)}
-          look={look}
-          held={stage === "caught" ? (caught ?? null) : held}
-          rod={rod.id}
-          clockOffset={offset.current}
-          anglers={anglers.slice(0, 4).map((a) => {
-            const p = profiles.find((p) => p.id === a.user_id);
-            return {
-              id: a.user_id,
-              name: p?.username ?? "Người câu",
-              title: titleLabel(p?.title),
-              stage: a.stage,
-              look: completeLook(p),
-            };
-          })}
-          onAim={setAim}
-        />
-        <header className="fishing-hud absolute inset-x-0 top-0 space-y-2 p-3">
+        <header className="fishing-hud pointer-events-auto absolute inset-x-0 top-0 space-y-2 p-3">
           <div className="flex items-center justify-between gap-1">
             <h1 className="font-display text-xl font-extrabold text-primary">Câu Cá</h1>
             <nav className="flex gap-1" aria-label="Hồ câu">
@@ -481,7 +476,7 @@ export function Fishing({
           </p>
         )}
         {held && (
-          <div className="fishing-held-actions absolute flex justify-center gap-2">
+          <div className="fishing-held-actions pointer-events-auto absolute flex justify-center gap-2">
             <Button variant="secondary" disabled={busy} onClick={() => void command("unhold")}>
               <ArrowLeftRight />
               Cất cá / Đổi cần
@@ -520,7 +515,7 @@ export function Fishing({
                       ? "Thẻ Khoe"
                       : "Tủ Đồ Thời Trang"
             }
-            className="absolute inset-3 z-30 flex flex-col overflow-hidden rounded-lg border bg-card shadow-card sm:left-auto sm:w-[420px]"
+            className="pointer-events-auto absolute inset-3 z-30 flex flex-col overflow-hidden rounded-lg border bg-card shadow-card sm:left-auto sm:w-[420px]"
           >
             <div className="flex items-center justify-between border-b p-3">
               <h2 className="font-display text-lg font-bold">
