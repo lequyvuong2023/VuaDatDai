@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { X } from "lucide-react";
+import { RotateCw, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { boardAction } from "@/lib/board.functions";
 import { initialPool, judge, simulate, timeoutFoul, POOL_TURN_MS, type Group, type PoolState, type Shot } from "@/lib/pool";
@@ -10,7 +10,7 @@ import { botShot } from "@/lib/pool-bot";
 import { PoolAudio } from "@/lib/pool-audio";
 import { vnd } from "@/lib/game";
 import { useFeatureClose } from "@/hooks/use-feature-close";
-import { PoolTable, type Aim } from "./pool-table";
+import { PoolRotated, PoolTable, type Aim } from "./pool-table";
 import { seatName } from "./boards-panel";
 
 type Profile = { id: string; username: string; coins: number };
@@ -130,6 +130,15 @@ function ResultCard({ win, prize, onAgain, onLobby, againLabel = "Ván mới" }:
 }
 
 export function Pool({ me, profiles, onClose }: { me: string; profiles: Profile[]; onClose: () => void }) {
+  // Portrait phones play in a CSS-rotated landscape window by default, like the original game.
+  const [portrait, setPortrait] = useState(false);
+  const [landscape, setLandscape] = useState(true);
+  useEffect(() => {
+    const mq = window.matchMedia("(orientation: portrait) and (max-width: 900px)");
+    const on = () => setPortrait(mq.matches); on();
+    mq.addEventListener("change", on); return () => mq.removeEventListener("change", on);
+  }, []);
+  const rotated = portrait && landscape;
   const qc = useQueryClient();
   const act = useServerFn(boardAction);
   const audio = useMemo(() => new PoolAudio(), []);
@@ -182,13 +191,18 @@ export function Pool({ me, profiles, onClose }: { me: string; profiles: Profile[
   useEffect(() => { setRemoteAim(null); }, [table?.turn]);
 
   const frame = (body: React.ReactNode, title: string) => (
-    <div className="pool-screen fixed inset-0 z-50 flex flex-col gap-2 bg-[radial-gradient(ellipse_at_top,#1d3a7a,#0a1430_70%)] p-2 text-white sm:p-3" role="dialog" aria-label="Phòng Bida 8 Pool">
+    <PoolRotated.Provider value={rotated}>
+    <div className={`pool-screen fixed z-50 ${rotated ? "left-[100vw] top-0 h-[100vw] w-dvh origin-top-left rotate-90" : "inset-0"}`}><div className="flex size-full flex-col gap-2 bg-[radial-gradient(ellipse_at_top,#1d3a7a,#0a1430_70%)] p-2 text-white sm:p-3" role="dialog" aria-label="Phòng Bida 8 Pool">
       <div className="flex shrink-0 items-center justify-between gap-2">
         <h2 className="truncate text-base font-black tracking-wide sm:text-lg">🎱 {title}</h2>
+        <div className="flex shrink-0 items-center gap-2">
+        {portrait && <button type="button" onClick={() => setLandscape((v) => !v)} aria-label={rotated ? "Xoay dọc" : "Xoay ngang"} className="flex h-9 items-center gap-1 rounded-full bg-white/15 px-3 text-xs font-bold"><RotateCw className="size-4" />{rotated ? "Dọc" : "Ngang"}</button>}
         <button type="button" onClick={onClose} aria-label="Đóng cửa sổ" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-teal text-teal-foreground shadow-lg"><X className="size-5" /></button>
+        </div>
       </div>
       {body}
-    </div>
+    </div></div>
+    </PoolRotated.Provider>
   );
 
   if (practice) return frame(<Practice me={me} profiles={profiles} audio={audio} onExit={() => setPractice(false)} />, "Tập với Bot");
