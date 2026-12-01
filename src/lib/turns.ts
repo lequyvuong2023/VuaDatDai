@@ -1,6 +1,6 @@
 import { nextSeat } from "./cards";
 
-export const TURN_MS = { tienlen: 45_000, sam: 45_000, xiangqi: 60_000, ludo: 60_000 } as const;
+export const TURN_MS = { tienlen: 45_000, sam: 45_000, xiangqi: 60_000, ludo: 60_000, pool: 15_000 } as const;
 export type TimedGame = keyof typeof TURN_MS;
 export function turnStart(updatedAt: string, state?: unknown): number {
   if (state && typeof state === "object" && "turnStartedAt" in state && typeof state.turnStartedAt === "number") return state.turnStartedAt;

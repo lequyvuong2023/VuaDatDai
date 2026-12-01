@@ -1,0 +1,2 @@
+ALTER TABLE public.board_tables DROP CONSTRAINT IF EXISTS board_tables_game_check;
+ALTER TABLE public.board_tables ADD CONSTRAINT board_tables_game_check CHECK (game = ANY (ARRAY['xiangqi'::text, 'ludo'::text, 'pool'::text]));

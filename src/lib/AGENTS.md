@@ -1,0 +1,1 @@
+- 8-ball pool reuses board_tables (game 'pool') via boardAction; physics/rules live in src/lib/pool.ts with no trig inside simulate, shots carry a unit direction, and clients replay state.last from the same start positions. Why: server stays authoritative while every engine animates the identical shot without streaming frames.

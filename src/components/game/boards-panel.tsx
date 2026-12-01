@@ -17,7 +17,7 @@ import { useFeatureClose } from "@/hooks/use-feature-close";
 type Profile = { id: string; username: string; coins: number };
 type Table = { id: string; game: "xiangqi" | "ludo"; name: string; stake: number; seats: (string | null)[]; status: string; turn: number; state: unknown; pot: number; winner: string | null; log: string | null; updated_at: string };
 type Act = { action: "create" | "join" | "leave" | "start" | "move" | "roll" | "npc_tick" | "timeout"; tableId?: string; game?: "xiangqi" | "ludo"; stake?: number; name?: string; from?: number; to?: number; horse?: number };
-const GAME = { xiangqi: "♟️ Cờ tướng", ludo: "🐴 Cờ cá ngựa" };
+const GAME = { xiangqi: "♟️ Cờ tướng", ludo: "🐴 Cờ cá ngựa", pool: "🎱 Bida" };
 const LUDO_COLORS = ["var(--piece-red)", "var(--piece-blue)", "var(--piece-green)", "var(--piece-gold)"];
 
 export function seatName(id: string | null, profiles: Profile[]) {
@@ -97,7 +97,7 @@ export function BoardsPanel({ me, profiles, initialTableId=null }: { me: string;
   const [stake, setStake] = useState("1000000");
   const actionLock = useRef(false);
   useEffect(() => { setOpenId(initialTableId); }, [initialTableId]);
-  const tables = useQuery({ queryKey: ["boardTables"], queryFn: async () => (await supabase.from("board_tables").select("*").order("created_at", { ascending: false }).limit(30)).data as Table[] ?? [] });
+  const tables = useQuery({ queryKey: ["boardTables"], queryFn: async () => (await supabase.from("board_tables").select("*").order("created_at", { ascending: false }).limit(30)).data as Table[] ?? [], select: (rows) => rows.filter((t) => (t.game as string) !== "pool") });
   const selected = useQuery({ queryKey: ["selectedBoardTable", openId], enabled: !!openId, queryFn: async () => {
     if (!openId) return null;
     const r = await supabase.from("board_tables").select("*").eq("id", openId).maybeSingle();

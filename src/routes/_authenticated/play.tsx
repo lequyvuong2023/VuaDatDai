@@ -20,6 +20,7 @@ import { WardrobePanel } from "@/components/game/wardrobe";
 import { HomePanel } from "@/components/game/home";
 import type { WorldFishing } from "@/lib/fishing/world";
 import { Fishing } from "@/components/game/fishing";
+import { Pool } from "@/components/game/pool";
 import { EMOTES, OUTFIT_COLOR, PANTS_COLOR, SHOES_COLOR, VEHICLE_SPEED, type Emote } from "@/lib/fashion";
 import { AuctionPanel, FunPanel, GambleRank, OffersCard, ProfileDialog, SellPlotTools, useAchievements } from "@/components/game/fun-panels";
 import { titleLabel } from "@/lib/achievements";
@@ -54,12 +55,12 @@ export const Route = createFileRoute("/_authenticated/play")({
   component: Play,
 });
 
-type Feature = "farm" | "map" | "land" | "bank" | "job" | "company" | "stock" | "cards" | "boards" | "school" | "family" | "tax" | "stats" | "chat" | "profile" | "corp" | "newbie" | "shop" | "social" | "baucua" | "taixiu" | "horse" | "wardrobe" | "home" | "fishing" | "admin" | "donate" | "inbox" | "rewards" | "rank";
+type Feature = "farm" | "map" | "land" | "bank" | "job" | "company" | "stock" | "cards" | "boards" | "school" | "family" | "tax" | "stats" | "chat" | "profile" | "corp" | "newbie" | "shop" | "social" | "baucua" | "taixiu" | "horse" | "wardrobe" | "home" | "fishing" | "pool" | "admin" | "donate" | "inbox" | "rewards" | "rank";
 const FEATURES: [Feature, string, string][] = [["map", "🗺️", "Bản đồ"], ["land", "🏘️", "Bất động sản"], ["bank", "🏦", "Ngân hàng"], ["job", "💼", "Việc làm"],
   ["company", "🏢", "Doanh nghiệp"], ["stock", "📈", "Chứng khoán"], ["cards", "🃏", "Bài"], ["boards", "♟️", "Cờ"],
   ["farm", "🌾", "Nông trại"], ["school", "🎓", "Giáo dục"], ["family", "👨‍👩‍👧", "Gia đình"], ["tax", "🏛️", "Thuế"], ["stats", "📊", "Thống kê"],
   ["chat", "💬", "Chat"], ["profile", "🪪", "Hồ sơ"], ["corp", "🤝", "Tập đoàn & cổ phần"], ["newbie", "🎁", "Ưu đãi người mới"],
-  ["shop", "🛍️", "Cửa hàng nạp tiền"], ["social", "👥", "Xã hội"], ["baucua", "🦀", "Bầu cua"], ["taixiu", "🎲", "Tài xỉu"], ["horse", "🐎", "Đua ngựa"], ["wardrobe", "👗", "Tủ đồ"], ["home", "🏠", "Nhà riêng"], ["fishing", "🎣", "Câu cá"]];
+  ["shop", "🛍️", "Cửa hàng nạp tiền"], ["social", "👥", "Xã hội"], ["baucua", "🦀", "Bầu cua"], ["taixiu", "🎲", "Tài xỉu"], ["horse", "🐎", "Đua ngựa"], ["wardrobe", "👗", "Tủ đồ"], ["home", "🏠", "Nhà riêng"], ["fishing", "🎣", "Câu cá"], ["pool", "🎱", "Bida 8 Pool"]];
 const EXTRA: [Feature, string, string][] = [["donate", "❤️", "Donate"], ["inbox", "📬", "Hộp thư"], ["rewards", "🎟️", "Đổi thưởng"], ["rank", "🏆", "Xếp hạng"]];
 const QUICK: Feature[] = ["map", "land", "bank", "job"];
 const SONGS = [song1.url, song2.url];
@@ -268,14 +269,15 @@ function Play() {
       </div>
 
       {/* floating chat dock on the main screen; collapsible */}
-      <div className={`fixed right-3 top-20 z-30 ${(menu && !chatOpen) || active === "fishing" ? "hidden" : ""} ${chatOpen ? "w-[min(20rem,calc(100vw-1.5rem))]" : "w-12"}`}>
+      <div className={`fixed right-3 top-20 z-30 ${(menu && !chatOpen) || active === "fishing" || active === "pool" ? "hidden" : ""} ${chatOpen ? "w-[min(20rem,calc(100vw-1.5rem))]" : "w-12"}`}>
         <Chat me={me} profiles={profiles} onBubbles={onBubbles} onView={setViewing} open={chatOpen} onOpenChange={setChatOpen} />
       </div>
 
       {/* feature window */}
       {active === "fishing" && <Fishing me={me} profiles={profiles} bubbles={bubbles} onWorldState={setWorldFishing} onClose={() => { setWorldFishing(null); setActive(null); setMenu(false); }} />}
+      {active === "pool" && <Pool me={me} profiles={profiles} onClose={closeFeature} />}
       {active === "farm" && <Suspense fallback={<div className="fixed inset-0 z-50 grid place-items-center bg-terrain-plain">Đang vào nông trại…</div>}><Farm me={me} profiles={profiles} onClose={() => setActive(null)} /></Suspense>}
-      <div className={active && active !== "fishing" && active !== "farm" ? "fixed inset-0 z-40 flex items-center justify-center bg-foreground/30 p-2 backdrop-blur-[2px] sm:p-6" : "hidden"} onClick={closeFeature}>
+      <div className={active && active !== "fishing" && active !== "farm" && active !== "pool" ? "fixed inset-0 z-40 flex items-center justify-center bg-foreground/30 p-2 backdrop-blur-[2px] sm:p-6" : "hidden"} onClick={closeFeature}>
         <div role="dialog" aria-label={featureTitle?.[2] ?? ""} onClick={(e) => e.stopPropagation()} className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-2xl border bg-card shadow-card">
           <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2.5">
             <h2 className="truncate text-base font-extrabold">{featureTitle ? `${featureTitle[1]} ${featureTitle[2]}` : ""}</h2>

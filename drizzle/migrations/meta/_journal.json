@@ -330,6 +330,13 @@
       "when": 1796118919410,
       "tag": "0046_settle_stuck_rounds",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796122307095,
+      "tag": "0047_pool_board_tables",
+      "breakpoints": true
     }
   ]
 }

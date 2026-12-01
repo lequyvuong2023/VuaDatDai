@@ -6,18 +6,24 @@ import { initialBoard, isLegal, legalMoves, apply, inCheck, npcMove, type Board,
 import { hasWon, initialLudo, moveHorse, movable, npcPick, type LudoState } from "./ludo";
 import { followingSeat, turnExpired, turnStart } from "./turns";
 import { validStake } from "./betting";
+import { botShot, initialPool, judge, simulate, timeoutFoul, validPlacement, type PoolState, type Shot } from "./pool";
 
 const Input = z.object({
-  action: z.enum(["create", "join", "leave", "start", "move", "roll", "npc_tick", "timeout"]),
+  action: z.enum(["create", "join", "leave", "start", "move", "roll", "npc_tick", "timeout", "shot"]),
   tableId: z.string().uuid().optional(),
-  game: z.enum(["xiangqi", "ludo"]).optional(),
+  game: z.enum(["xiangqi", "ludo", "pool"]).optional(),
   stake: z.number().int().optional(),
   name: z.string().max(40).optional(),
   from: z.number().int().min(0).max(89).optional(),
   to: z.number().int().min(0).max(89).optional(),
   horse: z.number().int().min(0).max(3).optional(),
+  shot: z.object({
+    id: z.string().uuid(), dx: z.number().finite().min(-1.01).max(1.01), dy: z.number().finite().min(-1.01).max(1.01),
+    power: z.number().finite().min(0).max(1), sx: z.number().finite().min(-1).max(1), sy: z.number().finite().min(-1).max(1),
+    cx: z.number().finite().optional(), cy: z.number().finite().optional(),
+  }).refine((v) => Math.abs(v.dx) + Math.abs(v.dy) > 0.01).optional(),
 });
-const SEATS = { xiangqi: 2, ludo: 4 } as const;
+const SEATS = { xiangqi: 2, ludo: 4, pool: 2 } as const;
 
 // Server-authoritative cờ tướng / cờ cá ngựa tables, with NPCs that join after 5s and play their own turns.
 export const boardAction = createServerFn({ method: "POST" })
@@ -35,7 +41,7 @@ export const boardAction = createServerFn({ method: "POST" })
       const stake = data.stake ?? 0;
       if (!validStake(stake)) return fail("Tiền cược từ 100 nghìn đến 50 tỷ");
       const seats = Array(SEATS[game]).fill(null); seats[0] = uid;
-      const { data: t, error } = await db.from("board_tables").insert({ game, stake, seats, name: (data.name ?? "").trim() || "Bàn cờ", created_by: uid }).select("id").single();
+      const { data: t, error } = await db.from("board_tables").insert({ game, stake, seats, name: (data.name ?? "").trim() || (game === "pool" ? "Bàn bida" : "Bàn cờ"), created_by: uid }).select("id").single();
       return error ? fail("Không tạo được bàn") : { ok: true as const, tableId: t.id };
     }
     if (!data.tableId) return fail("Thiếu bàn");
@@ -72,6 +78,7 @@ export const boardAction = createServerFn({ method: "POST" })
         return save({ seats, log: `${npc.name} vào bàn` });
       }
       if (!isNpc(seats[t.turn]) || age < NPC_THINK_MS) return { ok: true as const };
+      if (t.game === "pool" && Date.now() < (t.state as unknown as PoolState).turnStartedAt + 700) return { ok: true as const };
     }
 
     if (action === "join") {
@@ -108,20 +115,40 @@ export const boardAction = createServerFn({ method: "POST" })
       if (npcCount) { const { data: okStake } = await db.rpc("npc_stake", { _amount: t.stake * npcCount }); if (okStake) npcPaid = t.stake * npcCount; }
       const { error } = await db.rpc("card_charge", { _users: humans, _stake: t.stake });
       if (error) { if (npcPaid) await db.rpc("npc_win", { _pot: npcPaid }); return fail(error.message); }
-      const state = t.game === "xiangqi" ? { board: initialBoard(), last: null } : { ...initialLudo(), turnStartedAt: Date.now() };
+      const state = t.game === "xiangqi" ? { board: initialBoard(), last: null } : t.game === "pool" ? initialPool() : { ...initialLudo(), turnStartedAt: Date.now() };
       const first = t.game === "xiangqi" ? 0 : seats.findIndex((s) => !!s);
       return save({ status: "playing", state, turn: first, pot: t.stake * humans.length + npcPaid, winner: null, log: "Ván mới bắt đầu" });
     }
 
     if (t.status !== "playing") return fail("Ván chưa bắt đầu");
     const startedAt = turnStart(t.updated_at, t.state);
-    if (turnExpired(t.game as "xiangqi" | "ludo", startedAt)) {
+    if (turnExpired(t.game as "xiangqi" | "ludo" | "pool", startedAt)) {
+      if (t.game === "pool") return save({ state: timeoutFoul(t.state as unknown as PoolState), turn: followingSeat(t.turn, seats), log: "Hết giờ — phạm quy" });
       const state = t.game === "ludo" ? { ...(t.state as unknown as LudoState), dice: null, turnStartedAt: Date.now() } : t.state;
       return save({ state, turn: followingSeat(t.turn, seats), log: "Hết giờ — bỏ lượt" });
     }
     if (action === "timeout") return fail("Chưa hết giờ");
     const seat = action === "npc_tick" ? t.turn : mySeat;
     if (action !== "npc_tick" && seat !== t.turn) return fail("Chưa tới lượt bạn");
+
+    if (t.game === "pool") {
+      const st = t.state as unknown as PoolState;
+      if (Date.now() < st.turnStartedAt - 300) return fail("Bi đang lăn");
+      const npc = action === "npc_tick";
+      const input = npc ? { ...botShot(st, seat), id: crypto.randomUUID() } : data.shot;
+      if (!input || (action !== "shot" && !npc)) return fail("Cú đánh không hợp lệ");
+      const { id, cx: px, cy: py, dx, dy, power, sx, sy } = input;
+      const shot: Shot = { dx, dy, power, sx, sy };
+      if (st.ballInHand) {
+        const cue = st.balls.find((b) => b.n === 0)!;
+        const cx = px ?? cue.x, cy = py ?? cue.y;
+        if (!validPlacement(st.balls, cx, cy, st.kitchen)) return fail("Vị trí đặt bi cái không hợp lệ");
+        shot.cx = cx; shot.cy = cy;
+      }
+      const j = judge(st, seat, shot, simulate(st.balls, shot), id);
+      if (j.winner !== null) return finish(j.winner, j.state, j.msg);
+      return save({ state: j.state, turn: j.nextTurn, log: j.msg });
+    }
 
     if (t.game === "xiangqi") {
       const st = t.state as unknown as { board: Board; last: { from: number; to: number } | null };
