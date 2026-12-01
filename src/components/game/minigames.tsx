@@ -145,7 +145,10 @@ function BauCua({ profiles, allIn, pending, onBet }: BetProps) {
   const s = roundState("baucua");
   const { bets, result,driver } = useRound("baucua", s.round);
   useSettle("baucua", s.round, s.betting,driver);
-  const reveal = !s.betting && s.phaseT >= 6 && result;
+  const [openedRound,setOpenedRound]=useState(-1);
+  const ready = !s.betting && s.phaseT>=RESULT_SECONDS && !!result;
+  const opened=openedRound===s.round || (!s.betting&&s.phaseT>=PAYOUT_SECONDS-2);
+  const reveal = ready&&opened;
   const dice = (result?.["dice"] as number[] | undefined) ?? [];
   const faces = (result?.["faces"] as string[] | undefined) ?? [];
   const sum = (k: string) => bets.filter((b) => b.pick === k).reduce((a, b) => a + Number(b.amount), 0);
@@ -153,7 +156,8 @@ function BauCua({ profiles, allIn, pending, onBet }: BetProps) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between"><b>Ván #{s.round % 10000}</b><span className={`rounded-full px-3 py-0.5 text-sm font-bold ${s.betting ? "bg-primary text-primary-foreground" : "bg-destructive text-destructive-foreground"}`}>{s.betting ? `Đặt cửa · ${s.left}s` : `${reveal ? "Mở bát" : "Đang lắc"} · ${s.left}s`}</span></div>
-      <DiceBowl phase={s.betting ? "bet" : reveal ? "show" : "roll"} dice={dice} face={(n) => BAUCUA[n - 1]?.icon} />
+      <DiceBowl phase={s.betting ? "bet" : ready ? "show" : "roll"} dice={dice} face={(n) => BAUCUA[n - 1]?.icon} covered={!reveal} onOpen={()=>setOpenedRound(s.round)} />
+      {ready&&!opened && <Button variant="outline" className="w-full" onClick={()=>setOpenedRound(s.round)}>Mở bát của tôi</Button>}
       {reveal && <p className="text-center font-bold">Ra: {faces.map(label).join(" · ")}</p>}
       <div className="grid grid-cols-3 gap-2">
         {BAUCUA.map((f) => {
@@ -165,8 +169,8 @@ function BauCua({ profiles, allIn, pending, onBet }: BetProps) {
         })}
       </div>
       <p className="text-[11px] text-muted-foreground">Lắc 3 xúc xắc. Con bạn chọn ra 1 viên: nhận x2, 2 viên: x3, 3 viên: x4 (tính cả vốn). Không ra: mất cược. Tiền lãi chịu thuế lũy tiến 0–9%, không tính vốn; dưới 10 triệu lãi/ngày được miễn. Được đặt nhiều con trong một ván.</p>
-      <BetList bets={bets} profiles={profiles} showMoney={s.phaseT>=PAYOUT_SECONDS&&!s.betting} label={label} />
-      <History game="baucua" round={s.round} showCurrent={!!reveal} />
+      <BetList bets={bets} profiles={profiles} showMoney={!s.betting&&payoutVisible(s.phaseT,opened)} label={label} />
+      <History game="baucua" round={s.round} showCurrent={reveal} />
     </div>
   );
 }

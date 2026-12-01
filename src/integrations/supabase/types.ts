@@ -2204,6 +2204,17 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      g_controlled_result: {
+        Args: {
+          _base: Json
+          _bets: Json
+          _draw: number
+          _game: string
+          _r_allin: number
+          _r_stake: number
+        }
+        Returns: Json
+      }
       g_cost: { Args: { b: string }; Returns: number }
       g_distance_km: { Args: { a: number; b: number }; Returns: number }
       g_high_stakes_result: {

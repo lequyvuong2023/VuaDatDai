@@ -1,5 +1,4 @@
-import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 // Face index 1..6 -> rotation that brings that face to the front.
 const ROT: Record<number, string> = {
@@ -30,12 +29,28 @@ export function Die({ value, rolling, face, delay = 0 }: { value: number; rollin
   );
 }
 
-/** Bowl + three dice: bowl covers during betting, dice tumble while shaking, then land on the result. */
+/** Bowl + three dice. When the result is ready the player drags the bowl away ("nặn bát") to peek and reveal. */
 export function DiceBowl({ phase, dice, face, covered = false, onOpen }: { phase: "bet" | "roll" | "show"; dice: number[]; face?: (n: number) => ReactNode; covered?:boolean; onOpen?:()=>void }) {
+  const [off,setOff]=useState({x:0,y:0});
+  const drag=useRef<{x:number;y:number;id:number}|null>(null);
+  const [dragging,setDragging]=useState(false);
+  const canOpen=phase==="show"&&covered&&!!onOpen;
+  useEffect(()=>{if(covered)setOff({x:0,y:0});},[covered]);
+  const showLid=phase==="bet"||covered;
+  const end=()=>{if(!drag.current)return;drag.current=null;setDragging(false);if(Math.hypot(off.x,off.y)>70)onOpen?.();else setOff({x:0,y:0});};
   return (
-    <div className="relative flex h-24 items-center justify-center gap-3 overflow-hidden rounded-xl bg-linear-to-b from-game-felt to-game-felt/70">
+    <div className="relative flex h-32 touch-none select-none items-center justify-center gap-3 overflow-hidden rounded-xl bg-linear-to-b from-game-felt to-game-felt/70">
       {[0, 1, 2].map((i) => <Die key={i} value={dice[i] ?? 1} rolling={phase === "roll" || !dice.length} face={face} delay={i * 120} />)}
-      {(phase === "bet" || covered) && <Button aria-label="Mở bát" disabled={phase!=="show" || !onOpen} variant="ghost" onClick={onOpen} className={`absolute inset-0 h-full w-full rounded-xl bg-game-felt p-0 opacity-100 disabled:opacity-100 ${phase==="roll"?"animate-pulse":""}`}><span className="relative flex h-20 w-36 items-center justify-center rounded-t-[70%] rounded-b-[30%] border-4 border-playing-card-shade bg-linear-to-b from-playing-card to-playing-card-shade text-foreground shadow-card"><span className="text-xs font-bold">{phase==="show"?"MỞ BÁT":phase==="roll"?"ĐANG LẮC":"ĐẶT CƯỢC"}</span></span></Button>}
+      {showLid && <div aria-label="Mở bát" role="button" tabIndex={canOpen?0:-1}
+        onKeyDown={(e)=>{if(canOpen&&(e.key==="Enter"||e.key===" "))onOpen?.();}}
+        onPointerDown={(e)=>{if(!canOpen)return;e.currentTarget.setPointerCapture(e.pointerId);drag.current={x:e.clientX-off.x,y:e.clientY-off.y,id:e.pointerId};setDragging(true);}}
+        onPointerMove={(e)=>{if(drag.current?.id!==e.pointerId)return;setOff({x:e.clientX-drag.current.x,y:e.clientY-drag.current.y});}}
+        onPointerUp={end} onPointerCancel={end}
+        className={`absolute inset-0 flex items-center justify-center ${canOpen?"cursor-grab active:cursor-grabbing":""}`}>
+        <span style={{transform:`translate(${off.x}px,${off.y}px)`}} className={`relative flex size-28 items-center justify-center rounded-full border-4 border-playing-card-shade bg-[radial-gradient(circle_at_35%_30%,var(--playing-card),var(--playing-card-shade))] text-foreground shadow-card ${dragging?"":"transition-transform duration-200"} ${phase==="roll"?"animate-pulse":""}`}>
+          <span className="flex size-16 items-center justify-center rounded-full border-2 border-playing-card-shade/70 text-center whitespace-pre-line text-[10px] font-bold leading-tight">{phase==="show"?"KÉO ĐỂ\nNẶN BÁT":phase==="roll"?"ĐANG LẮC":"ĐẶT CƯỢC"}</span>
+        </span>
+      </div>}
     </div>
   );
 }
