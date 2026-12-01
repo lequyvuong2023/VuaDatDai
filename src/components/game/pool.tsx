@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { boardAction } from "@/lib/board.functions";
-import { botShot, initialPool, judge, simulate, timeoutFoul, POOL_TURN_MS, type Group, type PoolState, type Shot } from "@/lib/pool";
+import { initialPool, judge, simulate, timeoutFoul, POOL_TURN_MS, type Group, type PoolState, type Shot } from "@/lib/pool";
+import { botShot } from "@/lib/pool-bot";
 import { PoolAudio } from "@/lib/pool-audio";
 import { vnd } from "@/lib/game";
 import { useFeatureClose } from "@/hooks/use-feature-close";
@@ -84,13 +85,22 @@ function Practice({ me, profiles, audio, onExit }: { me: string; profiles: Profi
     if (winner !== null) return;
     const wait = Math.max(0, st.turnStartedAt - Date.now());
     if (turn === 1) {
-      const t = setTimeout(() => { const s = botShot(st, 1); apply(1, s, crypto.randomUUID()); }, wait + 900);
-      return () => clearTimeout(t);
+      let cancelled = false;
+      let worker: Worker | null = null;
+      const t = setTimeout(() => {
+        const finish = (shot: Shot) => { if (!cancelled) apply(1, shot, crypto.randomUUID()); };
+        if (typeof Worker === "undefined") { finish(botShot(st, 1)); return; }
+        worker = new Worker(new URL("../../lib/pool-bot.worker.ts", import.meta.url), { type: "module" });
+        worker.onmessage = (event: MessageEvent<Shot>) => { finish(event.data); worker?.terminate(); };
+        worker.onerror = () => { worker?.terminate(); finish(botShot(st, 1)); };
+        worker.postMessage({ state: st, seat: 1 });
+      }, wait + 900);
+      return () => { cancelled = true; clearTimeout(t); worker?.terminate(); };
     }
     const t = setTimeout(() => { setSt((c) => timeoutFoul(c)); setTurn(1); }, wait + POOL_TURN_MS);
     return () => clearTimeout(t);
   }, [st, turn, winner, apply]);
-  const names = [splitName(me, profiles, me), { label: "Bác Ba Phi (Bot)", icon: "👴" }];
+  const names = [splitName(me, profiles, me), { label: "Bác Ba Phi (Cao thủ)", icon: "👴" }];
   return <div className="flex h-full min-h-0 flex-col gap-2">
     <Hud names={names} state={st} turn={turn} active={winner === null} pot={0} />
     <div className="relative min-h-0 flex-1">
@@ -187,7 +197,7 @@ export function Pool({ me, profiles, onClose }: { me: string; profiles: Profile[
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <div className="mx-auto grid max-w-3xl gap-3 pb-4">
         <button type="button" onClick={() => { audio.unlock(); setPractice(true); }} className="rounded-2xl border-2 border-[#3ddc84] bg-linear-to-r from-[#0f5132] to-[#14804a] p-4 text-left shadow-lg">
-          <p className="text-lg font-black">🤖 Tập với Bot</p><p className="text-xs text-white/80">Miễn phí, không cược. Luyện ngắm, lực và xoáy.</p>
+          <p className="text-lg font-black">🤖 Tập với Bot cao thủ</p><p className="text-xs text-white/80">Khó nhất: tính đường bi, kiểm soát bi cái và phòng thủ. Miễn phí.</p>
         </button>
         <section className="rounded-2xl border border-white/15 bg-white/5 p-3">
           <p className="mb-2 text-sm font-black">💰 Tạo phòng cược (2 người)</p>

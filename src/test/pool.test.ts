@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { botShot, initialPool, judge, simulate, timeoutFoul, validPlacement, POOL_TURN_MS, type PoolState, type Ball } from "@/lib/pool";
+import { initialPool, judge, simulate, timeoutFoul, validPlacement, POOL_TURN_MS, type PoolState, type Ball } from "@/lib/pool";
+import { botShot } from "@/lib/pool-bot";
 import { TURN_MS } from "@/lib/turns";
 
 const broken = (balls: Ball[], groups: PoolState["groups"] = [null, null]): PoolState => ({ ...initialPool(0), balls, groups, broken: true, ballInHand: false, kitchen: false });
@@ -75,5 +76,42 @@ describe("8-ball pool", () => {
     const after = judge(st, 1, s, simulate(st.balls, s), "b", 0).state;
     const s2 = botShot(after, 0, () => 0.5);
     expect(s2.power).toBeGreaterThan(0);
+  });
+
+  it("expert bot has no intentional aiming error", () => {
+    const st = initialPool(0);
+    expect(botShot(st, 0, () => 0)).toEqual(botShot(st, 0, () => 1));
+  });
+
+  it("expert bot finds and completes a clear pot", () => {
+    const cue = { n: 0, x: 860, y: 400 }, ob = { n: 3, x: 940.3, y: 458.3 };
+    const st = broken([cue, ob, { n: 8, x: 300, y: 100 }, { n: 12, x: 200, y: 300 }]);
+    const shot = botShot(st, 0);
+    const sim = simulate(st.balls, shot);
+    expect(sim.potted).toContain(3);
+    expect(judge(st, 0, shot, sim, "expert", 0).foul).toBe(false);
+  });
+
+  it("expert bot uses ball in hand legally to make a pot", () => {
+    const st = { ...broken([
+      { n: 0, x: 100, y: 100 }, { n: 3, x: 940.3, y: 458.3 },
+      { n: 8, x: 300, y: 100 }, { n: 12, x: 200, y: 300 },
+    ], ["solid", "stripe"]), ballInHand: true };
+    const shot = botShot(st, 0);
+    expect(shot.cx).toBeDefined(); expect(shot.cy).toBeDefined();
+    expect(validPlacement(st.balls, shot.cx!, shot.cy!, false)).toBe(true);
+    const sim = simulate(st.balls, shot);
+    expect(sim.potted).toContain(3);
+    expect(judge(st, 0, shot, sim, "expert", 0).foul).toBe(false);
+  });
+
+  it("expert bot takes a legal winning shot on the 8", () => {
+    const st = broken([
+      { n: 0, x: 860, y: 400 }, { n: 8, x: 940.3, y: 458.3 },
+      { n: 2, x: 0, y: 0, p: true }, { n: 10, x: 300, y: 300 },
+    ], ["solid", "stripe"]);
+    const shot = botShot(st, 0);
+    const sim = simulate(st.balls, shot);
+    expect(judge(st, 0, shot, sim, "expert", 0).winner).toBe(0);
   });
 });

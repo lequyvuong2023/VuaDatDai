@@ -6,7 +6,8 @@ import { initialBoard, isLegal, legalMoves, apply, inCheck, npcMove, type Board,
 import { hasWon, initialLudo, moveHorse, movable, npcPick, type LudoState } from "./ludo";
 import { followingSeat, turnExpired, turnStart } from "./turns";
 import { validStake } from "./betting";
-import { botShot, initialPool, judge, simulate, timeoutFoul, validPlacement, type PoolState, type Shot } from "./pool";
+import { initialPool, judge, simulate, timeoutFoul, validPlacement, type PoolState, type Shot } from "./pool";
+import { botShot } from "./pool-bot";
 
 const Input = z.object({
   action: z.enum(["create", "join", "leave", "start", "move", "roll", "npc_tick", "timeout", "shot"]),

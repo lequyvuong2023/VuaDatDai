@@ -77,3 +77,4 @@
 - [x] Thêm nút Câu cá vào menu chính, mở màn hình câu riêng
 
 - [x] Bida 8 Pool: menu, tập với Bot, phòng cược 2 người + NPC, lượt 15 giây
+- [x] Nâng bot Bida lên khó nhất: tìm cú ăn bi, kiểm soát bi cái, nhìn trước lượt sau, phòng thủ khi cần; tách tính toán khỏi giao diện — 14 kiểm thử đạt, bot tự phá và ăn bi trên màn hình điện thoại
