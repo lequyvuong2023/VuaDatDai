@@ -49,12 +49,12 @@ export function WorldRod({ fishing }: { fishing: WorldFishing }) {
       const a=g.getImageData(0,0,1,1).data; return [k,`rgb(${a[0] ?? 0},${a[1] ?? 0},${a[2] ?? 0})`];
     }));
   }, []);
-  const thread = useMemo(() => new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: colors["playing-card"], transparent: true, opacity: 0.85 })), [colors]);
+  const thread = useMemo(() => new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: colors["playing-card"] ?? new THREE.Color(), transparent: true, opacity: 0.85 })), [colors]);
   useEffect(() => { started.current = performance.now(); }, [fishing.stage]);
   useEffect(() => () => { thread.geometry.dispose(); (thread.material as THREE.Material).dispose(); }, [thread]);
   useFrame(({ clock }) => {
     const age = (performance.now() - started.current) / 750;
-    const flight = fishing.stage === "casting" ? Math.min(1, age) : fishing.stage === "idle" ? Math.max(0, 1-age*2) : 1;
+    const flight = fishing.stage === "casting" ? Math.min(1, age) : ["idle", "missed", "reeling", "caught"].includes(fishing.stage) ? Math.max(0, 1-age*2) : 1;
     const now = Date.now()+fishing.clockOffset;
     const nibble = fishing.stage === "waiting" && nibbleTimes(Date.parse(fishing.session?.bite_at ?? ""), fishing.session?.nibble_count ?? 1).some(n => now>=n && now<n+300);
     const z = 0.15 + flight*1.4, y = -0.05 + Math.sin(flight*Math.PI)*0.6 + (nibble ? Math.sin(now*0.04)*0.03 : 0);
@@ -65,14 +65,14 @@ export function WorldRod({ fishing }: { fishing: WorldFishing }) {
     if (rod.current) rod.current.rotation.x=fishing.stage==="casting" ? -Math.sin(Math.min(age,1)*Math.PI)*0.7 : 0;
   });
   return <>
-    <group ref={rod} position={[0.08,0.16,0.06]} rotation={[0.5,0,0]}>
-      <mesh position={[0,0.25,0]} castShadow><cylinderGeometry args={[0.006,0.009,0.6,8]}/><meshStandardMaterial color={colors[fishing.rod==="carbon" ? "piece-black" : "gold"]}/></mesh>
-      <mesh position={[0,0,0]}><cylinderGeometry args={[0.013,0.013,0.13,8]}/><meshStandardMaterial color={colors["table-wood-dark"]}/></mesh>
-      <mesh position={[0,-0.02,0.015]} rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[0.022,0.022,0.018,12]}/><meshStandardMaterial color={colors["fish-silver"]}/></mesh>
+    <group ref={rod} visible={fishing.stage !== "caught"} position={[0.08,0.16,0.06]} rotation={[0.5,0,0]}>
+      <mesh position={[0,0.25,0]} castShadow><cylinderGeometry args={[0.006,0.009,0.6,8]}/><meshStandardMaterial color={colors[fishing.rod==="carbon" ? "piece-black" : "gold"] ?? new THREE.Color()}/></mesh>
+      <mesh position={[0,0,0]}><cylinderGeometry args={[0.013,0.013,0.13,8]}/><meshStandardMaterial color={colors["table-wood-dark"] ?? new THREE.Color()}/></mesh>
+      <mesh position={[0,-0.02,0.015]} rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[0.022,0.022,0.018,12]}/><meshStandardMaterial color={colors["fish-silver"] ?? new THREE.Color()}/></mesh>
     </group>
     <primitive ref={line} object={thread}/>
-    <mesh ref={bobber}><sphereGeometry args={[0.025,12,12]}/><meshStandardMaterial color={colors["fish-orange"]}/></mesh>
-    <mesh ref={wave} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[0.08,0.095,32]}/><meshBasicMaterial color={colors["playing-card"]} transparent opacity={0.6} depthWrite={false}/></mesh>
+    <mesh ref={bobber}><sphereGeometry args={[0.025,12,12]}/><meshStandardMaterial color={colors["fish-orange"] ?? new THREE.Color()}/></mesh>
+    <mesh ref={wave} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[0.08,0.095,32]}/><meshBasicMaterial color={colors["playing-card"] ?? new THREE.Color()} transparent opacity={0.6} depthWrite={false}/></mesh>
     {fishing.stage==="bite" && <SceneHtml position={[0,0.9,0]} center style={{pointerEvents:"none"}}><span className="fishing-bite-mark">!</span></SceneHtml>}
     {fishing.session?.catch && ["reeling","caught"].includes(fishing.stage) && <WorldFish fish={fishing.session.catch} label={false}/>}
   </>;

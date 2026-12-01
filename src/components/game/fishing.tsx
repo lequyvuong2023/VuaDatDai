@@ -40,9 +40,6 @@ import { RodArt } from "./rod-art";
 import { FISHING_MOVE, SHOWCASE_CHANGED, type WorldFishing } from "@/lib/fishing/world";
 import { WardrobePanel } from "./wardrobe";
 import type { Run } from "./ui";
-import { titleLabel } from "@/lib/achievements";
-
-type Angler = { user_id: string; stage: string; aim: number; updated_at: string };
 type Profile = {
   id: string;
   username: string;
@@ -68,13 +65,11 @@ export function Fishing({
   const qc = useQueryClient(),
     economy = useEconomySummary();
   const [spot, setSpot] = useState<Spot>("lake"),
-    [bait, setBait] = useState<"worm" | "shrimp">("worm"),
-    [aim, setAim] = useState(1);
+    [bait, setBait] = useState<"worm" | "shrimp">("worm");
   const [stage, setStage] = useState<FishingStage>("idle"),
     [session, setSession] = useState<FishingSession | null>(null);
   const [panel, setPanel] = useState<"book" | "bag" | "gear" | "wardrobe" | "share" | null>(null),
     [busy, setBusy] = useState(false),
-    [anglers, setAnglers] = useState<Angler[]>([]),
     [message, setMessage] = useState(""),
     [muted, setMuted] = useState(false);
   const live = useRef(true),
@@ -141,7 +136,6 @@ export function Fishing({
         _action: "abort",
         ...(state.current ? { _session: state.current.id } : {}),
       });
-      void supabase.from("fishing_presence").delete().eq("user_id", me);
     };
   }, [me]);
   useEffect(() => {
@@ -154,49 +148,6 @@ export function Fishing({
       /* Storage is optional; account persistence remains authoritative. */
     }
   }, [me, held, inventory.data]);
-  useEffect(() => {
-    let alive = true;
-    const pull = async () => {
-      const { data } = await supabase
-        .from("fishing_presence")
-        .select("user_id,stage,aim,updated_at")
-        .eq("spot", spot)
-        .gt("updated_at", new Date(Date.now() - 20000).toISOString())
-        .limit(12);
-      if (alive) setAnglers((data ?? []).filter((a) => a.user_id !== me));
-    };
-    void pull();
-    const channel = supabase
-      .channel(`fishing-${spot}-${me}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "fishing_presence", filter: `spot=eq.${spot}` },
-        () => void pull(),
-      )
-      .subscribe();
-    const interval = setInterval(() => void pull(), 8000);
-    return () => {
-      alive = false;
-      clearInterval(interval);
-      void supabase.removeChannel(channel);
-    };
-  }, [spot, me]);
-  useEffect(() => {
-    let alive = true;
-    const publish = async () => {
-      await supabase
-        .from("fishing_presence")
-        .upsert({ user_id: me, spot, stage, aim, updated_at: new Date().toISOString() });
-      if (!alive || !live.current)
-        await supabase.from("fishing_presence").delete().eq("user_id", me);
-    };
-    void publish();
-    const t = setInterval(() => void publish(), 8000);
-    return () => {
-      alive = false;
-      clearInterval(t);
-    };
-  }, [me, spot, stage, aim]);
   const command = useCallback(
     async (what: Action, id?: string, choice?: string) => {
       if (lock.current) return;
@@ -225,6 +176,7 @@ export function Fishing({
         if (!live.current || request !== generation.current) {
           if (what === "cast" && receipt.id)
             void supabase.rpc("fishing_action", { _action: "abort", _session: receipt.id });
+          if (what === "hook") await refresh();
           return;
         }
         if (receipt.id && receipt.stage) {
@@ -283,7 +235,11 @@ export function Fishing({
   useEffect(() => {
     const reel = () => {
       if (!lock.current) { toast("Đã thu cần để chạy tiếp"); void command("abort"); return; }
-      generation.current++; state.current = null; setSession(null); setStage("idle"); lock.current = false; setBusy(false);
+      generation.current++;
+      if (animation.current) clearTimeout(animation.current);
+      const pending = state.current;
+      if (pending) void supabase.rpc("fishing_action", { _action: "abort", _session: pending.id });
+      state.current = null; setSession(null); setStage("idle");
     };
     window.addEventListener(FISHING_MOVE, reel);
     return () => window.removeEventListener(FISHING_MOVE, reel);

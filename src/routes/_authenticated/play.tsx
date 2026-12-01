@@ -182,7 +182,7 @@ function Play() {
           <City3D plots={plots} me={me} selected={sel} onSelect={onSelect}
             decor={d.decor.data ?? []} avatar={avatar} province={province} concert={!!concert && concert.province === province} bubbles={bubbles} fishing={active === "fishing" ? worldFishing : null} paused={active !== null && active !== "fishing"} controlsEnabled={active === "fishing" ? !worldFishing?.blocked : !menu && active === null} zone={meP.social_zone} onPlayer={setViewing} />
         </Suspense>
-        {concert && <ConcertBar title={concert.title} where={PROVINCES[concert.province ?? 0]?.name ?? ""} song={SONGS[concert.song ?? 0] ?? SONGS[0]!} />}
+        {concert && active !== "fishing" && <ConcertBar title={concert.title} where={PROVINCES[concert.province ?? 0]?.name ?? ""} song={SONGS[concert.song ?? 0] ?? SONGS[0]!} />}
         {meP.jail_until && <JailBanner until={meP.jail_until} />}
       </section>
 
@@ -260,7 +260,7 @@ function Play() {
       )}
 
       {/* emotes: float above your character for everyone nearby */}
-      <div className={`fixed bottom-20 right-2 z-30 flex flex-col items-end gap-1.5 ${chatOpen ? "hidden" : ""}`}>
+      <div className={`fixed bottom-20 right-2 z-30 flex flex-col items-end gap-1.5 ${chatOpen || active === "fishing" ? "hidden" : ""}`}>
         {emoteOpen && <div className="flex flex-col gap-1 rounded-2xl border bg-card/95 p-1.5 shadow-card">
           {EMOTES.map((e) => <button key={e.key} type="button" aria-label={`Cảm xúc ${e.key}`} onClick={() => { setEmote({ key: e.key, id: Date.now(), at: performance.now() }); setEmoteOpen(false); }} className="flex size-10 items-center justify-center rounded-xl text-xl transition active:scale-90">{e.icon}</button>)}
         </div>}
@@ -268,7 +268,7 @@ function Play() {
       </div>
 
       {/* floating chat dock on the main screen; collapsible */}
-      <div className={`fixed right-3 top-20 z-30 ${menu && !chatOpen ? "hidden" : ""} ${chatOpen ? "w-[min(20rem,calc(100vw-1.5rem))]" : "w-12"}`}>
+      <div className={`fixed right-3 top-20 z-30 ${(menu && !chatOpen) || active === "fishing" ? "hidden" : ""} ${chatOpen ? "w-[min(20rem,calc(100vw-1.5rem))]" : "w-12"}`}>
         <Chat me={me} profiles={profiles} onBubbles={onBubbles} onView={setViewing} open={chatOpen} onOpenChange={setChatOpen} />
       </div>
 

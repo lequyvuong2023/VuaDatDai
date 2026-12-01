@@ -265,9 +265,9 @@ function Person({ a, me, moving, bubble, fish, fishing }: { a: Avatar; me?: bool
           {[0.12, -0.12].map((z) => <mesh key={z} position={[0, -0.02, z]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.045, 0.012, 6, 16]} /><meshStandardMaterial color="#111" /></mesh>)}
         </group>
       ))}
-      {!car && <group position={[0, y0, 0]}><Chibi look={a.look} moving={!!moving && !a.vehicle} emote={a.emote ?? null} emoteAt={a.emoteAt ?? 0} holdingFish={!!fish} /></group>
+      {!car && <group position={[0, y0, 0]}><Chibi look={a.look} moving={!!moving && !a.vehicle} emote={a.emote ?? null} emoteAt={a.emoteAt ?? 0} holdingFish={!!fish || !!fishing?.session?.catch} /></group>}
       {fish && <WorldFish fish={fish}/>}
-      {fishing && !fish && <WorldRod fishing={fishing}/>}}
+      {fishing && !fish && <WorldRod fishing={fishing}/>}
       <Html position={[0, fish ? 0.95 : 0.57, 0]} center style={{ pointerEvents: "none" }}>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
           {bubble && <Bubble text={bubble} />}
@@ -285,6 +285,7 @@ function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water }
   const showcaseRef=useRef(showcases.data ?? []); showcaseRef.current=showcases.data ?? [];
   const fishingRef=useRef(fishing); fishingRef.current=fishing;
   const castId=useRef(0), cancelled=useRef(false);
+  const entering=useRef(false), visitedLake=useRef(false);
   const [moving, setMoving] = useState(false);
   const movingRef = useRef(false);
   const ref = useRef<THREE.Group>(null);
@@ -316,6 +317,13 @@ function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water }
     const g = ref.current; if (!g) return;
     const dt = Math.min(d, 0.05);
     const fs=fishingRef.current;
+    if (fs && !entering.current) {
+      entering.current = true;
+      if (!visitedLake.current) { g.position.set(limit - 0.4, 0, -2.2); visitedLake.current = true; }
+      if (controls) controls.target.copy(g.position).add(new THREE.Vector3(0, 0.25, 0));
+      camera.position.copy(g.position).add(new THREE.Vector3(-2.7, 2.3, -3.3));
+      camera.lookAt(g.position.x, 0.25, g.position.z);
+    } else if (!fs) entering.current = false;
     if(fs && fs.castId!==castId.current) {
       castId.current=fs.castId; cancelled.current=false; moveTarget.on=false;
       const point=nearestWater({x:g.position.x,z:g.position.z},water);
@@ -413,7 +421,7 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
   return (
     <div className="relative h-full w-full" data-scene-ready>
       <div ref={labelPortal} data-nameplate-viewport className="pointer-events-none absolute inset-0 z-10 overflow-hidden" />
-      <Canvas frameloop={paused ? "never" : "always"} shadows="soft" camera={{ position: [10, 11, 13], fov: 42 }} dpr={[1, 1.25]}>
+      <Canvas frameloop={paused ? "never" : "always"} shadows={fishing ? false : "soft"} camera={{ position: [10, 11, 13], fov: 42 }} dpr={fishing ? 1 : [1, 1.25]}>
         <SceneLabelPortal.Provider value={labelPortal}>
         <color attach="background" args={["#cfe6f2"]} />
         <fog attach="fog" args={["#cfe6f2", 26, 52]} />
@@ -465,6 +473,7 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
         })}
         {concert && <Stage x={0} z={off + SIZE * 1.4} />}
         <mesh position={[off+2,-0.075,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[2.2,48]}/><meshStandardMaterial color={TERRAIN_COLOR.river} roughness={0.16}/></mesh>
+        <mesh position={[off+1.2,-0.06,-2.1]} receiveShadow><boxGeometry args={[1.3,0.1,1.3]}/><meshStandardMaterial color={TERRAIN_COLOR.center}/></mesh>
         <Player fishing={fishing} water={water} me={avatar} province={province} limit={off + SIZE} bubbles={bubbles} zone={zone} onPlayer={onPlayer}/>
         <TapBurst />
         <ClockSync />

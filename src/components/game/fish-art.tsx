@@ -8,10 +8,23 @@ export function FishArt({ id, hidden = false }: { id: string; hidden?: boolean }
     if (!el || !g) return;
     el.width = 360;
     el.height = 220;
-    g.clearRect(0, 0, 360, 220);
-    g.translate(180, 105);
-    g.scale(2, 2);
-    drawFish(g, id, artColors(), 0, hidden);
+    const colors = artColors();
+    const draw = () => {
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, 360, 220);
+      g.translate(180, 105);
+      g.scale(2, 2);
+      drawFish(g, id, colors, performance.now() / 1000, hidden);
+    };
+    draw();
+    if (hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (timer) clearInterval(timer);
+      timer = entry?.isIntersecting ? setInterval(() => { if (!document.hidden) draw(); }, 100) : null;
+    });
+    observer.observe(el);
+    return () => { observer.disconnect(); if (timer) clearInterval(timer); };
   }, [id, hidden]);
   return (
     <canvas
