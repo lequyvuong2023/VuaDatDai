@@ -182,7 +182,7 @@ function Play() {
           <City3D plots={plots} me={me} selected={sel} onSelect={onSelect}
             decor={d.decor.data ?? []} avatar={avatar} province={province} concert={!!concert && concert.province === province} bubbles={bubbles} fishing={active === "fishing" ? worldFishing : null} paused={active !== null && active !== "fishing"} controlsEnabled={active === "fishing" ? !worldFishing?.blocked : !menu && active === null} zone={meP.social_zone} onPlayer={setViewing} />
         </Suspense>
-        {concert && active !== "fishing" && <ConcertBar title={concert.title} where={PROVINCES[concert.province ?? 0]?.name ?? ""} song={SONGS[concert.song ?? 0] ?? SONGS[0]!} />}
+        {concert && !menu && active === null && <ConcertBar title={concert.title} where={PROVINCES[concert.province ?? 0]?.name ?? ""} song={SONGS[concert.song ?? 0] ?? SONGS[0]!} />}
         {meP.jail_until && <JailBanner until={meP.jail_until} />}
       </section>
 
@@ -195,7 +195,7 @@ function Play() {
 
       {menu && active !== "fishing" && (
         <div className="absolute inset-0 z-20 flex justify-end bg-foreground/10 p-2 sm:p-3">
-          <div className="flex h-full w-full flex-col justify-between gap-2 overflow-hidden rounded-2xl border bg-card/95 p-3 shadow-card backdrop-blur-sm sm:max-w-[440px]">
+          <div className="flex h-full w-full flex-col justify-between gap-2 overflow-hidden rounded-2xl [&>*]:shrink-0 border bg-card/95 p-3 shadow-card backdrop-blur-sm sm:max-w-[440px]">
             {/* user card */}
             <div className="space-y-2">
               <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-xl border bg-background/70 p-2">
@@ -220,7 +220,7 @@ function Play() {
                   <button aria-label="Tắt thông báo" onClick={() => setNoticeOff(notice)} className="flex size-6 shrink-0 items-center justify-center rounded-full bg-teal text-teal-foreground">✕</button>
                 </div>
               )}
-              <div className="flex flex-wrap gap-1 text-[10px] font-bold">
+              <div className="flex flex-wrap gap-1 text-[10px] font-bold [@media(max-height:700px)]:hidden">
                 <span className="rounded-full bg-secondary px-2 py-0.5">🟢 Online</span>
                 <span className="rounded-full bg-secondary px-2 py-0.5">{concert ? "🎶 Đang có nhạc hội" : "🎵 Yên tĩnh"}</span>
                 <span className="rounded-full bg-secondary px-2 py-0.5">🏙️ Đất {(marketIndex() * 100).toFixed(0)}% · Xây {(constructionIndex() * 100).toFixed(0)}%</span>
@@ -229,7 +229,7 @@ function Play() {
             </div>
 
             {/* 4-column feature grid */}
-            <nav aria-label="Chức năng" className="grid min-h-0 grid-cols-4 content-center gap-1.5">
+            <nav aria-label="Chức năng" className="!shrink grid min-h-0 grid-cols-4 content-center gap-1.5 overflow-y-auto overscroll-contain [@media(max-height:700px)]:content-start">
               {tiles.map(([k, icon, label]) => (
                 <button key={k} onClick={() => open(k)} className="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border bg-background/70 px-0.5 py-1.5 transition active:scale-95">
                   <span className="text-xl leading-none">{icon}</span>
@@ -260,7 +260,7 @@ function Play() {
       )}
 
       {/* emotes: float above your character for everyone nearby */}
-      <div className={`fixed bottom-20 right-2 z-30 flex flex-col items-end gap-1.5 ${chatOpen || active === "fishing" ? "hidden" : ""}`}>
+      <div className={`fixed bottom-20 right-2 z-30 flex flex-col items-end gap-1.5 ${chatOpen || menu || active !== null ? "hidden" : ""}`}>
         {emoteOpen && <div className="flex flex-col gap-1 rounded-2xl border bg-card/95 p-1.5 shadow-card">
           {EMOTES.map((e) => <button key={e.key} type="button" aria-label={`Cảm xúc ${e.key}`} onClick={() => { setEmote({ key: e.key, id: Date.now(), at: performance.now() }); setEmoteOpen(false); }} className="flex size-10 items-center justify-center rounded-xl text-xl transition active:scale-90">{e.icon}</button>)}
         </div>}

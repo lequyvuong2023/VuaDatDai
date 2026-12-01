@@ -71,7 +71,7 @@ function useSettle(game: Game, round: number, betting: boolean, driver:boolean) 
         }
       }finally{busy=false;}
     };
-    void settle();const timer=betting?null:setInterval(()=>void settle(),3000);
+    void settle();const timer=setInterval(()=>void settle(),3000);
     return()=>{alive=false;if(timer)clearInterval(timer);};
   },[game,round,betting,driver,qc]);
 }
@@ -248,6 +248,22 @@ function Stocks({ profiles }: { profiles: Profile[] }) {
   );
 }
 
+// Pays any earlier round left unsettled after every viewer left; round_settle is idempotent.
+function useSweepUnpaid(game: Game | "stock") {
+  const qc = useQueryClient();
+  useEffect(() => {
+    if (game === "stock") return;
+    let alive = true;
+    const sweep = async () => {
+      const { data, error } = await supabase.rpc("round_settle_pending", { _game: game });
+      if (alive && !error && Number(data) > 0) { void qc.invalidateQueries({ queryKey: ["profiles"] }); void qc.invalidateQueries({ queryKey: ["bets", game] }); }
+    };
+    void sweep();
+    const t = setInterval(() => void sweep(), 30000);
+    return () => { alive = false; clearInterval(t); };
+  }, [game, qc]);
+}
+
 export function MiniGames({ profiles, game }: { profiles: Profile[]; game: "taixiu" | "horse" | "stock" | "baucua" }) {
   const qc = useQueryClient();
   const [amount, setAmount] = useState("1000000");
@@ -257,6 +273,7 @@ export function MiniGames({ profiles, game }: { profiles: Profile[]; game: "taix
   const [, tick] = useState(0);
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(t); }, []);
   useEffect(() => { setAllIn(false); }, [game]);
+  useSweepUnpaid(game);
 
   const placeBet = async (pick: string, round: number) => {
     if (pendingRef.current || game === "stock") return;

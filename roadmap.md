@@ -1,4 +1,6 @@
 # Roadmap
+- [x] Tài xỉu: ván cũ chưa trả thưởng (mọi người rời trước lúc trả) được tự trả khi mở trò chơi; đã trả hết 15 ván kẹt
+- [x] Không chồng nút: menu gọn trên màn hình thấp, ẩn nút cảm xúc/nhạc hội khi menu hay cửa sổ mở; đo 440×807, 360×640, 844×390
 - [x] Câu cá trên bản đồ chung: joystick/phím, Thả Cần quay về hồ, chạy đi tự thu cần; đã thử trên điện thoại
 - [x] Khoe cá khi chạy: người cùng tỉnh/khu chỉ thấy cá thật đang cầm; cất cá thì tắt; chưa thử bằng hai máy thật
 - [x] Nâng hình cá dùng chung: vây tách rời chuyển động, vảy, mắt bóng, rim light, hào quang theo độ hiếm
