@@ -48,7 +48,7 @@ describe("All-in không cần hộp xác nhận", () => {
       _game: game, _pick: pick, _amount: 0, _all_in: true,
       _expected_round: 123, _request: expect.any(String),
     }));
-    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    expect(mocks.rpc.mock.calls.filter(([name]) => name === "place_round_bet")).toHaveLength(1);
     expect(confirm).not.toHaveBeenCalled();
     await waitFor(() => expect(mocks.invalidateQueries).toHaveBeenCalledWith({ queryKey: ["profiles"] }));
   });

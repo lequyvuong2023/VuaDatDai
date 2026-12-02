@@ -140,7 +140,7 @@ export const weatherAt = (now = Date.now()): Weather => {
 // Taxes paid to the state treasury (mirrors the SQL functions).
 export const TAX = { landBuyFee: 0, landSell: 0, stockSell: 0, winnings: 0.09, vat: 0, dividend: 0.09, corporate: 0.09, wageWithhold: 0.09 };
 export const winningsAfterTax = (stake: number, mult: number, dayIncome = 0, newcomer = false) => { const g = Math.round(stake * mult); return g - incrementalTax(dayIncome, g - stake, newcomer); };
-export const ROUNDS = { taixiu: { len: 60, bet: 45 }, horse: { len: 90, bet: 60 }, baucua: { len: 60, bet: 45 } } as const;
+export const ROUNDS = { taixiu: { len: 40, bet: 20 }, horse: { len: 90, bet: 60 }, baucua: { len: 40, bet: 20 } } as const;
 // Bầu cua: 3 dice with 6 animals; each matching die pays 1x stake on top of the stake back.
 export const BAUCUA = [
   { key: "bau", name: "Bầu", icon: "🎃" }, { key: "cua", name: "Cua", icon: "🦀" }, { key: "tom", name: "Tôm", icon: "🦐" },

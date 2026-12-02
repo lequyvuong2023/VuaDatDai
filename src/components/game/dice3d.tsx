@@ -17,7 +17,7 @@ function Pips({ n }: { n: number }) {
 /** One 3D die. rolling = tumbling animation; otherwise settles on `value` (1..6). */
 export function Die({ value, rolling, face, delay = 0 }: { value: number; rolling: boolean; face?: ((n: number) => ReactNode) | undefined; delay?: number }) {
   return (
-    <div className="size-14 [perspective:400px]" style={{ ["--h" as string]: "1.75rem" }}>
+    <div role="img" aria-label={`Xúc xắc: ${value}`} className="size-14 [perspective:400px]" style={{ ["--h" as string]: "1.75rem" }}>
       <div className={`relative size-full [transform-style:preserve-3d] ${rolling ? "animate-dice-roll" : "transition-transform duration-1000 ease-out"}`}
         style={{ transform: rolling ? undefined : ROT[value] ?? ROT[1], animationDelay: `${delay}ms` }}>
         {[1, 2, 3, 4, 5, 6].map((n) => (
@@ -29,26 +29,36 @@ export function Die({ value, rolling, face, delay = 0 }: { value: number; rollin
   );
 }
 
-/** Bowl + three dice. When the result is ready the player drags the bowl away ("nặn bát") to peek and reveal. */
-export function DiceBowl({ phase, dice, face, covered = false, onOpen }: { phase: "bet" | "roll" | "show"; dice: number[]; face?: (n: number) => ReactNode; covered?:boolean; onOpen?:()=>void }) {
-  const [off,setOff]=useState({x:0,y:0});
-  const drag=useRef<{x:number;y:number;id:number}|null>(null);
-  const [dragging,setDragging]=useState(false);
-  const canOpen=phase==="show"&&covered&&!!onOpen;
-  useEffect(()=>{if(covered)setOff({x:0,y:0});},[covered]);
-  const showLid=phase==="bet"||covered;
-  const end=()=>{if(!drag.current)return;drag.current=null;setDragging(false);if(Math.hypot(off.x,off.y)>70)onOpen?.();else setOff({x:0,y:0});};
+/** The closed bowl never mounts tumbling dice, so no rotating face can escape its cover. */
+export function DiceBowl({ phase, dice, face, covered = false, onOpen }: { phase: "bet" | "roll" | "show"; dice: number[]; face?: (n: number) => ReactNode; covered?: boolean; onOpen?: () => void }) {
+  const [off, setOff] = useState({ x: 0, y: 0 });
+  const offRef = useRef({ x: 0, y: 0 });
+  const drag = useRef<{ x: number; y: number; id: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const canOpen = phase === "show" && covered && !!onOpen;
+  const showLid = phase === "bet" || phase === "roll" || covered;
+  const showDice = phase === "show" && dice.length === 3;
+  useEffect(() => { if (covered) { offRef.current = { x: 0, y: 0 }; setOff({ x: 0, y: 0 }); } }, [covered]);
+  const end = () => {
+    if (!drag.current) return;
+    drag.current = null;
+    setDragging(false);
+    if (Math.hypot(offRef.current.x, offRef.current.y) > 70) onOpen?.();
+    else { offRef.current = { x: 0, y: 0 }; setOff({ x: 0, y: 0 }); }
+  };
   return (
-    <div className="relative flex h-32 touch-none select-none items-center justify-center gap-3 overflow-hidden rounded-xl bg-linear-to-b from-game-felt to-game-felt/70">
-      {[0, 1, 2].map((i) => <Die key={i} value={dice[i] ?? 1} rolling={phase === "roll" || !dice.length} face={face} delay={i * 120} />)}
-      {showLid && <div aria-label="Mở bát" role="button" tabIndex={canOpen?0:-1}
-        onKeyDown={(e)=>{if(canOpen&&(e.key==="Enter"||e.key===" "))onOpen?.();}}
-        onPointerDown={(e)=>{if(!canOpen)return;e.currentTarget.setPointerCapture(e.pointerId);drag.current={x:e.clientX-off.x,y:e.clientY-off.y,id:e.pointerId};setDragging(true);}}
-        onPointerMove={(e)=>{if(drag.current?.id!==e.pointerId)return;setOff({x:e.clientX-drag.current.x,y:e.clientY-drag.current.y});}}
+    <div className="relative flex h-32 touch-none select-none items-center justify-center overflow-hidden rounded-xl bg-linear-to-b from-game-felt to-game-felt/70">
+      {showDice && <div aria-hidden={covered} className="flex items-center justify-center gap-3">
+        {[0, 1, 2].map((i) => <Die key={i} value={dice[i] ?? 1} rolling={false} face={face} delay={i * 120} />)}
+      </div>}
+      {showLid && <div aria-label={canOpen ? "Mở bát" : phase === "roll" ? "Bát đang lắc kín" : "Bát đang úp kín"} role="button" aria-disabled={!canOpen} tabIndex={canOpen ? 0 : -1}
+        onKeyDown={(e) => { if (canOpen && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onOpen?.(); } }}
+        onPointerDown={(e) => { if (!canOpen) return; e.currentTarget.setPointerCapture(e.pointerId); drag.current = { x: e.clientX - off.x, y: e.clientY - off.y, id: e.pointerId }; setDragging(true); }}
+        onPointerMove={(e) => { if (drag.current?.id !== e.pointerId) return; const next = { x: e.clientX - drag.current.x, y: e.clientY - drag.current.y }; offRef.current = next; setOff(next); }}
         onPointerUp={end} onPointerCancel={end}
-        className={`absolute inset-0 flex items-center justify-center ${canOpen?"cursor-grab active:cursor-grabbing":""}`}>
-        <span style={{transform:`translate(${off.x}px,${off.y}px)`}} className={`relative flex size-28 items-center justify-center rounded-full border-4 border-playing-card-shade bg-[radial-gradient(circle_at_35%_30%,var(--playing-card),var(--playing-card-shade))] text-foreground shadow-card ${dragging?"":"transition-transform duration-200"} ${phase==="roll"?"animate-pulse":""}`}>
-          <span className="flex size-16 items-center justify-center rounded-full border-2 border-playing-card-shade/70 text-center whitespace-pre-line text-[10px] font-bold leading-tight">{phase==="show"?"KÉO ĐỂ\nNẶN BÁT":phase==="roll"?"ĐANG LẮC":"ĐẶT CƯỢC"}</span>
+        className={`absolute inset-0 z-10 flex items-center justify-center ${canOpen ? "cursor-grab active:cursor-grabbing" : ""}`}>
+        <span style={{ transform: `translate(${off.x}px,${off.y}px)` }} className={`relative flex h-28 w-[min(18rem,92%)] items-center justify-center rounded-[50%] border-4 border-playing-card-shade bg-[radial-gradient(ellipse_at_35%_25%,var(--playing-card),var(--playing-card-shade))] text-foreground shadow-card ${dragging ? "" : "transition-transform duration-200"} ${phase === "roll" ? "animate-pulse" : ""}`}>
+          <span className="flex size-16 items-center justify-center rounded-full border-2 border-playing-card-shade/70 text-center whitespace-pre-line text-[10px] font-bold leading-tight">{phase === "show" ? "KÉO ĐỂ\nNẶN BÁT" : phase === "roll" ? "ĐANG LẮC" : "ĐẶT CƯỢC"}</span>
         </span>
       </div>}
     </div>

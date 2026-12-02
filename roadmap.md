@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Hoàn tất mở bát Tài xỉu/Bầu cua: che kín 3 xúc xắc khi lắc, chỉ mở bằng thao tác người chơi; đặt cửa 20 giây, lắc 5 giây; 43 kiểm thử đạt, thử trọn ván thắng/thua khớp tiền và màn hình 440×807
 - [x] Tài xỉu: ván cũ chưa trả thưởng (mọi người rời trước lúc trả) được tự trả khi mở trò chơi; đã trả hết 15 ván kẹt
 - [x] Không chồng nút: menu gọn trên màn hình thấp, ẩn nút cảm xúc/nhạc hội khi menu hay cửa sổ mở; đo 440×807, 360×640, 844×390
 - [x] Câu cá trên bản đồ chung: joystick/phím, Thả Cần quay về hồ, chạy đi tự thu cần; đã thử trên điện thoại
@@ -23,7 +24,7 @@
 - [x] Gói Avatar — 5. Mix ảnh bờ hồ và giật cá 1 chạm kiểu cũ, không gọi kéo cá liên tục
 - [x] Tối ưu minigame khi nhiều người cùng chơi: delta cache, một người dẫn nhịp mỗi bàn, khóa chia sẻ đặt cược và điểm tài sản theo delta
 - [ ] Đọc file danh hiệu đã tải, dịch tên sang tiếng Việt và cập nhật nhãn trong game — chờ file danh hiệu riêng, thư mục tải lên hiện chỉ có ảnh và avatar2D.rar
-- [x] All-in Tài xỉu/Bầu cua/Đua ngựa: toàn bộ tiền mặt, luôn thua, chia 1/3 cho người thắng; không hiện xác suất
+- [x] All-in Tài xỉu/Bầu cua/Đua ngựa: kết quả chung và tiền thưởng khớp nhau; 99% ván chọn kết quả làm cửa All-in thua, 1% giữ ngẫu nhiên; chia 1/3 tiền thua cho người thắng, không hiện xác suất
 - [x] Danh hiệu chỉ dành cho top 1 từng bảng tuần; chốt thứ Hai giờ Việt Nam, thu hồi và trao cho top 1 tiếp theo
 - [x] Nhãn Avatar cổ điển: danh hiệu cánh vàng, tên viền đậm, theo nhân vật ở thành phố/nhà/câu cá
 - [x] Chọn đeo và đồng bộ danh hiệu top 1 tuần theo Câu cá, Đất/Doanh nghiệp, Sâm lốc

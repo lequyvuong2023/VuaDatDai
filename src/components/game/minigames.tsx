@@ -8,7 +8,7 @@ import { BAUCUA, ROUNDS, STOCKS, roundState, stockPrice, vnd } from "@/lib/game"
 
 import { incrementalTax } from "@/lib/tax";
 import { useEconomySummary } from "@/hooks/use-economy";
-import { BET_CHIPS, RESULT_SECONDS, PAYOUT_SECONDS, mergeBet, payoutVisible } from "@/lib/betting";
+import { BET_CHIPS, DICE_SECONDS, RESULT_SECONDS, PAYOUT_SECONDS, mergeBet, payoutVisible } from "@/lib/betting";
 
 type Profile = { id: string; username: string; coins: number };
 type Bet = { id: number; user_id: string; pick: string; amount: number; payout: number; settled: boolean; all_in: boolean; bonus: number };
@@ -97,13 +97,14 @@ function TaiXiu({ profiles, amount, allIn, pending, onBet }: BetProps) {
   useSettle("taixiu", s.round, s.betting,driver);
   const [openedRound,setOpenedRound]=useState(-1);
   const ready = !s.betting && s.phaseT>=RESULT_SECONDS && !!result;
-  const opened=openedRound===s.round || (!s.betting&&s.phaseT>=PAYOUT_SECONDS-2);
+  const opened=openedRound===s.round;
   const reveal = ready&&opened;
+  const status = s.betting ? `Đặt cửa · ${s.left}s` : ready ? `${reveal ? "Kết quả" : "Mở bát"} · ${s.left}s` : `Đang lắc · ${Math.max(0,Math.ceil(DICE_SECONDS-s.phaseT))}s`;
   const sum = (side: string) => bets.filter((b) => b.pick === side).reduce((a, b) => a + Number(b.amount), 0);
   const dice = (result?.["dice"] as number[] | undefined) ?? [];
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between"><b>Ván #{s.round % 10000}</b><span className={`rounded-full px-3 py-0.5 text-sm font-bold ${s.betting ? "bg-primary text-primary-foreground" : "bg-destructive text-destructive-foreground"}`}>{s.betting ? `Đặt cửa · ${s.left}s` : `${reveal ? "Kết quả" : "Đang lắc"} · ${s.left}s`}</span></div>
+      <div className="flex items-center justify-between"><b>Ván #{s.round % 10000}</b><span className={`rounded-full px-3 py-0.5 text-sm font-bold ${s.betting ? "bg-primary text-primary-foreground" : "bg-destructive text-destructive-foreground"}`}>{status}</span></div>
       <DiceBowl phase={s.betting ? "bet" : ready ? "show" : "roll"} dice={dice} covered={!reveal} onOpen={()=>setOpenedRound(s.round)} />
       {ready&&!opened && <Button variant="outline" className="w-full" onClick={()=>setOpenedRound(s.round)}>Mở bát của tôi</Button>}
       {reveal && <p className="text-center font-bold">Tổng {String(result["sum"])} — {result["result"] === "tai" ? "TÀI" : result["result"] === "xiu" ? "XỈU" : "BỘ BA (nhà cái ăn)"}</p>}
@@ -115,7 +116,7 @@ function TaiXiu({ profiles, amount, allIn, pending, onBet }: BetProps) {
         ))}
       </div>
       <p className="text-[11px] text-muted-foreground">{allIn ? "Bạn đang chọn All-in: toàn bộ tiền mặt sẽ được đặt vào cửa đã chọn." : <>Thắng x2, dự kiến nhận {vnd(amount * 2 - tax)} · thuế lãi {vnd(tax)}. Vốn cược không chịu thuế.</>}</p>
-      {reveal && !payoutVisible(s.phaseT,opened) && <p className="text-center text-xs text-muted-foreground">Đang tính tiền thưởng…</p>}
+      {reveal && (!payoutVisible(s.phaseT,opened) || bets.some((b)=>!b.settled)) && <p className="text-center text-xs text-muted-foreground">Đang tính tiền thưởng…</p>}
       <BetList bets={bets} profiles={profiles} showMoney={payoutVisible(s.phaseT,opened)} label={(p) => (p === "tai" ? "Tài" : "Xỉu")} />
       <History game="taixiu" round={s.round} showCurrent={reveal} />
     </div>
@@ -147,15 +148,16 @@ function BauCua({ profiles, allIn, pending, onBet }: BetProps) {
   useSettle("baucua", s.round, s.betting,driver);
   const [openedRound,setOpenedRound]=useState(-1);
   const ready = !s.betting && s.phaseT>=RESULT_SECONDS && !!result;
-  const opened=openedRound===s.round || (!s.betting&&s.phaseT>=PAYOUT_SECONDS-2);
+  const opened=openedRound===s.round;
   const reveal = ready&&opened;
+  const status = s.betting ? `Đặt cửa · ${s.left}s` : ready ? `${reveal ? "Kết quả" : "Mở bát"} · ${s.left}s` : `Đang lắc · ${Math.max(0,Math.ceil(DICE_SECONDS-s.phaseT))}s`;
   const dice = (result?.["dice"] as number[] | undefined) ?? [];
   const faces = (result?.["faces"] as string[] | undefined) ?? [];
   const sum = (k: string) => bets.filter((b) => b.pick === k).reduce((a, b) => a + Number(b.amount), 0);
   const label = (k: string) => BAUCUA.find((f) => f.key === k)?.name ?? k;
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between"><b>Ván #{s.round % 10000}</b><span className={`rounded-full px-3 py-0.5 text-sm font-bold ${s.betting ? "bg-primary text-primary-foreground" : "bg-destructive text-destructive-foreground"}`}>{s.betting ? `Đặt cửa · ${s.left}s` : `${reveal ? "Mở bát" : "Đang lắc"} · ${s.left}s`}</span></div>
+      <div className="flex items-center justify-between"><b>Ván #{s.round % 10000}</b><span className={`rounded-full px-3 py-0.5 text-sm font-bold ${s.betting ? "bg-primary text-primary-foreground" : "bg-destructive text-destructive-foreground"}`}>{status}</span></div>
       <DiceBowl phase={s.betting ? "bet" : ready ? "show" : "roll"} dice={dice} face={(n) => BAUCUA[n - 1]?.icon} covered={!reveal} onOpen={()=>setOpenedRound(s.round)} />
       {ready&&!opened && <Button variant="outline" className="w-full" onClick={()=>setOpenedRound(s.round)}>Mở bát của tôi</Button>}
       {reveal && <p className="text-center font-bold">Ra: {faces.map(label).join(" · ")}</p>}
