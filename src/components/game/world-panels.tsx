@@ -163,7 +163,7 @@ export function CompanyPanel({ me, towers, profiles, demand, note, run }: {
             </div>
           );
         })}
-        <p className="text-xs text-muted-foreground">Mỗi 24 phút công ty lời/lỗ theo nhu cầu NPC. Chỉ thuế lũy tiến trên lãi, chia 50% lãi sau thuế thành cổ tức; không thu trùng cổ tức. Vốn không chịu thuế.</p>
+        <p className="text-xs text-muted-foreground">Mỗi 5 phút công ty lời/lỗ theo nhu cầu NPC. Chỉ thuế lũy tiến trên lãi, chia 50% lãi sau thuế thành cổ tức; không thu trùng cổ tức. Vốn không chịu thuế.</p>
       </Card>
     </>
   );

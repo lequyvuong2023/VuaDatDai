@@ -378,7 +378,7 @@ function LandPanel({ owned, plots, sel, me, coins, profiles, rentals, run }: {
           )}
         </Card>
       )}
-      <p className="text-xs text-muted-foreground">NPC thích ở khu đông đúc: càng nhiều công trình xung quanh, càng nhiều người thuê và giá đất càng cao. 1 ngày trong game = 24 phút thật, có ngày, đêm và thời tiết.</p>
+      <p className="text-xs text-muted-foreground">NPC thích ở khu đông đúc: càng nhiều công trình xung quanh, càng nhiều người thuê và giá đất càng cao. 1 ngày trong game = 5 phút thật, có ngày, đêm và thời tiết.</p>
     </>
   );
 }

@@ -16,7 +16,7 @@ export interface Plot {
 }
 
 export const GRID = 10;
-export const DAY_SECONDS = 1440; // 1 game day = 24 real minutes (1 game hour = 1 minute)
+export const DAY_SECONDS = 300; // 1 game day = 5 real minutes (1 game hour = 12.5 seconds)
 export const SAVINGS_RATE = 0.05;
 export const LOAN_RATE = 0.09;
 export const LOAN_LTV = 0.6;
