@@ -29,6 +29,7 @@ function AdminPage() {
   const d = useGameData(me);
   const [filter, setFilter] = useState<Filter>("pending");
   const [search, setSearch] = useState("");
+  const [jailMinutes, setJailMinutes] = useState("30");
   const accounts = useQuery({
     queryKey: ["adminUsers"], enabled: !!d.isAdmin.data,
     queryFn: async () => { const { data, error } = await supabase.rpc("admin_list_users"); if (error) throw error; return data; },
@@ -55,8 +56,10 @@ function AdminPage() {
     .filter((r) => !search || `${r.email} ${r.p!.username} ${r.p!.player_code}`.toLowerCase().includes(search.toLowerCase()));
   const pending = profiles.filter((p) => !p.approved).length;
 
-  async function act(action: string, user: string, ok: string) {
-    const { error } = await supabase.rpc("admin_action", { _action: action, _user: user });
+  async function act(action: string, user: string, ok: string, amount?: number) {
+    const args: { _action: string; _user: string; _amount?: number } = { _action: action, _user: user };
+    if (amount !== undefined) args._amount = amount;
+    const { error } = await supabase.rpc("admin_action", args);
     if (error) toast.error(error.message); else toast.success(ok);
     qc.invalidateQueries({ queryKey: ["profiles"] }); qc.invalidateQueries({ queryKey: ["adminUsers"] });
   }
@@ -83,6 +86,10 @@ function AdminPage() {
             {([["pending", `⏳ Chờ duyệt (${pending})`], ["all", "Tất cả"], ["banned", "🚫 Bị khóa"], ["admins", "🛡️ Quản trị viên"]] as [Filter, string][]).map(([k, l]) => (
               <button key={k} onClick={() => setFilter(k)} className={`rounded-lg px-3 py-1.5 text-sm font-bold ${filter === k ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{l}</button>
             ))}
+            <label className="flex items-center gap-2 rounded-lg bg-muted px-3 py-1.5 text-xs font-bold">
+              Giam (phút)
+              <input aria-label="Số phút giam" type="number" min={1} max={10080} step={1} className="w-24 rounded-md border-2 bg-background px-2 py-1" value={jailMinutes} onChange={(e) => setJailMinutes(e.target.value)} />
+            </label>
             <input className="ml-auto min-w-48 rounded-xl border-2 bg-background px-3 py-1.5 text-sm" placeholder="Tìm email, tên, ID" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
           <div className="overflow-x-auto">
@@ -100,6 +107,10 @@ function AdminPage() {
                       <td className="p-2">
                         {p.banned ? <Badge tone="danger">Bị khóa</Badge> : p.approved ? <Badge tone="ok">Đã duyệt</Badge> : <Badge tone="warn">Chờ duyệt</Badge>}
                         {r.is_admin && <Badge tone="admin">Admin</Badge>}
+                        {p.jail_until && new Date(p.jail_until).getTime() > Date.now() && <>
+                          <Badge tone="warn">Đang giam</Badge>
+                          <div className="mt-1 text-xs text-muted-foreground">Đến {new Date(p.jail_until).toLocaleString("vi-VN")}</div>
+                        </>}
                       </td>
                       <td className="p-2 font-bold">{vnd(r.worth)}<div className="text-xs font-normal text-muted-foreground">Tiền mặt {vnd(Number(p.coins))}</div></td>
                       <td className="p-2 text-xs">{p.job ? `${JOBS[p.job as Job].icon} ${JOBS[p.job as Job].name}` : "Chưa có nghề"}<br />{p.edu_level ? `Tốt nghiệp ${SCHOOL_LEVELS[p.edu_level]}` : "Chưa có bằng"}</td>
@@ -111,6 +122,13 @@ function AdminPage() {
                           {r.id !== me && (p.banned
                             ? <Act onClick={() => act("unban", r.id, "Đã mở khóa")}>Mở khóa</Act>
                             : <Act tone="danger" onClick={() => { if (confirm(`Khóa ${p.username}?`)) act("ban", r.id, "Đã khóa"); }}>Khóa</Act>)}
+                          {r.id !== me && (p.jail_until && new Date(p.jail_until).getTime() > Date.now()
+                            ? <Act tone="ok" onClick={() => act("unjail", r.id, `Đã mở tạm giam cho ${p.username}`)}>Mở giam</Act>
+                            : <Act tone="danger" onClick={() => {
+                              const minutes = Number(jailMinutes);
+                              if (!Number.isInteger(minutes) || minutes < 1 || minutes > 10080) { toast.error("Nhập số phút từ 1 đến 10080"); return; }
+                              if (confirm(`Giam ${p.username} trong ${minutes} phút?`)) void act("jail", r.id, `Đã giam ${p.username} ${minutes} phút`, minutes);
+                            }}>Giam</Act>)}
                           {r.id !== me && (r.is_admin
                             ? <Act onClick={() => act("revoke_admin", r.id, "Đã gỡ quyền quản trị")}>Gỡ admin</Act>
                             : <Act onClick={() => { if (confirm(`Cấp quyền quản trị cho ${p.username}?`)) act("grant_admin", r.id, "Đã cấp quyền quản trị"); }}>Cấp admin</Act>)}

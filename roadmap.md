@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Admin giam người chơi có thời hạn và mở tạm giam ngay; kiểm tra quyền ở máy chủ, thử cả hai thao tác
 - [x] Đổi ngày game thành 5 phút: ngày/đêm, thời tiết, thuê nhà, lãi ngân hàng và công ty; giữ ngày học 20 phút và lịch theo ngày thật; 20 kiểm thử đạt, xác nhận cấu hình máy chủ và đồng hồ bằng tài khoản kiểm thử
 - [x] Hoàn tất mở bát Tài xỉu/Bầu cua: che kín 3 xúc xắc khi lắc, chỉ mở bằng thao tác người chơi; đặt cửa 20 giây, lắc 5 giây; 43 kiểm thử đạt, thử trọn ván thắng/thua khớp tiền và màn hình 440×807
 - [x] Tài xỉu: ván cũ chưa trả thưởng (mọi người rời trước lúc trả) được tự trả khi mở trò chơi; đã trả hết 15 ván kẹt

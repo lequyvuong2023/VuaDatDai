@@ -91,13 +91,14 @@ export function TransferCard({ myCode, transfers, profiles, me, run }: {
 
 export function AdminPanel({ plots, profiles, market, run }: {
   plots: Plot[]; run: Run;
-  profiles: { id: string; username: string; player_code: number | null; coins: number; banned: boolean; edu_level: number }[];
+  profiles: { id: string; username: string; player_code: number | null; coins: number; banned: boolean; edu_level: number; jail_until: string | null }[];
   market: { base_index: number; note: string | null; updated_at: string } | undefined;
 }) {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [sel, setSel] = useState<string | null>(null);
   const [amt, setAmt] = useState("");
+  const [jailMinutes, setJailMinutes] = useState("30");
   const [mk, setMk] = useState("");
   useEffect(() => { if (market) setMk(String(market.base_index)); }, [market]);
   const list = profiles.filter((p) => !search || p.username.toLowerCase().includes(search.toLowerCase()) || String(p.player_code).includes(search));
@@ -133,6 +134,7 @@ export function AdminPanel({ plots, profiles, market, run }: {
       {u && (
         <Card title={`⚙️ ${u.username} · #${u.player_code}`}>
           <p>Tiền mặt: <b>{vnd(Number(u.coins))}</b> · {u.banned ? <b className="text-destructive">Đang bị khóa</b> : "Đang hoạt động"}</p>
+          {u.jail_until && new Date(u.jail_until).getTime() > Date.now() && <p className="rounded-lg bg-accent p-2 text-xs font-bold">🚔 Đang giam đến {new Date(u.jail_until).toLocaleString("vi-VN")}</p>}
           <MoneyInput value={amt} onChange={setAmt} placeholder="Số tiền (âm để trừ)" />
           <div className="grid grid-cols-2 gap-2">
             <Btn onClick={() => act("add_money", { _user: u.id, _amount: Number(amt) }, "Đã cộng tiền")}>Thêm tiền</Btn>
@@ -141,6 +143,17 @@ export function AdminPanel({ plots, profiles, market, run }: {
           {u.banned
             ? <Btn variant="soft" onClick={() => act("unban", { _user: u.id }, "Đã mở khóa")}>Mở khóa tài khoản</Btn>
             : <Btn variant="danger" onClick={() => { if (confirm(`Khóa tài khoản ${u.username}?`)) act("ban", { _user: u.id }, "Đã khóa tài khoản"); }}>Khóa tài khoản</Btn>}
+          {u.jail_until && new Date(u.jail_until).getTime() > Date.now()
+            ? <Btn variant="soft" onClick={() => act("unjail", { _user: u.id }, "Đã mở tạm giam")}>Mở tạm giam ngay</Btn>
+            : <div className="space-y-2 rounded-xl bg-muted p-2">
+              <label className="block text-xs font-bold" htmlFor="admin-jail-minutes">Thời gian giam (1–10080 phút)</label>
+              <input id="admin-jail-minutes" type="number" min={1} max={10080} step={1} className="w-full rounded-lg border-2 bg-card px-3 py-2" value={jailMinutes} onChange={(e) => setJailMinutes(e.target.value)} />
+              <Btn variant="danger" onClick={() => {
+                const minutes = Number(jailMinutes);
+                if (!Number.isInteger(minutes) || minutes < 1 || minutes > 10080) { toast.error("Nhập số phút từ 1 đến 10080"); return; }
+                if (confirm(`Giam ${u.username} trong ${minutes} phút?`)) void act("jail", { _user: u.id, _amount: minutes }, `Đã giam ${minutes} phút`);
+              }}>Giam người chơi</Btn>
+            </div>}
           <div className="grid grid-cols-2 gap-2">
             <Btn variant="soft" onClick={() => act("graduate", { _user: u.id }, "Đã cấp bằng đại học")}>Cấp bằng ĐH</Btn>
             <Btn variant="soft" onClick={() => act("reset_school", { _user: u.id }, "Đã hủy việc học")}>Hủy việc học</Btn>
