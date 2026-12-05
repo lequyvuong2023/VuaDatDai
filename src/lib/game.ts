@@ -16,7 +16,7 @@ export interface Plot {
 }
 
 export const GRID = 10;
-export const DAY_SECONDS = 300; // 1 game day = 5 real minutes (1 game hour = 12.5 seconds)
+export const DAY_SECONDS = 60; // 1 game day = 1 real minute (1 game hour = 2.5 seconds)
 export const SAVINGS_RATE = 0.05;
 export const LOAN_RATE = 0.09;
 export const LOAN_LTV = 0.6;
@@ -31,10 +31,10 @@ export const TERRAINS: Record<Terrain, { name: string; mult: number }> = {
 };
 
 export const BUILDINGS: Record<BuildingType, { name: string; icon: string; cost: number; rent: number; allowed: Terrain[] }> = {
-  farm: { name: "Nông trại", icon: "🌾", cost: 30_000_000, rent: 60_000, allowed: ["plain", "river", "forest"] },
-  house: { name: "Nhà ở", icon: "🏠", cost: 600_000_000, rent: 350_000, allowed: ["plain", "river", "center"] },
-  shop: { name: "Cửa hàng", icon: "🏪", cost: 1_200_000_000, rent: 700_000, allowed: ["plain", "river", "center"] },
-  tower: { name: "Chung cư", icon: "🏢", cost: 6_000_000_000, rent: 4_000_000, allowed: ["center"] },
+  farm: { name: "Nông trại", icon: "🌾", cost: 30_000_000, rent: 300_000, allowed: ["plain", "river", "forest"] },
+  house: { name: "Nhà ở", icon: "🏠", cost: 600_000_000, rent: 1_750_000, allowed: ["plain", "river", "center"] },
+  shop: { name: "Cửa hàng", icon: "🏪", cost: 1_200_000_000, rent: 3_500_000, allowed: ["plain", "river", "center"] },
+  tower: { name: "Chung cư", icon: "🏢", cost: 6_000_000_000, rent: 20_000_000, allowed: ["center"] },
 };
 
 export const JOBS: Record<Job, { name: string; icon: string; desc: string }> = {
@@ -96,8 +96,9 @@ export function builtNear(plots: Plot[], id: number) {
     && Math.abs((q.id % GRID) - x) <= 1 && Math.abs(Math.floor((q.id % 100) / GRID) - y) <= 1).length;
 }
 
+export const LAND_BASE_PRICE = 1_000_000_000;
 export const landPrice = (plots: Plot[], p: Plot) =>
-  Math.round(200_000_000 * TERRAINS[p.terrain].mult * (1 + 0.07 * builtNear(plots, p.id)) * marketIndex() * (PROVINCES[Math.floor(p.id / 100)]?.land ?? 1));
+  Math.round(LAND_BASE_PRICE * TERRAINS[p.terrain].mult * (1 + 0.07 * builtNear(plots, p.id)) * marketIndex() * (PROVINCES[Math.floor(p.id / 100)]?.land ?? 1));
 
 export function plotValue(plots: Plot[], p: Plot) {
   let v = landPrice(plots, p);

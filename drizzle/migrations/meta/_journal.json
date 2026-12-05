@@ -365,6 +365,13 @@
       "when": 1796276370548,
       "tag": "0051_admin_jail_release_players",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796453106603,
+      "tag": "0052_one_minute_day_fivefold_property_economy",
+      "breakpoints": true
     }
   ]
 }
