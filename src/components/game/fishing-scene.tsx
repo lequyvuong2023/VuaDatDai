@@ -150,8 +150,12 @@ export function FishingScene({
         let x = w * (0.57 + Math.sin(t * 0.25 + i * 2) * 0.24),
           y = h * (0.59 + Math.cos(t * 0.3 + i) * 0.13);
         if (i === 0 && ["waiting", "bite", "reeling"].includes(st)) {
-          x = tx + Math.sin(t * 2) * 12;
-          y = ty + 12;
+          // The shadow circles in from open water and closes on the bobber as the bite nears.
+          const biteAt = Date.parse(s.session?.bite_at ?? ""), left = (biteAt - (Date.now() + s.clockOffset)) / 1000;
+          const near = st === "waiting" && Number.isFinite(left) ? Math.min(1, Math.max(0, left / 6)) : 0;
+          const ang = t * 1.6;
+          x = tx + Math.cos(ang) * (12 + near * w * 0.14);
+          y = ty + 12 + Math.sin(ang) * (4 + near * h * 0.06);
         }
         g.save();
         g.translate(x, y);
