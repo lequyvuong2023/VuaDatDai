@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { titleLabel } from "@/lib/achievements";
-import { PROVINCES } from "@/lib/provinces";
+import { zoneName } from "@/lib/world";
 import { ChevronDown, ChevronUp, MessageCircle, Send } from "lucide-react";
 import { CHAT_TTL_MS, isRecentMessage } from "@/lib/chat";
 
@@ -11,7 +11,7 @@ type Msg = { id: number; user_id: string; province: number; body: string; create
 const BUBBLE_MS = 7000;
 
 // Server-wide chat; recent messages also show as speech bubbles over each player.
-export function Chat({ me, profiles, onBubbles, onView, open: openProp, onOpenChange }: { me?: string; profiles: { id: string; username: string; title?: string | null }[]; onBubbles: (b: Record<string, string>) => void; onView: (id: string) => void; open?: boolean; onOpenChange?: (o: boolean) => void }) {
+export function Chat({ me, profiles, onBubbles, onView, open: openProp, onOpenChange }: { me?: string; profiles: { id: string; username: string; title?: string | null; world_zone?: string }[]; onBubbles: (b: Record<string, string>) => void; onView: (id: string) => void; open?: boolean; onOpenChange?: (o: boolean) => void }) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [openLocal, setOpenLocal] = useState(false);
@@ -65,7 +65,7 @@ export function Chat({ me, profiles, onBubbles, onView, open: openProp, onOpenCh
         <div className="px-3 pb-3">
           <div ref={box} onScroll={() => { const el = box.current; if (el) nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40; }} className="h-28 space-y-2 overflow-y-auto overscroll-contain pr-1 text-xs">
             {msgs.length === 0 && <p className="text-muted-foreground">Chưa có tin nhắn.</p>}
-            {msgs.map((m) => <div key={m.id} className="min-w-0"><p className="flex items-center justify-between gap-2"><button type="button" onClick={() => onView(m.user_id)} className="min-w-0 truncate text-left font-bold text-primary hover:underline">{name(m.user_id)}{titleLabel(profiles.find((p) => p.id === m.user_id)?.title) ? <span className="ml-1 text-[10px] font-semibold text-muted-foreground">{titleLabel(profiles.find((p) => p.id === m.user_id)?.title)}</span> : null}<span className="ml-1 text-[10px] font-normal text-muted-foreground">· {PROVINCES[m.province]?.name}</span></button><time className="shrink-0 text-[10px] text-muted-foreground">{new Date(m.created_at).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}</time></p><p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{m.body}</p></div>)}
+            {msgs.map((m) => <div key={m.id} className="min-w-0"><p className="flex items-center justify-between gap-2"><button type="button" onClick={() => onView(m.user_id)} className="min-w-0 truncate text-left font-bold text-primary hover:underline">{name(m.user_id)}{titleLabel(profiles.find((p) => p.id === m.user_id)?.title) ? <span className="ml-1 text-[10px] font-semibold text-muted-foreground">{titleLabel(profiles.find((p) => p.id === m.user_id)?.title)}</span> : null}<span className="ml-1 text-[10px] font-normal text-muted-foreground">· {zoneName(profiles.find(p=>p.id===m.user_id)?.world_zone)}</span></button><time className="shrink-0 text-[10px] text-muted-foreground">{new Date(m.created_at).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}</time></p><p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{m.body}</p></div>)}
           </div>
           <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); void send(); }}>
             <input aria-label="Tin nhắn" disabled={sending} value={text} onChange={(e) => setText(e.target.value)} maxLength={200} placeholder="Nhập tin nhắn…" className="h-10 min-w-0 flex-1 rounded-lg border bg-card px-3 text-sm" />

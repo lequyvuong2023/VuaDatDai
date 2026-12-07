@@ -1400,6 +1400,7 @@ export type Database = {
           wings: string | null
           work_day: string | null
           work_streak: number
+          world_zone: string
         }
         ComputedFields: never
         Insert: {
@@ -1448,6 +1449,7 @@ export type Database = {
           wings?: string | null
           work_day?: string | null
           work_streak?: number
+          world_zone?: string
         }
         Update: {
           approved?: boolean
@@ -1495,6 +1497,7 @@ export type Database = {
           wings?: string | null
           work_day?: string | null
           work_streak?: number
+          world_zone?: string
         }
         Relationships: []
       }
@@ -2381,6 +2384,7 @@ export type Database = {
       travel: { Args: { _mode: string; _to: number }; Returns: number }
       treasury_tick: { Args: Record<PropertyKey, never>; Returns: undefined }
       weekly_title_board: { Args: Record<PropertyKey, never>; Returns: Json }
+      world_move: { Args: { _expected?: string; _zone: string }; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "user"

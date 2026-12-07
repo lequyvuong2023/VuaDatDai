@@ -8,19 +8,19 @@ import { npcEconomy } from "@/lib/economy.functions";
 export function useGameData(uid: string) {
   const qc = useQueryClient();
   const profiles = useQuery({ queryKey: ["profiles"], queryFn: async () => {
-    const { data, error } = await supabase.from("profiles").select("id,username,coins,savings,job,quest_id,quest_ends_at,quests_done,player_code,banned,edu_level,school_level,school_started,school_day,school_done_today,school_repeats,approved,province,outfit,vehicle,pants,shoes,jewelry,jail_until,title,last_spin,hat,glasses,wings,backpack,pet,social_zone,gems");
+    const { data, error } = await supabase.from("profiles").select("id,username,coins,savings,job,quest_id,quest_ends_at,quests_done,player_code,banned,edu_level,school_level,school_started,school_day,school_done_today,school_repeats,approved,province,outfit,vehicle,pants,shoes,jewelry,jail_until,title,last_spin,hat,glasses,wings,backpack,pet,social_zone,world_zone,gems");
     if (error) throw error; return data;
   }});
-  const province = profiles.data?.find((p) => p.id === uid)?.province;
-  const prov = province ?? 0;
-  const plots = useQuery({ queryKey: ["plots", prov], enabled: province !== undefined, queryFn: async () => {
-    const { data, error } = await supabase.from("plots").select("*").gte("id", prov * 100).lt("id", prov * 100 + 100).order("id");
-    if (error) throw error; return data as Plot[];
+  const plots = useQuery({ queryKey: ["plots", "shared-world"], queryFn: async () => {
+    const rows: Plot[] = [];
+    for (let from = 0; ; from += 500) {
+      const { data, error } = await supabase.from("plots").select("*").not("owner_id", "is", null).order("id").range(from, from + 499);
+      if (error) throw error;
+      rows.push(...data as Plot[]);
+      if (data.length < 500) return rows;
+    }
   }});
-  const ownedPlots = useQuery({ queryKey: ["ownedPlots"], queryFn: async () => {
-    const { data, error } = await supabase.from("plots").select("*").not("owner_id", "is", null).order("id");
-    if (error) throw error; return data as Plot[];
-  }});
+  const ownedPlots = plots;
   const rentals = useQuery({ queryKey: ["rentals"], queryFn: async () => {
     const { data, error } = await supabase.from("rentals").select("*");
     if (error) throw error; return data;
@@ -49,8 +49,8 @@ export function useGameData(uid: string) {
     const { data, error } = await supabase.from("transfers").select("*").or(`sender_id.eq.${uid},receiver_id.eq.${uid}`).order("created_at", { ascending: false }).limit(20);
     if (error) throw error; return data;
   }});
-  const decor = useQuery({ queryKey: ["decor", prov], queryFn: async () => {
-    const { data, error } = await supabase.from("plot_decor").select("*").gte("plot_id", prov * 100).lt("plot_id", prov * 100 + 100);
+  const decor = useQuery({ queryKey: ["decor", "shared-world"], queryFn: async () => {
+    const { data, error } = await supabase.from("plot_decor").select("*").order("plot_id").limit(1000);
     if (error) throw error; return data;
   }});
   const events = useQuery({ queryKey: ["events"], queryFn: async () => {

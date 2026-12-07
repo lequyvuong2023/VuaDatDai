@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Btn, Card, MoneyInput, type Run } from "@/components/game/ui";
 import { AdminPanel, SchoolPanel, TransferCard } from "@/components/game/extra-panels";
 import { CompanyPanel, MapPanel, ShopPanel, TreasuryPanel } from "@/components/game/world-panels";
@@ -8,6 +8,7 @@ import { BoardsPanel } from "@/components/game/boards-panel";
 import { MiniGames } from "@/components/game/minigames";
 import { Button } from "@/components/ui/button";
 import { Pencil, ArrowUpFromLine } from "lucide-react";
+import { homeLayout, worldZone, zoneName, type WorldZone } from "@/lib/world";
 import { CHARACTER_FEEL } from "@/lib/character-motion";
 import { SocialPanel } from "@/components/game/social";
 import { RenameDialog } from "@/components/game/rename-dialog";
@@ -46,9 +47,9 @@ const Farm = lazy(() => import("@/components/game/farm").then(m => ({ default: m
 export const Route = createFileRoute("/_authenticated/play")({
   head: () => ({
     meta: [
-      { title: "Thành phố — Đế Chế Đất Vàng" },
+      { title: "Lobby & Home Town — Đế Chế Đất Vàng" },
       { name: "description", content: "Chơi Đế Chế Đất Vàng: quản lý đất, nghề, ngân hàng và đầu tư." },
-      { property: "og:title", content: "Thành phố — Đế Chế Đất Vàng" },
+      { property: "og:title", content: "Lobby & Home Town — Đế Chế Đất Vàng" },
       { property: "og:description", content: "Thành phố 3D online của bạn." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -57,7 +58,7 @@ export const Route = createFileRoute("/_authenticated/play")({
   component: Play,
 });
 
-type Feature = "farm" | "map" | "land" | "bank" | "job" | "company" | "stock" | "cards" | "boards" | "school" | "family" | "tax" | "stats" | "chat" | "profile" | "corp" | "newbie" | "shop" | "social" | "baucua" | "taixiu" | "horse" | "wardrobe" | "home" | "fishing" | "pool" | "admin" | "donate" | "inbox" | "rewards" | "rank";
+type Feature = "arcade" | "farm" | "map" | "land" | "bank" | "job" | "company" | "stock" | "cards" | "boards" | "school" | "family" | "tax" | "stats" | "chat" | "profile" | "corp" | "newbie" | "shop" | "social" | "baucua" | "taixiu" | "horse" | "wardrobe" | "home" | "fishing" | "pool" | "admin" | "donate" | "inbox" | "rewards" | "rank";
 const FEATURES: [Feature, string, string][] = [["map", "🗺️", "Bản đồ"], ["land", "🏘️", "Bất động sản"], ["bank", "🏦", "Ngân hàng"], ["job", "💼", "Việc làm"],
   ["company", "🏢", "Doanh nghiệp"], ["stock", "📈", "Chứng khoán"], ["cards", "🃏", "Bài"], ["boards", "♟️", "Cờ"],
   ["farm", "🌾", "Nông trại"], ["school", "🎓", "Giáo dục"], ["family", "👨‍👩‍👧", "Gia đình"], ["tax", "🏛️", "Thuế"], ["stats", "📊", "Thống kê"],
@@ -98,6 +99,9 @@ function Play() {
     setEmote(old => old?.key === "jump" && now - old.at < CHARACTER_FEEL.jumpDuration * 1000
       ? old : { key: "jump", id: Date.now(), at: now });
   }, []);
+  const [changingZone,setChangingZone] = useState(false);
+  const zoneLock = useRef(false), enteredWorld = useRef(false);
+  const [spawn,setSpawn] = useState<readonly [number,number] | undefined>();
   const [homeOf, setHomeOf] = useState<string | null>(null);
   const closeFeature = useCallback(() => requestFeatureClose(() => {
     setActive(null); setChallengeTable(null);
@@ -109,7 +113,7 @@ function Play() {
       const { data } = await supabase.from("notices").select("id,body,visit").eq("seen", false).order("created_at").limit(10);
       if (!alive || !data?.length) return;
       data.forEach((n) => n.visit
-        ? toast(n.body, { duration: 20000, action: { label: "Đến thăm", onClick: () => { setHomeOf(n.visit); setActive("home"); } } })
+        ? toast(n.body, { duration: 20000, action: { label: "Đến thăm", onClick: () => requestFeatureClose(() => { setHomeOf(n.visit); setActive("home"); }) } })
         : toast.warning(n.body, { duration: 12000 }));
       setPersonal(data[data.length - 1]?.body ?? null);
       await supabase.from("notices").update({ seen: true }).in("id", data.map((n) => n.id));
@@ -134,12 +138,21 @@ function Play() {
   }, []);
 
   const meRow = profiles.find((p) => p.id === me);
+  useEffect(() => {
+    if (!meRow?.approved || meRow.banned || enteredWorld.current) return;
+    enteredWorld.current=true;
+    // A fresh game session always enters the common plaza, not a legacy region.
+    void supabase.rpc('world_move',{_zone:'plaza'}).then(({error}) => {
+      if(error) toast.error(error.message);
+      void qc.invalidateQueries({queryKey:['profiles']});
+    });
+  }, [meRow?.approved,meRow?.banned,qc]);
   const avatar = useMemo(() => meRow ? { id: me, name: meRow.username, title: titleLabel(meRow.title), color: OUTFIT_COLOR[meRow.outfit ?? ""] ?? "#d94b3d", pants: PANTS_COLOR[meRow.pants ?? ""] ?? "#3b4a6b",
     shoes: SHOES_COLOR[meRow.shoes ?? ""] ?? "#2a2a2a", jewelry: meRow.jewelry, vehicle: meRow.vehicle, speed: VEHICLE_SPEED[meRow.vehicle ?? ""] ?? 1,
     look: { outfit: meRow.outfit, pants: meRow.pants, shoes: meRow.shoes, jewelry: meRow.jewelry, hat: meRow.hat, glasses: meRow.glasses, wings: meRow.wings, backpack: meRow.backpack, pet: meRow.pet },
     emote: emote?.key ?? null, emoteId: emote?.id ?? 0, emoteAt: emote?.at ?? 0 } : null,
     [me, meRow?.username, meRow?.title, meRow?.outfit, meRow?.pants, meRow?.shoes, meRow?.jewelry, meRow?.vehicle, meRow?.hat, meRow?.glasses, meRow?.wings, meRow?.backpack, meRow?.pet, emote]); // eslint-disable-line react-hooks/exhaustive-deps
-  const onSelect = useCallback((id: number) => { setSel(id); setActive("land"); }, []);
+  const onSelect = useCallback((id: number) => requestFeatureClose(() => { setSel(id); setActive("land"); }), []);
   const plots = d.plots.data ?? [];
   const owned = d.ownedPlots.data ?? [];
   const meP = profiles.find((p) => p.id === me);
@@ -173,31 +186,52 @@ function Play() {
   const myPlots = owned.filter((p) => p.owner_id === me);
   const worth = Number(meP.coins) + Number(meP.savings) + myPlots.reduce((a, p) => a + plotValue(owned, p), 0);
   const province = meP.province;
+  const zone = worldZone(meP.world_zone);
   const concert = (d.events.data ?? []).find((e) => e.kind === "concert" && new Date(e.ends_at).getTime() > Date.now());
   const lastEvent = (d.events.data ?? [])[0];
-  const noticeText = personal ?? (lastEvent ? `${lastEvent.title} · ${PROVINCES[lastEvent.province ?? 0]?.name ?? "toàn quốc"}` : "Chào mừng tới Đế Chế Đất Vàng! Bấm ✕ để xem thành phố, chạm đất để đi.");
+  const noticeText = personal ?? (lastEvent ? `${lastEvent.title} · Thế giới chung` : "Chào mừng tới Đế Chế Đất Vàng! Bấm ✕ để xem thành phố, chạm đất để đi.");
   const notice = noticeOff === noticeText ? null : noticeText;
   const towers = [...owned.filter((p) => p.building === "tower" && p.owner_id === me),
     ...owned.filter((p) => p.building === "tower" && (d.rentals.data ?? []).some((r) => r.plot_id === p.id && r.tenant_id === me))];
 
-  const open = (k: Feature) => setActive(k);
+  async function moveZone(to: WorldZone, target?: readonly [number,number]) {
+    if(zoneLock.current)return false;
+    zoneLock.current=true;setChangingZone(true);
+    try {
+      const {error} = await supabase.rpc('world_move',{_zone:to,_expected:zone});
+      if(error){toast.error(error.message);return false;}
+      setSpawn(target); setWorldFishing(null); setActive(null); setMenu(false);
+      qc.setQueryData<NonNullable<typeof d.profiles.data>>(['profiles'],old=>old?.map(p=>p.id===me?{...p,world_zone:to}:p));
+      return true;
+    } finally { zoneLock.current=false;setChangingZone(false); }
+  }
+  const goZone = (to: WorldZone) => requestFeatureClose(()=>{void moveZone(to);});
+  const locate = (id:number) => {
+    const address=homeLayout(owned).find(h=>h.plot.id===id);
+    if(address)requestFeatureClose(()=>{void moveZone('home',[address.x,address.z+1.8]);});
+  };
+  const open = (k: Feature) => requestFeatureClose(() => {
+    if(k==='fishing'&&zone!=='lake')void moveZone('lake').then(ok=>{if(ok){setActive(k);setMenu(false);}});
+    else setActive(k);
+  });
   const tiles = [...FEATURES, ...(isAdmin ? [["admin", "🛡️", "Quản trị"] as [Feature, string, string]] : [])];
-  const featureTitle = [...tiles, ...EXTRA].find((f) => f[0] === active);
+  const featureTitle = [...tiles, ...EXTRA, ["arcade","🎮","Game Center"] as [Feature,string,string]].find((f) => f[0] === active);
   return (
     <main className="game-shell relative h-dvh w-full overflow-hidden">
       <LandscapeGuard />
       <section className={`absolute inset-0 ${active !== null && active !== "fishing" ? "invisible" : ""}`}>
         <Suspense fallback={<div className="flex h-full items-center justify-center bg-sky">Đang dựng thành phố…</div>}>
-          <City3D plots={plots} me={me} selected={sel} onSelect={onSelect} onJump={jump}
-            decor={d.decor.data ?? []} avatar={avatar} province={province} concert={!!concert && concert.province === province} bubbles={bubbles} fishing={active === "fishing" ? worldFishing : null} paused={active !== null && active !== "fishing"} controlsEnabled={active === "fishing" ? !worldFishing?.blocked : !menu && active === null} zone={meP.social_zone} onPlayer={setViewing} onShop={(k) => { if (active === null && !menu) setActive(k as Feature); }} />
+          <City3D key={zone} plots={plots} me={me} selected={sel} onSelect={onSelect} onJump={jump}
+            decor={d.decor.data ?? []} avatar={avatar} province={province} concert={!!concert && concert.province === province} bubbles={bubbles} fishing={active === "fishing" ? worldFishing : null} paused={active !== null && active !== "fishing"} controlsEnabled={active === "fishing" ? !worldFishing?.blocked : !menu && active === null} zone={zone} onZone={goZone} {...(spawn?{spawn}:{})} onPlayer={setViewing} onShop={(k) => { if (active === null && !menu) open(k as Feature); }} />
         </Suspense>
-        {concert && !menu && active === null && <ConcertBar title={concert.title} where={PROVINCES[concert.province ?? 0]?.name ?? ""} song={SONGS[concert.song ?? 0] ?? SONGS[0]!} />}
+        {concert && !menu && active === null && <ConcertBar title={concert.title} where={zoneName(zone)} song={SONGS[concert.song ?? 0] ?? song1.url} />}
         {meP.jail_until && <JailBanner until={meP.jail_until} />}
       </section>
 
+      {changingZone && <div className="absolute inset-0 z-50 grid place-items-center bg-background/90 text-lg font-bold">Đang chuyển khu…</div>}
       {!menu && (
         <div className="pointer-events-none absolute inset-x-2 top-2 flex items-start justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5"><Stat label="Tiền mặt" value={vnd(Number(meP.coins))} hl /><ClockStat place={PROVINCES[province]?.name ?? ""} /></div>
+          <div className="flex flex-wrap gap-1.5"><Stat label="Tiền mặt" value={vnd(Number(meP.coins))} hl /><ClockStat place={zoneName(zone)} /></div>
           <button onClick={() => setMenu(true)} className="pointer-events-auto rounded-xl border bg-card px-3 py-2 text-sm font-bold shadow-card">☰ Menu</button>
         </div>
       )}
@@ -214,7 +248,7 @@ function Play() {
                     <p className="min-w-0 truncate text-sm font-extrabold">{meP.username} <span className="text-xs font-normal text-muted-foreground">#{meP.player_code}</span></p>
                     <Button variant="ghost" size="icon" aria-label="Đổi tên" title="Đổi tên" className="size-7 shrink-0 text-primary" onClick={() => setRenaming(true)}><Pencil /></Button>
                   </div>
-                  <p className="truncate text-[11px] text-muted-foreground">📍 {PROVINCES[province]?.name} · {meP.job ? `${JOBS[meP.job as Job].icon} ${JOBS[meP.job as Job].name}` : "Chưa có nghề"} · 👥 {profiles.length}</p>
+                  <p className="truncate text-[11px] text-muted-foreground">📍 {zoneName(zone)} · {meP.job ? `${JOBS[meP.job as Job].icon} ${JOBS[meP.job as Job].name}` : "Chưa có nghề"} · 👥 {profiles.length}</p>
                   <p className="truncate text-[11px] font-bold text-primary">{titleLabel(meP.title) ?? titleOf(worth)}</p>
                 </div>
                 <button onClick={() => open("inbox")} aria-label="Thông báo" className="relative flex size-9 items-center justify-center rounded-full border bg-card">🔔</button>
@@ -259,7 +293,7 @@ function Play() {
 
             {/* bottom bar */}
             <div className="flex items-center gap-1.5 border-t pt-2">
-              {QUICK.map((k) => { const f = FEATURES.find((x) => x[0] === k)!; return (
+              {QUICK.map((k) => { const f = FEATURES.find((x) => x[0] === k); if (!f) return null; return (
                 <button key={k} onClick={() => open(k)} className="flex min-w-0 flex-1 flex-col items-center rounded-lg py-1 text-[10px] font-bold hover:bg-secondary"><span className="text-base leading-none">{f[1]}</span><span className="truncate">{f[2]}</span></button>
               ); })}
               <button onClick={() => setMenu(false)} aria-label="Đóng menu" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-teal text-lg font-bold text-teal-foreground shadow-card">✕</button>
@@ -293,7 +327,8 @@ function Play() {
             <Button onClick={closeFeature} aria-label="Đóng cửa sổ" size="icon" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-teal text-teal-foreground">✕</Button>
           </div>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
-            {active === "map" && <MapPanel province={province} coins={Number(meP.coins)} run={run} />}
+            {active === 'arcade' && <div className="grid grid-cols-3 gap-2">{FEATURES.filter(f=>['pool','cards','boards','taixiu','baucua','horse'].includes(f[0])).map(([k,icon,label])=><Button key={k} variant="secondary" className="h-20 flex-col border" onClick={()=>open(k)}><span className="text-2xl">{icon}</span>{label}</Button>)}</div>}
+            {active === "map" && <MapPanel zone={zone} plots={owned} me={me} profiles={profiles} onLocate={locate} />}
             {(active === "company" || active === "corp") && <CompanyPanel me={me} towers={towers} profiles={profiles} demand={(d.market.data?.demand ?? {}) as Record<string, number>} note={d.market.data?.npc_note ?? null} run={run} />}
             {active === "shop" && <><p className="rounded-lg bg-secondary p-2 text-xs">Cửa hàng dùng tiền ảo trong game. Game không nhận nạp tiền thật.</p><ShopPanel me={meP} myPlots={myPlots} shopIndex={Number(d.market.data?.shop_index ?? 1)} run={run} /></>}
             {active === "cards" && <CardsPanel me={me} profiles={profiles} initialTableId={challengeTable} />}
@@ -317,7 +352,7 @@ function Play() {
             {active === "admin" && isAdmin && <><Link to="/admin" className="text-sm font-bold text-primary underline">Mở trang quản trị đầy đủ</Link><AdminPanel plots={plots} profiles={profiles} market={d.market.data} run={run} /></>}
             {(active === "stats" || active === "rank") && <><WeeklyTitlePanel me={me} /><RankPanel plots={owned} profiles={profiles} me={me} onView={setViewing} /></>}
             {(active === "stats" || active === "rank") && <GambleRank me={me} onView={setViewing} />}
-            {active === "social" && <SocialPanel me={me} initialTarget={socialTarget} profiles={profiles.filter(p=>p.approved&&!p.banned)} onView={setViewing} onChallenge={(id,game)=>{setChallengeTable(id);setActive(game==="sam"||game==="tienlen"?"cards":"boards");}} onEmote={key=>setEmote({key,id:Date.now(),at:performance.now()})} onZone={()=>{setActive(null);setMenu(false);}} />}
+            {active === "social" && <SocialPanel me={me} initialTarget={socialTarget} profiles={profiles.filter(p=>p.approved&&!p.banned)} onView={setViewing} onChallenge={(id,game)=>{requestFeatureClose(()=>{setChallengeTable(id);setActive(game==="sam"||game==="tienlen"?"cards":"boards");});}} onEmote={key=>setEmote({key,id:Date.now(),at:performance.now()})} />}
             {active === "family" && <p className="text-muted-foreground">👨‍👩‍👧 Tính năng Gia đình (kết hôn, con cái, thừa kế) đang được xây dựng.</p>}
             {active === "profile" && <Card title="Tài khoản">
               <p>{meP.username} · ID #{meP.player_code} · {titleLabel(meP.title) ?? "Chưa đeo danh hiệu"}</p>
@@ -331,7 +366,7 @@ function Play() {
           </div>
         </div>
       </div>
-      <ProfileDialog id={viewing} profiles={profiles} plots={owned} onClose={() => setViewing(null)} onInteract={id=>{setViewing(null);setSocialTarget(id===me?null:id);setActive("social");}} />
+      <ProfileDialog id={viewing} profiles={profiles} plots={owned} onClose={() => setViewing(null)} onInteract={id=>requestFeatureClose(()=>{setViewing(null);setSocialTarget(id===me?null:id);setActive("social");})} />
       {renaming && <RenameDialog id={me} current={meP.username} coins={Number(meP.coins)} onClose={() => setRenaming(false)} />}
     </main>
   );
@@ -348,6 +383,7 @@ function LandPanel({ owned, plots, sel, me, coins, profiles, rentals, run }: {
   const saleTax = incrementalTax(economy.data?.income ?? 0, Math.max(0, gross-basis), economy.data?.newcomer ?? false, economy.data?.policy.relief_multiplier ?? 0.8);
   const rentPlot = (id: number) => owned.find((x) => x.id === id);
   const myRental = rentals.find((r) => r.tenant_id === me);
+  const rentedPlot = myRental ? rentPlot(myRental.plot_id) : undefined;
   const rentalHere = p ? rentals.find((r) => r.plot_id === p.id) : undefined;
   const name = (id: string | null) => profiles.find((x) => x.id === id)?.username ?? "?";
   const act = (a: string, b?: BuildingType) => { if (!p) return; if (a === "sell" && !window.confirm(`Bán đất: ${vnd(gross)} · thuế lãi dự kiến ${vnd(saleTax)} · nhận ${vnd(gross-saleTax)}. Không tính thuế vốn. Xác nhận?`)) return; return run(() => supabase.rpc("game_action", b ? { _action: a, _plot: p.id, _building: b } : { _action: a, _plot: p.id })); };
@@ -355,12 +391,12 @@ function LandPanel({ owned, plots, sel, me, coins, profiles, rentals, run }: {
     <>
       {myRental && (
         <Card title="🔑 Nơi bạn đang thuê">
-          <p>Ô #{(myRental.plot_id % 100) + 1} ({PROVINCES[Math.floor(myRental.plot_id / 100)]?.name}) của {name(rentPlot(myRental.plot_id)?.owner_id ?? null)} · {rentPlot(myRental.plot_id) ? vnd(rentBase(owned, rentPlot(myRental.plot_id)!)) : ""}/ngày</p>
+          <p>Đất #{myRental.plot_id} (Home Town) của {name(rentPlot(myRental.plot_id)?.owner_id ?? null)} · {rentedPlot ? vnd(rentBase(owned, rentedPlot)) : ""}/ngày</p>
           <Btn variant="soft" onClick={() => run(() => supabase.rpc("game_action", { _action: "unrent", _plot: 0 }), "Đã trả nhà")}>Trả nhà</Btn>
         </Card>
       )}
       {!p ? <p className="text-muted-foreground">👆 Bấm vào một ô đất trên thành phố. Kéo để xoay, cuộn để phóng to.</p> : (
-        <Card title={`Ô #${(p.id % 100) + 1} · ${TERRAINS[p.terrain].name}`}>
+        <Card title={`Đất #${p.id} · ${TERRAINS[p.terrain].name}`}>
           <p>Giá đất thị trường: <b>{vnd(landPrice(plots, p))}</b></p>
           {!p.owner_id && <Btn disabled={coins < landPrice(plots, p)} onClick={() => act("buy")}>Mua đất <span>{vnd(landPrice(plots, p))}</span></Btn>}
           {!p.owner_id && <p className="text-xs text-muted-foreground">Miễn thuế mua đất; vốn được lưu để tính lãi khi bán.</p>}
@@ -463,7 +499,7 @@ function BankPanel({ plots, myPlots, savings, loans, run }: {
           {free.map((p) => (
             <button key={p.id} onClick={() => setPick((s) => s.includes(p.id) ? s.filter((x) => x !== p.id) : [...s, p.id])}
               className={`rounded-lg border-2 px-2 py-1 text-xs ${pick.includes(p.id) ? "border-primary bg-secondary" : "bg-card"}`}>
-              #{(p.id % 100) + 1} {PROVINCES[Math.floor(p.id / 100)]?.name} {p.building ? BUILDINGS[p.building].icon : ""} {vnd(plotValue(plots, p))}
+              #{p.id} Home Town {p.building ? BUILDINGS[p.building].icon : ""} {vnd(plotValue(plots, p))}
             </button>
           ))}
         </div>
@@ -518,7 +554,7 @@ function JailBanner({ until }: { until: string }) {
   return (
     <div className="absolute inset-x-3 top-1/3 z-20 rounded-2xl bg-foreground/85 p-4 text-center text-background">
       <p className="text-2xl font-extrabold">🚔 Bạn đang bị tạm giam</p>
-      <p className="text-sm">Còn {Math.ceil(left / 60000)} phút (3 ngày trong game). Không thể tiêu tiền, nhận việc hay đi tỉnh khác.</p>
+      <p className="text-sm">Còn {Math.ceil(left / 60000)} phút (3 ngày trong game). Không thể tiêu tiền, nhận việc hay chuyển khu.</p>
     </div>
   );
 }

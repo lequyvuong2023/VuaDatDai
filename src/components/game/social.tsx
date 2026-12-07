@@ -3,12 +3,12 @@ import { useQuery,useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { PROVINCES } from "@/lib/provinces";
+import { zoneName } from "@/lib/world";
 import { vnd } from "@/lib/game";
 import { titleLabel } from "@/lib/achievements";
 import type { Emote } from "@/lib/fashion";
-type Profile={id:string;username:string;province:number;title?:string|null;gems?:number;social_zone?:string};
-export function SocialPanel({me,profiles,onView,onChallenge,onEmote,onZone,initialTarget=null}:{me:string;profiles:Profile[];onView:(id:string)=>void;onChallenge:(id:string,game:string)=>void;onEmote:(key:Emote)=>void;onZone:()=>void;initialTarget?:string|null}){
+type Profile={id:string;username:string;province:number;title?:string|null;gems?:number;social_zone?:string;world_zone?:string};
+export function SocialPanel({me,profiles,onView,onChallenge,onEmote,initialTarget=null}:{me:string;profiles:Profile[];onView:(id:string)=>void;onChallenge:(id:string,game:string)=>void;onEmote:(key:Emote)=>void;initialTarget?:string|null}){
  const qc=useQueryClient();const [tab,setTab]=useState("players"),[target,setTarget]=useState<string|null>(initialTarget),[game,setGame]=useState("sam"),[stake,setStake]=useState("1000000"),[pending,setPending]=useState(false);const lock=useRef(false);
  const links=useQuery({queryKey:["socialLinks",me],refetchInterval:15000,queryFn:async()=>{const r=await supabase.from("social_links").select("*").order("created_at",{ascending:false}).limit(100);if(r.error)throw r.error;return r.data;}});
  const challenges=useQuery({queryKey:["socialChallenges",me],refetchInterval:10000,queryFn:async()=>{const r=await supabase.from("social_challenges").select("*").order("created_at",{ascending:false}).limit(30);if(r.error)throw r.error;return r.data;}});
@@ -21,14 +21,13 @@ export function SocialPanel({me,profiles,onView,onChallenge,onEmote,onZone,initi
    const receipt=r.data as {message?:string;table?:string;game?:string};toast.success(receipt.message??"Đã gửi");
    await Promise.all(["socialLinks","socialChallenges","socialGifts","profiles","owned"].map(k=>qc.invalidateQueries({queryKey:[k]})));
    if(action==="emote")onEmote(key==="hug"||key==="heart"?"heart":key==="handshake"?"wave":"laugh");
-   if(action==="zone")onZone();
    if(receipt.table&&receipt.game)onChallenge(receipt.table,receipt.game);
   }finally{lock.current=false;setPending(false);}
  }
  const buttons=[['players','Người chơi'],['friends','Bạn bè'],['inbox','Lời mời'],['events','NPC & Ngọc']];
  return <div className="space-y-3"><nav className="flex flex-wrap gap-1">{buttons.map(([id,label])=><Button key={id} size="sm" variant={tab===id?"default":"outline"} onClick={()=>setTab(id??"players")}>{label}</Button>)}</nav>
-  <div className="flex flex-wrap gap-1">{[['city','Thành phố'],['park','Công viên'],['community_farm','Vườn cộng đồng'],['arcade','Khu giải trí']].map(([id,label])=><Button key={id} disabled={pending} size="sm" variant={self?.social_zone===id?"default":"secondary"} onClick={()=>void act("zone",id)}>{label}</Button>)}</div>
-  {tab==="players" && profiles.filter(p=>p.id!==me).map(p=><article key={p.id} className="flex items-center justify-between gap-2 rounded-lg border bg-background/50 p-2"><Button variant="ghost" className="h-auto min-w-0 flex-1 flex-col items-start px-1" onClick={()=>onView(p.id)}><span className="max-w-full truncate font-bold">{p.username}</span><span className="text-xs text-muted-foreground">{PROVINCES[p.province]?.name} · {titleLabel(p.title)??""}</span></Button><Button size="sm" variant="outline" onClick={()=>setTarget(p.id)}>Tương tác</Button></article>)}
+
+  {tab==="players" && profiles.filter(p=>p.id!==me).map(p=><article key={p.id} className="flex items-center justify-between gap-2 rounded-lg border bg-background/50 p-2"><Button variant="ghost" className="h-auto min-w-0 flex-1 flex-col items-start px-1" onClick={()=>onView(p.id)}><span className="max-w-full truncate font-bold">{p.username}</span><span className="text-xs text-muted-foreground">{zoneName(p.world_zone)} · {titleLabel(p.title)??""}</span></Button><Button size="sm" variant="outline" onClick={()=>setTarget(p.id)}>Tương tác</Button></article>)}
   {tab==="friends" && <><h3 className="font-bold">Bạn bè & kết đôi</h3>{links.data?.filter(l=>l.status==="accepted").map(l=><article key={l.id} className="flex items-center justify-between gap-2 rounded-lg border p-2"><Button variant="ghost" onClick={()=>{setTarget(l.sender_id===me?l.receiver_id:l.sender_id);}}>{l.kind==="partner"?"💍":"🤝"} {name(l.sender_id===me?l.receiver_id:l.sender_id)}</Button><Button size="sm" variant="outline" disabled={pending} onClick={()=>{if(window.confirm("Xóa liên kết này?"))void act("remove_link",undefined,l.id);}}>Hủy</Button></article>)}{!links.data?.some(l=>l.status==="accepted")&&<p className="text-sm text-muted-foreground">Chưa có bạn bè.</p>}</>}
   {tab==="inbox" && <><h3 className="font-bold">Lời mời</h3>{links.data?.filter(l=>l.status==="pending").map(l=><article key={l.id} className="space-y-2 rounded-lg border p-2"><p className="text-sm">{name(l.sender_id)} → {name(l.receiver_id)} · {l.kind==="friend"?"Kết bạn":"Cầu hôn"}</p>{l.receiver_id===me&&<div className="flex gap-2"><Button size="sm" disabled={pending} onClick={()=>void act("accept_link",undefined,l.id)}>Đồng ý</Button><Button size="sm" disabled={pending} variant="outline" onClick={()=>void act("decline_link",undefined,l.id)}>Từ chối</Button></div>}</article>)}
    {challenges.data?.filter(c=>c.status==="accepted"||(c.status==="pending"&&Date.parse(c.expires_at)>Date.now())).map(c=><article key={c.id} className="space-y-2 rounded-lg border p-2"><p className="text-sm">{name(c.sender_id)} → {name(c.receiver_id)} · {c.game} · {vnd(c.stake)}</p>{c.status==="accepted"&&c.table_id?<Button size="sm" onClick={()=>{if(c.table_id)onChallenge(c.table_id,c.game);}}>Đến bàn</Button>:c.receiver_id===me&&<div className="flex gap-2"><Button size="sm" disabled={pending} onClick={()=>void act("accept_challenge",undefined,c.id)}>Nhận thách đấu</Button><Button size="sm" variant="outline" disabled={pending} onClick={()=>void act("decline_challenge",undefined,c.id)}>Từ chối</Button></div>}</article>)}

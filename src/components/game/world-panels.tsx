@@ -3,41 +3,29 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Btn, Card, MoneyInput, type Run } from "./ui";
 import { JOBS, vnd, type Job, type Plot } from "@/lib/game";
-import { PROVINCES, TAXI_MAX_KM, distanceKm, travelFare } from "@/lib/provinces";
+import { PROVINCES } from "@/lib/provinces";
 import { EconomyPanel } from './economy-panel';
+import { Button } from '@/components/ui/button';
+import { WORLD_ZONES, zoneName, homeLayout, type WorldZone } from '@/lib/world';
 
-// Map of Vietnam: pick a province, travel by taxi or plane.
-export function MapPanel({ province, coins, run }: { province: number; coins: number; run: Run }) {
-  const [to, setTo] = useState<number | null>(null);
-  const lat = (v: number) => ((23.4 - v) / (23.4 - 8.5)) * 100, lng = (v: number) => ((v - 102.1) / (109.5 - 102.1)) * 100;
-  const km = to !== null ? distanceKm(province, to) : 0;
-  return (
-    <>
-      <Card title={`🌏 Bạn đang ở ${PROVINCES[province]?.name}`}>
-        <div className="relative mx-auto aspect-[1/1.6] w-full max-w-[260px] rounded-2xl border-2 bg-sky/40">
-          {PROVINCES.map((p) => (
-            <button key={p.idx} title={p.name} onClick={() => setTo(p.idx)}
-              style={{ top: `${lat(p.lat)}%`, left: `${lng(p.lng)}%` }}
-              className={`absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background ${p.idx === province ? "bg-primary ring-2 ring-primary" : p.idx === to ? "bg-destructive" : "bg-foreground/60"}`} />
-          ))}
-        </div>
-        <select className="w-full rounded-xl border-2 bg-card px-3 py-2" value={to ?? ""} onChange={(e) => setTo(e.target.value === "" ? null : Number(e.target.value))}>
-          <option value="">Chọn tỉnh muốn đến…</option>
-          {PROVINCES.map((p) => <option key={p.idx} value={p.idx} disabled={p.idx === province}>{p.name} · giá đất x{p.land} · lương x{p.wage}</option>)}
-        </select>
-        {to !== null && to !== province && (
-          <>
-            <p>{PROVINCES[to]?.name}: cách <b>{Math.round(km)} km</b></p>
-            <Btn variant="soft" disabled={km > TAXI_MAX_KM || coins < travelFare(km, "taxi")} onClick={() => run(() => supabase.rpc("travel", { _to: to, _mode: "taxi" }), "Đã tới nơi bằng taxi")}>
-              🚕 Taxi <span>{km > TAXI_MAX_KM ? "Quá xa" : vnd(travelFare(km, "taxi"))}</span></Btn>
-            <Btn disabled={coins < travelFare(km, "plane")} onClick={() => run(() => supabase.rpc("travel", { _to: to, _mode: "plane" }), "Hạ cánh an toàn ✈️")}>
-              ✈️ Máy bay <span>{vnd(travelFare(km, "plane"))}</span></Btn>
-            <p className="text-xs text-muted-foreground">Miễn thuế vé đi lại. Lương nhiệm vụ và giá đất thay đổi theo vùng.</p>
-          </>
-        )}
-      </Card>
-    </>
-  );
+export function MapPanel({ zone, plots, me, profiles, onLocate }: {
+  zone: WorldZone; plots: Plot[]; me: string; profiles: {id:string;username:string}[];
+  onLocate: (id: number) => void;
+}) {
+  const [search, setSearch] = useState('');
+  const [mine, setMine] = useState(true);
+  const homes = homeLayout(plots);
+  return <section className="space-y-4">
+    <h3 className="font-display text-xl font-bold">{zoneName(zone)}</h3>
+    <div className="grid grid-cols-3 items-center gap-2 border-y py-5 text-center">
+      {WORLD_ZONES.map(z => <div key={z.id} className={zone===z.id?'text-primary':'text-muted-foreground'}><span className="block text-3xl">{z.icon}</span><b className="block text-xs">{z.name}</b>{zone===z.id && <span className="text-xs">Bạn ở đây</span>}</div>)}
+    </div>
+    <div className="flex items-center justify-between"><h3 className="font-bold">Địa chỉ nhà · {homes.length}</h3><Button size="sm" variant={mine?'default':'outline'} onClick={()=>setMine(v=>!v)}>Nhà của tôi</Button></div>
+    <input aria-label="Tìm nhà" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Tên chủ nhà hoặc mã đất…" className="h-10 w-full rounded-lg border bg-background px-3"/>
+    <div className="max-h-60 space-y-2 overflow-y-auto">
+      {homes.filter(h=>(!mine||h.plot.owner_id===me)&&(`${profiles.find(p=>p.id===h.plot.owner_id)?.username??''} ${h.plot.id}`).toLowerCase().includes(search.toLowerCase())).map(h=><div key={h.plot.id} className="flex items-center justify-between gap-2 border-b py-2"><div className="min-w-0"><b className="block truncate text-sm">{profiles.find(p=>p.id===h.plot.owner_id)?.username??'Người chơi'}</b><span className="text-xs text-muted-foreground">Home Town · Đất #{h.plot.id} · Cấp {h.plot.level}</span></div><Button size="sm" variant="outline" onClick={()=>onLocate(h.plot.id)}>Đến nhà</Button></div>)}
+    </div>
+  </section>;
 }
 
 type Item = { id: string; kind: string; name: string; icon: string; price: number; speed: number };

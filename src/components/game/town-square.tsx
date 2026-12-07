@@ -1,6 +1,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
+import { Button } from "@/components/ui/button";
 import { SceneHtml as Html } from "./scene-label";
 
 // Central Town Square: plaza, fountain, palms, lamps and storefronts, drawn in a Play Together-like toon style.
@@ -96,9 +97,13 @@ export function TownSquare({ x, z, onShop }: { x: number; z: number; onShop?: (f
       <mesh position={[0, -0.11, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><ringGeometry args={[1.7, 2.1, 64]} /><meshStandardMaterial color="#d9a066" roughness={0.7} /></mesh>
       <mesh position={[0, -0.11, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><ringGeometry args={[3.6, 3.85, 64]} /><meshStandardMaterial color="#c98d58" roughness={0.7} /></mesh>
       <Fountain />
+      <group position={[6,0,8]} scale={1.4} name="city-building" onClick={e=>{e.stopPropagation();onShop?.('arcade');}}>
+        <Shop wall="#c8eaf2" awning="#e95973" roof="#358f98"/>
+        <Html position={[0,2.8,0]} center><Button size="sm" variant="secondary" className="pointer-events-auto whitespace-nowrap border-2 border-teal font-bold shadow-card" onClick={()=>onShop?.('arcade')}>🎮 Game Center</Button></Html>
+      </group>
       {SHOPS.map((s) => (
         <group key={s.name} rotation={[0, s.angle, 0]}><group position={[0, -0.1, -6.6]} onClick={(e) => { e.stopPropagation(); onShop?.(s.feature); }} onPointerOver={() => { document.body.style.cursor = "pointer"; }} onPointerOut={() => { document.body.style.cursor = ""; }}><Shop wall={s.wall} awning={s.awning} roof={s.roof} />
-          <Html position={[0, 2.7, 0]} center><button type="button" onClick={() => onShop?.(s.feature)} className="pointer-events-auto whitespace-nowrap rounded-full border-2 border-white px-2.5 py-0.5 text-xs font-extrabold text-white shadow-card" style={{ background: s.awning }}>{s.name}</button></Html></group></group>
+          <Html position={[0, 2.7, 0]} center><Button size="sm" variant="secondary" onClick={() => onShop?.(s.feature)} className="pointer-events-auto whitespace-nowrap border-2 border-teal font-extrabold shadow-card">{s.name}</Button></Html></group></group>
       ))}
       {Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2 + Math.PI / 8; return <Palm key={i} x={Math.cos(a) * 4.7} z={Math.sin(a) * 4.7} s={0.9 + (i % 3) * 0.12} />; })}
       {Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return <Lamp key={i} x={Math.cos(a) * 3.0} z={Math.sin(a) * 3.0} />; })}
