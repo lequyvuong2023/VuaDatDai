@@ -266,7 +266,7 @@ function Person({ a, me, moving, bubble, fish, fishing }: { a: Avatar; me?: bool
           {[0.12, -0.12].map((z) => <mesh key={z} position={[0, -0.02, z]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.045, 0.012, 6, 16]} /><meshStandardMaterial color="#111" /></mesh>)}
         </group>
       ))}
-      {!car && <group position={[0, y0, 0]}><Chibi look={a.look} moving={!!moving && !a.vehicle} emote={a.emote ?? null} emoteAt={a.emoteAt ?? 0} holdingFish={!!fish || !!fishing?.session?.catch} /></group>}
+      {!car && <group position={[0, y0, 0]}><Chibi look={a.look} moving={!!moving && !a.vehicle} emote={a.emote ?? null} emoteAt={a.emoteAt ?? 0} holdingFish={!!fish || (fishing?.stage === "caught" && !!fishing?.session?.catch)} fishingStage={fishing?.stage ?? null} /></group>}
       {fish && <WorldFish fish={fish}/>}
       {fishing && !fish && <WorldRod fishing={fishing}/>}
       <Html position={[0, fish ? 0.95 : 0.57, 0]} center style={{ pointerEvents: "none" }}>

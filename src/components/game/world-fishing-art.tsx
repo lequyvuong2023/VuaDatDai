@@ -1,35 +1,22 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { artColors, drawFish, fishName, fishRarity } from "@/lib/fishing/art";
+import { artColors, fishName, fishRarity } from "@/lib/fishing/art";
+import { Fish3D } from "./fish-3d";
 import { nibbleTimes } from "@/lib/fishing/catalog";
 import type { ShowcaseFish, WorldFishing } from "@/lib/fishing/world";
 import { SceneHtml } from "./scene-label";
 
-export function WorldFish({ fish, label = true }: { fish: ShowcaseFish; label?: boolean }) {
-  const sprite = useRef<THREE.Sprite>(null);
-  const last = useRef(0);
-  const art = useMemo(() => {
-    const canvas = document.createElement("canvas"); canvas.width = 360; canvas.height = 220;
-    const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
-    return { canvas, texture, colors: artColors() };
-  }, []);
-  useEffect(() => () => art.texture.dispose(), [art]);
+export function WorldFish({ fish, label = true, pose = "show" }: { fish: ShowcaseFish; label?: boolean; pose?: "show" | "fight" }) {
+  const g = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
-    if (sprite.current) sprite.current.position.y = 0.48 + Math.sin(t * 3) * 0.018;
-    if (t - last.current < 0.1) return;
-    last.current = t;
-    const g = art.canvas.getContext("2d"); if (!g) return;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 360, 220);
-    g.translate(180, 110); g.scale(2, 2); drawFish(g, fish.fish_id, art.colors, t);
-    art.texture.needsUpdate = true;
+    const t = clock.elapsedTime, el = g.current; if (!el) return;
+    if (pose === "fight") { el.position.set(Math.sin(t * 13) * 0.04, 0.35 + Math.abs(Math.sin(t * 9)) * 0.08, 0.5); el.rotation.set(Math.sin(t * 11) * 0.5, Math.PI / 2, Math.sin(t * 7) * 0.4); }
+    else { el.position.set(0, 0.5 + Math.sin(t * 3) * 0.02, 0.02); el.rotation.set(0, Math.sin(t * 1.2) * 0.35, Math.sin(t * 6) * 0.08); }
   });
   return <>
-    <sprite ref={sprite} position={[0, 0.48, 0]} scale={[0.62, 0.38, 1]}>
-      <spriteMaterial map={art.texture} transparent depthWrite={false} toneMapped={false} />
-    </sprite>
-    {label && <SceneHtml position={[0, 0.76, 0]} center style={{ pointerEvents: "none" }}>
+    <group ref={g} scale={0.5}><Fish3D id={fish.fish_id} swim={pose === "fight" ? 1.8 : 0.8} /></group>
+    {label && <SceneHtml position={[0, 0.78, 0]} center style={{ pointerEvents: "none" }}>
       <div className={`world-fish-label world-fish-${fishRarity(fish.fish_id).toLowerCase()}`}>
         <b>{fishName(fish.fish_id)}</b><span>{Number(fish.size_decimal ?? fish.size_cm).toFixed(1)} cm{fish.new_record ? " · KỶ LỤC" : ""}</span>
       </div>
@@ -78,7 +65,14 @@ export function WorldRod({ fishing }: { fishing: WorldFishing }) {
       splash.current.position.set(0,-0.04,z);
       splash.current.children.forEach((d,i)=>{ const p=(clock.elapsedTime*2.2+i/8)%1; d.position.set(Math.cos(i*0.8)*0.06*(1+p),Math.sin(p*Math.PI)*0.18,Math.sin(i*0.8)*0.06*(1+p)); d.scale.setScalar(1-p*0.6); });
     }
-    if (rod.current) rod.current.rotation.x=fishing.stage==="casting" ? -Math.sin(Math.min(age,1)*Math.PI)*0.7 : 0;
+    if (rod.current) {
+      const k=Math.min(age,1), t=clock.elapsedTime;
+      rod.current.rotation.x = fishing.stage==="casting" ? (k<0.4 ? -1.3*(k/0.4) : -1.3+2.0*Math.min(1,(k-0.4)/0.25))
+        : fishing.stage==="bite" ? -0.5+Math.sin(t*25)*0.12
+        : fishing.stage==="reeling" ? -0.9+Math.sin(t*18)*0.15
+        : nibble ? Math.sin(t*30)*0.06 : 0.2+Math.sin(t*1.5)*0.03;
+      rod.current.rotation.z = fishing.stage==="reeling" ? Math.sin(t*6)*0.25 : 0;
+    }
   });
   return <>
     <group ref={rod} visible={fishing.stage !== "caught"} position={[0.08,0.16,0.06]} rotation={[0.5,0,0]}>
@@ -95,6 +89,6 @@ export function WorldRod({ fishing }: { fishing: WorldFishing }) {
     <group ref={splash} visible={false}>{Array.from({length:8},(_,i)=><mesh key={i}><sphereGeometry args={[0.018,6,6]}/><meshBasicMaterial color="#e8f9ff" transparent opacity={0.9}/></mesh>)}</group>
     <mesh ref={wave} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[0.08,0.095,32]}/><meshBasicMaterial color={colors["playing-card"] ?? new THREE.Color()} transparent opacity={0.6} depthWrite={false}/></mesh>
     {fishing.stage==="bite" && <SceneHtml position={[0,0.9,0]} center style={{pointerEvents:"none"}}><span className="fishing-bite-mark">!</span></SceneHtml>}
-    {fishing.session?.catch && ["reeling","caught"].includes(fishing.stage) && <WorldFish fish={fishing.session.catch} label={false}/>}
+    {fishing.session?.catch && ["reeling","caught"].includes(fishing.stage) && <WorldFish fish={fishing.session.catch} label={false} pose={fishing.stage==="reeling"?"fight":"show"}/>}
   </>;
 }
