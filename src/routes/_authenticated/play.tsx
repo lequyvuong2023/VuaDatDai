@@ -7,7 +7,8 @@ import { CardsPanel } from "@/components/game/cards-panel";
 import { BoardsPanel } from "@/components/game/boards-panel";
 import { MiniGames } from "@/components/game/minigames";
 import { Button } from "@/components/ui/button";
-import { Pencil } from "lucide-react";
+import { Pencil, ArrowUpFromLine } from "lucide-react";
+import { CHARACTER_FEEL } from "@/lib/character-motion";
 import { SocialPanel } from "@/components/game/social";
 import { RenameDialog } from "@/components/game/rename-dialog";
 import { WeeklyTitlePanel } from "@/components/game/weekly-titles";
@@ -92,6 +93,11 @@ function Play() {
   const [chatOpen, setChatOpen] = useState(false);
   const [emote, setEmote] = useState<{ key: Emote; id: number; at: number } | null>(null);
   const [emoteOpen, setEmoteOpen] = useState(false);
+  const jump = useCallback(() => {
+    const now = performance.now();
+    setEmote(old => old?.key === "jump" && now - old.at < CHARACTER_FEEL.jumpDuration * 1000
+      ? old : { key: "jump", id: Date.now(), at: now });
+  }, []);
   const [homeOf, setHomeOf] = useState<string | null>(null);
   const closeFeature = useCallback(() => requestFeatureClose(() => {
     setActive(null); setChallengeTable(null);
@@ -182,7 +188,7 @@ function Play() {
       <LandscapeGuard />
       <section className={`absolute inset-0 ${active !== null && active !== "fishing" ? "invisible" : ""}`}>
         <Suspense fallback={<div className="flex h-full items-center justify-center bg-sky">Đang dựng thành phố…</div>}>
-          <City3D plots={plots} me={me} selected={sel} onSelect={onSelect}
+          <City3D plots={plots} me={me} selected={sel} onSelect={onSelect} onJump={jump}
             decor={d.decor.data ?? []} avatar={avatar} province={province} concert={!!concert && concert.province === province} bubbles={bubbles} fishing={active === "fishing" ? worldFishing : null} paused={active !== null && active !== "fishing"} controlsEnabled={active === "fishing" ? !worldFishing?.blocked : !menu && active === null} zone={meP.social_zone} onPlayer={setViewing} onShop={(k) => { if (active === null && !menu) setActive(k as Feature); }} />
         </Suspense>
         {concert && !menu && active === null && <ConcertBar title={concert.title} where={PROVINCES[concert.province ?? 0]?.name ?? ""} song={SONGS[concert.song ?? 0] ?? SONGS[0]!} />}
@@ -263,9 +269,10 @@ function Play() {
       )}
 
       {/* emotes: float above your character for everyone nearby */}
-      <div className={`fixed bottom-20 right-2 z-30 flex flex-col items-end gap-1.5 ${chatOpen || menu || active !== null ? "hidden" : ""}`}>
+      {!chatOpen && !menu && active === null && <Button aria-label="Nhảy" title="Nhảy" variant="ghost" disabled={!!avatar.vehicle} onClick={jump} className="fixed bottom-[max(3.5rem,env(safe-area-inset-bottom))] right-2 z-30 size-16 touch-none rounded-full border-2 border-card bg-teal text-teal-foreground shadow-card hover:bg-teal"><ArrowUpFromLine className="size-7" /></Button>}
+      <div className={`fixed bottom-[max(8.2rem,calc(env(safe-area-inset-bottom)+4.7rem))] right-2 z-30 flex flex-col items-end gap-1.5 ${chatOpen || menu || active !== null ? "hidden" : ""}`}>
         {emoteOpen && <div className="flex flex-col gap-1 rounded-2xl border bg-card/95 p-1.5 shadow-card">
-          {EMOTES.map((e) => <button key={e.key} type="button" aria-label={`Cảm xúc ${e.key}`} onClick={() => { setEmote({ key: e.key, id: Date.now(), at: performance.now() }); setEmoteOpen(false); }} className="flex size-10 items-center justify-center rounded-xl text-xl transition active:scale-90">{e.icon}</button>)}
+          {EMOTES.map((e) => <Button key={e.key} type="button" variant="ghost" aria-label={`Cảm xúc ${e.key}`} onClick={() => { if (e.key === "jump") jump(); else setEmote({ key: e.key, id: Date.now(), at: performance.now() }); setEmoteOpen(false); }} className="flex size-10 items-center justify-center rounded-xl text-xl transition active:scale-90">{e.icon}</Button>)}
         </div>}
         <button type="button" aria-label="Cảm xúc" aria-expanded={emoteOpen} onClick={() => setEmoteOpen((o) => !o)} className="flex size-12 items-center justify-center rounded-full border-2 border-card bg-teal text-2xl shadow-card">😊</button>
       </div>

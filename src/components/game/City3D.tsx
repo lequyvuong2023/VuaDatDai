@@ -1,7 +1,6 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
-import type { OrbitControls as OrbitImpl } from "three-stdlib";
+import { Environment, Lightformer } from "@react-three/drei";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Plot, Terrain, BuildingType } from "@/lib/game";
@@ -16,6 +15,8 @@ import { Joystick } from "./joystick";
 import { Nameplate } from "./nameplate";
 import { TownSquare } from "./town-square";
 import { SceneHtml as Html, SceneLabelPortal } from "./scene-label";
+import { CharacterCamera } from "./character-camera";
+import { turnTowards } from "@/lib/character-motion";
 
 // Scene colors live here because three.js materials need literal colors, not CSS classes.
 const TERRAIN_COLOR: Record<Terrain, string> = {
@@ -280,7 +281,7 @@ function Person({ a, me, moving, bubble, fish, fishing }: { a: Avatar; me?: bool
 }
 
 // Your own character: moves with WASD / arrow keys, camera follows, position is shared with players in the same province.
-function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water }: { me: Avatar; province: number; limit: number; bubbles: Record<string, string>;zone:string;onPlayer:(id:string)=>void; fishing: WorldFishing | null; water: WaterPoint[] }) {
+function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water, cameraTarget }: { me: Avatar; province: number; limit: number; bubbles: Record<string, string>;zone:string;onPlayer:(id:string)=>void; fishing: WorldFishing | null; water: WaterPoint[]; cameraTarget: React.RefObject<THREE.Vector3> }) {
   const qc = useQueryClient();
   const showcases = useQuery({ queryKey: ["fishingShowcases",province,zone], queryFn: async () => { const {data,error}=await supabase.rpc("fishing_showcases"); if(error) throw error; return data as unknown as Showcase[]; }, refetchInterval: 15000 });
   const showcaseRef=useRef(showcases.data ?? []); showcaseRef.current=showcases.data ?? [];
@@ -290,7 +291,6 @@ function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water }
   const [moving, setMoving] = useState(false);
   const movingRef = useRef(false);
   const ref = useRef<THREE.Group>(null);
-  const controls = useThree((s) => s.controls) as unknown as OrbitImpl | null;
   const camera = useThree((s) => s.camera);
   const [others, setOthers] = useState<Remote[]>([]);
   const remote = useRef(new Map<string, Remote>());
@@ -321,9 +321,6 @@ function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water }
     if (fs && !entering.current) {
       entering.current = true;
       if (!visitedLake.current) { g.position.set(limit - 0.4, 0, -2.2); visitedLake.current = true; }
-      if (controls) controls.target.copy(g.position).add(new THREE.Vector3(0, 0.25, 0));
-      camera.position.copy(g.position).add(new THREE.Vector3(-2.7, 2.3, -3.3));
-      camera.lookAt(g.position.x, 0.25, g.position.z);
     } else if (!fs) entering.current = false;
     if(fs && fs.castId!==castId.current) {
       castId.current=fs.castId; cancelled.current=false; moveTarget.on=false;
@@ -349,23 +346,22 @@ function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water }
     if(!fs || !cancelsFishing(fs.stage)) cancelled.current=false;
     if (isMoving !== movingRef.current) { movingRef.current = isMoving; setMoving(isMoving); }
     if (mv) {
-      const before = g.position.clone();
       g.position.add(mv);
       g.position.x = THREE.MathUtils.clamp(g.position.x, -limit - 14, limit); // west side reaches the Town Square
       g.position.z = THREE.MathUtils.clamp(g.position.z, -limit, limit);
-      g.rotation.y = Math.atan2(mv.x, mv.z);
-      if (controls) { const delta = g.position.clone().sub(before); controls.target.add(delta); camera.position.add(delta); }
+      g.rotation.y = turnTowards(g.rotation.y, Math.atan2(mv.x, mv.z), dt);
     }
+    cameraTarget.current.copy(g.position);
     const now = performance.now();
     if (chan.current && now - last.current > 200) {
       last.current = now;
       chan.current.send({ type: "broadcast", event: "pos", payload: { ...meRef.current, heldCatch: fs && cancelsFishing(fs.stage) ? null : showcaseRef.current.find(s=>s.player_id===meRef.current.id)?.fish.id ?? null, x: g.position.x, z: g.position.z, ry: g.rotation.y, moving: movingRef.current } });
     }
-  });
+  }, -2);
   const mine=showcases.data?.find(s=>s.player_id===me.id)?.fish ?? null;
   const displayFish=fishing && fishing.stage!=="idle" && fishing.stage!=="missed" ? null : mine;
   return (<>
-    <group ref={ref} position={[SIZE / 2, 0, SIZE / 2]}><Person a={me} me moving={moving} bubble={bubbles[me.id]} fish={displayFish} fishing={fishing} /></group>
+    <group ref={ref} position={[SIZE / 2, 0, SIZE / 2]} rotation={[0, Math.PI, 0]}><Person a={me} me moving={moving} bubble={bubbles[me.id]} fish={displayFish} fishing={fishing} /></group>
     {moveTarget.on && <mesh position={[moveTarget.x, 0.01, moveTarget.z]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.08, 0.12, 24]} /><meshBasicMaterial color="#f2b632" /></mesh>}
     {others.map((o) => <group key={o.id} position={[o.x, 0, o.z]} rotation={[0, o.ry, 0]} onClick={e=>{e.stopPropagation();onPlayer(o.id);}}><Person a={o} moving={!!o.moving} bubble={bubbles[o.id]} fish={showcases.data?.find(s=>s.player_id===o.id && s.fish.id===o.heldCatch)?.fish ?? null} /></group>)}
   </>);
@@ -399,13 +395,16 @@ function Stage({ x, z }: { x: number; z: number }) {
   );
 }
 
-export default function City3D({ plots, me, selected, onSelect, decor, avatar, province, concert, bubbles, paused = false, controlsEnabled = true, zone="city",onPlayer, fishing = null, onShop }: {
+export default function City3D({ plots, me, selected, onSelect, decor, avatar, province, concert, bubbles, paused = false, controlsEnabled = true, zone="city",onPlayer, fishing = null, onShop, onJump }: {
   plots: Plot[]; me: string; selected: number | null; onSelect: (id: number) => void;
-  decor: { plot_id: number; slot: number; item_id: string }[]; avatar: Avatar; province: number; concert: boolean; bubbles: Record<string, string>; paused?: boolean; controlsEnabled?: boolean;zone?:string;onPlayer:(id:string)=>void; fishing?: WorldFishing | null; onShop?: (feature: string) => void;
+  decor: { plot_id: number; slot: number; item_id: string }[]; avatar: Avatar; province: number; concert: boolean; bubbles: Record<string, string>; paused?: boolean; controlsEnabled?: boolean;zone?:string;onPlayer:(id:string)=>void; fishing?: WorldFishing | null; onShop?: (feature: string) => void; onJump?: () => void;
 }) {
   const off = ((GRID - 1) * SIZE) / 2;
   const water=useMemo(() => [...plots.filter(p=>p.terrain==="river").map(p=>({x:((p.id%100)%GRID)*SIZE-off,z:Math.floor((p.id%100)/GRID)*SIZE-off})),{x:off+1.5,z:0}], [plots,off]);
   const labelPortal = useRef<HTMLDivElement>(null);
+  const cameraTarget = useRef(new THREE.Vector3(SIZE / 2, 0, SIZE / 2));
+  const pointerStarts = useRef(new Map<number, { x: number; y: number }>());
+  const dragged = useRef(false);
   const grass = useMemo(() => grassTexture(), []);
   const trees = useMemo(() => plots.filter((p) => p.terrain === "forest" && !p.building), [plots]);
   const pos = (id: number) => [((id % 100) % GRID) * SIZE - off, Math.floor((id % 100) / GRID) * SIZE - off] as const;
@@ -413,16 +412,21 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
     const isField = (e: KeyboardEvent) => { const t = e.target as HTMLElement | null; return !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT"); };
     const reset = () => { for (const k of Object.keys(keys)) keys[k] = false; touchMove.forward = 0; touchMove.strafe = 0; moveTarget.on = false; };
     reset();
-    const dn = (e: KeyboardEvent) => { if (isField(e) || !controlsEnabled) return; const k = e.code; if (["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(k)) { keys[k] = true; e.preventDefault(); } };
+    const dn = (e: KeyboardEvent) => { if (isField(e) || !controlsEnabled) return; const k = e.code; if (k === "Space" && !fishing) { e.preventDefault(); if (!e.repeat && !avatar.vehicle) onJump?.(); } if (["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(k)) { keys[k] = true; e.preventDefault(); } };
     const up = (e: KeyboardEvent) => { keys[e.code] = false; };
     window.addEventListener("keydown", dn); window.addEventListener("keyup", up);
     window.addEventListener("blur", reset);
     return () => { reset(); window.removeEventListener("blur", reset); window.removeEventListener("keydown", dn); window.removeEventListener("keyup", up); };
-  }, [controlsEnabled]);
+  }, [controlsEnabled, onJump, fishing, avatar.vehicle]);
   return (
-    <div className="relative h-full w-full" data-scene-ready>
+    <div className="relative h-full w-full" data-scene-ready
+      onPointerDownCapture={e => { if (!(e.target instanceof HTMLCanvasElement)) return; if (!pointerStarts.current.size) dragged.current = false; pointerStarts.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pointerStarts.current.size > 1) dragged.current = true; }}
+      onPointerMoveCapture={e => { const start = pointerStarts.current.get(e.pointerId); if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6) dragged.current = true; }}
+      onPointerUpCapture={e => pointerStarts.current.delete(e.pointerId)}
+      onPointerCancelCapture={e => { pointerStarts.current.delete(e.pointerId); dragged.current = true; }}
+      onClickCapture={e => { if (dragged.current && e.target instanceof HTMLCanvasElement) { e.stopPropagation(); dragged.current = false; } }}>
       <div ref={labelPortal} data-nameplate-viewport className="pointer-events-none absolute inset-0 z-10 overflow-hidden" />
-      <Canvas frameloop={paused ? "never" : "always"} shadows={fishing ? false : "soft"} camera={{ position: [10, 11, 13], fov: 42 }} dpr={fishing ? 1 : [1, 1.25]}>
+      <Canvas frameloop={paused ? "never" : "always"} shadows={fishing ? false : "soft"} camera={{ position: [0.85, 1.93, -1.95], fov: 50, near: 0.05 }} dpr={fishing ? 1 : [1, 1.25]}>
         <SceneLabelPortal.Provider value={labelPortal}>
         <color attach="background" args={["#cfe6f2"]} />
         <fog attach="fog" args={["#cfe6f2", 26, 52]} />
@@ -463,7 +467,7 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
                   <meshBasicMaterial color={ring} />
                 </mesh>
               )}
-              {p.building && <Building type={p.building} level={p.level} seed={p.id} />}
+              {p.building && <group name="city-building"><Building type={p.building} level={p.level} seed={p.id} /></group>}
               {decor.filter((d) => d.plot_id === p.id).map((d) => <Decor key={d.slot} item={d.item_id} slot={d.slot} />)}
             </group>
           );
@@ -486,10 +490,10 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
           </group>
         </group>
         <mesh position={[off+1.2,-0.06,-2.1]} receiveShadow><boxGeometry args={[1.3,0.1,1.3]}/><meshStandardMaterial color={TERRAIN_COLOR.center}/></mesh>
-        <Player fishing={fishing} water={water} me={avatar} province={province} limit={off + SIZE} bubbles={bubbles} zone={zone} onPlayer={onPlayer}/>
+        <Player fishing={fishing} water={water} me={avatar} province={province} limit={off + SIZE} bubbles={bubbles} zone={zone} onPlayer={onPlayer} cameraTarget={cameraTarget}/>
         <TapBurst />
         <ClockSync />
-        <OrbitControls makeDefault maxPolarAngle={1.25} minDistance={4} maxDistance={32} enablePan />
+        <CharacterCamera target={cameraTarget} enabled={controlsEnabled && !paused} fishing={!!fishing} sceneRevision={plots} />
         </SceneLabelPortal.Provider>
       </Canvas>
       {controlsEnabled && <Joystick />}

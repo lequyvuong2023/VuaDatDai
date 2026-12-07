@@ -14,6 +14,7 @@ import {
 import { avatarColor, avatarById } from "@/lib/avatar/catalog";
 import { garmentToken, artColors } from "@/lib/fishing/art";
 import { itemPattern, itemShape, itemVariant } from "@/lib/fashion-procedural";
+import { CHARACTER_FEEL, damping, jumpPose } from "@/lib/character-motion";
 
 // Three-step toon ramp so shapes read as soft-shaded volumes instead of flat fills.
 let ramp: THREE.DataTexture | null = null;
@@ -318,6 +319,7 @@ export function Chibi({
     armL = useRef<THREE.Group>(null),
     armR = useRef<THREE.Group>(null);
   const trail = useRef<THREE.Group>(null);
+  const locomotion = useRef(0);
   const stageAt = useRef(0), lastStage = useRef<string | null>(null);
   if (lastStage.current !== fishingStage) { lastStage.current = fishingStage; stageAt.current = typeof performance === "undefined" ? 0 : performance.now(); }
   const palette = useMemo(() => {
@@ -353,25 +355,26 @@ export function Chibi({
     palette[garmentToken(look[kind], kind)] ?? shirt;
   const jacket = itemShape(look.outfit, "outfit") === "jacket";
   const coat = itemShape(look.outfit, "outfit") === "coat";
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, dt) => {
     const t = clock.elapsedTime;
     const since = (performance.now() - emoteAt) / 1000;
-    const jumping = emote === "jump" && since < 1;
+    const jump = jumpPose(emote === "jump" ? since : -1);
+    const jumping = jump.active && !fishingStage;
     const waving = emote === "wave" && since < 2;
-    const sw = moving ? Math.sin(t * 11) * 0.7 : 0;
+    locomotion.current += ((moving ? 1 : 0) - locomotion.current) * damping(14, dt);
+    const run = locomotion.current;
+    const sw = Math.sin(t * CHARACTER_FEEL.runRate) * 0.85 * run;
     const hop = jumping
-      ? Math.sin(Math.min(1, since * 1.6) * Math.PI) * 0.12
-      : moving
-        ? Math.abs(Math.sin(t * 11)) * 0.022
-        : 0;
-    const squash = moving ? 1 - Math.abs(Math.cos(t * 11)) * 0.06 : 1 + Math.sin(t * 2.2) * 0.015;
+      ? jump.height
+      : Math.abs(Math.sin(t * CHARACTER_FEEL.runRate)) * CHARACTER_FEEL.runBounce * run;
+    const squash = jumping ? jump.squash : 1 - Math.abs(Math.cos(t * 11)) * 0.055 * run + Math.sin(t * 2.2) * 0.015 * (1 - run);
     if (body.current) {
       body.current.position.y = hop;
       body.current.scale.set(2 - squash, squash, 2 - squash);
-      body.current.rotation.z = moving ? Math.sin(t * 5.5) * 0.05 : 0;
+      body.current.rotation.z = Math.sin(t * 5.5) * 0.065 * run;
     }
-    if (legL.current) legL.current.rotation.x = sw;
-    if (legR.current) legR.current.rotation.x = -sw;
+    if (legL.current) legL.current.rotation.x = jumping ? -jump.tuck : sw;
+    if (legR.current) legR.current.rotation.x = jumping ? -jump.tuck : -sw;
     // Play Together fishing poses: both hands on the rod, wind-up/throw, lean back while fighting, fish held overhead.
     const fs = fishingStage && !moving ? fishingStage : null;
     const since2 = (performance.now() - stageAt.current) / 750;
@@ -380,12 +383,12 @@ export function Chibi({
       : fs === "reeling" ? { arm: -1.9 + Math.sin(t * 18) * 0.15, lean: -0.35 + Math.sin(t * 9) * 0.06, hop: 0 }
       : fs === "bite" ? { arm: -1.6 + Math.sin(t * 25) * 0.1, lean: -0.15, hop: 0 }
       : fs && fs !== "idle" && fs !== "missed" ? { arm: -1.1, lean: 0.08, hop: 0 } : null;
-    if (pose && body.current) { body.current.rotation.x = pose.lean; body.current.position.y = pose.hop; body.current.rotation.z = fs === "reeling" ? Math.sin(t * 6) * 0.08 : 0; }
-    else if (body.current) body.current.rotation.x = 0;
-    if (armL.current) { armL.current.rotation.x = pose ? pose.arm : -sw * 0.8; armL.current.rotation.z = pose && fs !== "caught" && !holdingFish ? -0.45 : 0; }
+    if (pose && body.current) { body.current.rotation.x = pose.lean; body.current.position.y = moving ? hop : pose.hop; body.current.rotation.z = fs === "reeling" ? Math.sin(t * 6) * 0.08 : 0; }
+    else if (body.current) body.current.rotation.x = run * 0.12;
+    if (armL.current) { armL.current.rotation.x = pose ? pose.arm : jumping ? -0.8 : -sw * 0.8; armL.current.rotation.z = pose && fs !== "caught" && !holdingFish ? -0.45 : jumping ? -0.65 : 0; }
     if (armR.current) {
-      armR.current.rotation.x = pose ? pose.arm : waving ? -2.6 : sw * 0.8;
-      armR.current.rotation.z = pose && fs !== "caught" && !holdingFish ? 0.45 : waving ? Math.sin(t * 12) * 0.5 : 0;
+      armR.current.rotation.x = pose ? pose.arm : waving ? -2.6 : jumping ? -0.8 : sw * 0.8;
+      armR.current.rotation.z = pose && fs !== "caught" && !holdingFish ? 0.45 : waving ? Math.sin(t * 12) * 0.5 : jumping ? 0.65 : 0;
     }
     if (trail.current)
       trail.current.children.forEach((m, i) => {

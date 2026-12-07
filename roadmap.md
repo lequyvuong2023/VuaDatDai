@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Cử chỉ và góc nhìn: camera thấp bám mượt, xoay/zoom không mở nhầm đất, làm mờ nhà che nhân vật, chạy nhún và nút Nhảy/Space; 27 kiểm thử đạt, thử tài khoản kiểm thử trên máy tính và 844×390; độ mượt/chạm trên điện thoại thật chưa xác minh
 - [x] Hạng mục 1: nhắc xoay ngang, toàn màn hình (Android), chặn phóng to/bôi đen/kéo nảy
 - [x] Hạng mục 2 (bước 1): Quảng trường trung tâm phía tây thành phố — đài phun nước, cọ, đèn đêm, ghế, 4 cửa hàng
 - [ ] Hạng mục 1b: sắp lại nút cho màn hình ngang
