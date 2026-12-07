@@ -14,6 +14,7 @@ import { WorldFish, WorldRod } from "./world-fishing-art";
 import { nearestWater, cancelsFishing, FISHING_MOVE, SHOWCASE_CHANGED, type WorldFishing, type Showcase, type ShowcaseFish, type WaterPoint } from "@/lib/fishing/world";
 import { Joystick } from "./joystick";
 import { Nameplate } from "./nameplate";
+import { TownSquare } from "./town-square";
 import { SceneHtml as Html, SceneLabelPortal } from "./scene-label";
 
 // Scene colors live here because three.js materials need literal colors, not CSS classes.
@@ -350,7 +351,7 @@ function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water }
     if (mv) {
       const before = g.position.clone();
       g.position.add(mv);
-      g.position.x = THREE.MathUtils.clamp(g.position.x, -limit, limit);
+      g.position.x = THREE.MathUtils.clamp(g.position.x, -limit - 14, limit); // west side reaches the Town Square
       g.position.z = THREE.MathUtils.clamp(g.position.z, -limit, limit);
       g.rotation.y = Math.atan2(mv.x, mv.z);
       if (controls) { const delta = g.position.clone().sub(before); controls.target.add(delta); camera.position.add(delta); }
@@ -471,6 +472,7 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
           const [x, z] = pos(p.id);
           return [<Tree key={`${p.id}a`} x={x - 0.3} z={z - 0.2} />, <Tree key={`${p.id}b`} x={x + 0.3} z={z + 0.3} />, <Tree key={`${p.id}c`} x={x + 0.25} z={z - 0.35} />];
         })}
+        {zone==="city" && <TownSquare x={-(off + 8)} z={0} />}
         {concert && <Stage x={0} z={off + SIZE * 1.4} />}
         <mesh position={[off+2,-0.075,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[2.2,48]}/><meshStandardMaterial color={TERRAIN_COLOR.river} roughness={0.16}/></mesh>
         <mesh position={[off+1.2,-0.06,-2.1]} receiveShadow><boxGeometry args={[1.3,0.1,1.3]}/><meshStandardMaterial color={TERRAIN_COLOR.center}/></mesh>

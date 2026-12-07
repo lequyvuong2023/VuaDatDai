@@ -1,4 +1,11 @@
 # Roadmap
+- [x] Hạng mục 1: nhắc xoay ngang, toàn màn hình (Android), chặn phóng to/bôi đen/kéo nảy
+- [x] Hạng mục 2 (bước 1): Quảng trường trung tâm phía tây thành phố — đài phun nước, cọ, đèn đêm, ghế, 4 cửa hàng
+- [ ] Hạng mục 1b: sắp lại nút cho màn hình ngang
+- [ ] Hạng mục 2b: cửa hàng ở quảng trường mở đúng chức năng khi đến gần
+- [ ] Hạng mục 3: câu cá kiểu Play Together (bóng cá, dấu !, giằng co, thông báo cá hiếm)
+- [ ] Hạng mục 4: nhà riêng + bể cá
+- [ ] Hạng mục 5: thêm loài cá, nội thất, thời trang, xe
 - [x] Ngày game 1 phút thật; giá đất nền và mọi mức thuê tăng gấp 5 lần; đồng bộ thu nhập, lãi ngân hàng, công ty; 5 kiểm thử chuyên biệt và xác minh máy chủ đạt, đã thấy mô tả mới trong game
 - [x] Admin giam người chơi 1–10080 phút và mở tạm giam ngay; kiểm tra quyền ở máy chủ, 8 kiểm thử đạt và đã thử giam/mở giam bằng hai tài khoản kiểm thử
 - [x] Đổi ngày game thành 5 phút: ngày/đêm, thời tiết, thuê nhà, lãi ngân hàng và công ty; giữ ngày học 20 phút và lịch theo ngày thật; 20 kiểm thử đạt, xác nhận cấu hình máy chủ và đồng hồ bằng tài khoản kiểm thử
