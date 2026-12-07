@@ -18,6 +18,7 @@ import { requestFeatureClose } from "@/lib/feature-close";
 import { Chat } from "@/components/game/chat";
 import { WardrobePanel } from "@/components/game/wardrobe";
 import { HomePanel } from "@/components/game/home";
+import { LandscapeGuard } from "@/components/game/landscape-guard";
 import type { WorldFishing } from "@/lib/fishing/world";
 import { Fishing } from "@/components/game/fishing";
 import { Pool } from "@/components/game/pool";
@@ -177,7 +178,8 @@ function Play() {
   const tiles = [...FEATURES, ...(isAdmin ? [["admin", "🛡️", "Quản trị"] as [Feature, string, string]] : [])];
   const featureTitle = [...tiles, ...EXTRA].find((f) => f[0] === active);
   return (
-    <main className="relative h-dvh w-full overflow-hidden">
+    <main className="game-shell relative h-dvh w-full overflow-hidden">
+      <LandscapeGuard />
       <section className={`absolute inset-0 ${active !== null && active !== "fishing" ? "invisible" : ""}`}>
         <Suspense fallback={<div className="flex h-full items-center justify-center bg-sky">Đang dựng thành phố…</div>}>
           <City3D plots={plots} me={me} selected={sel} onSelect={onSelect}

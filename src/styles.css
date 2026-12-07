@@ -217,6 +217,11 @@
 @keyframes coin-pop { 0% { transform: scale(1); } 50% { transform: scale(1.12); } 100% { transform: scale(1); } }
 @utility animate-coin { animation: coin-pop 0.35s ease-out; }
 
+html:has(.game-shell), html:has(.game-shell) body { overscroll-behavior: none; overflow: hidden; height: 100%; }
+.game-shell { touch-action: manipulation; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.game-shell input, .game-shell textarea { user-select: text; touch-action: manipulation; }
+.game-shell [role="dialog"] .overflow-y-auto, .game-shell .overflow-y-auto, .game-shell .overflow-auto { touch-action: pan-y; }
+
 .turn-progress { accent-color: var(--primary); }
 .turn-progress::-webkit-progress-bar { background: var(--muted); border-radius: 4px; }
 .turn-progress::-webkit-progress-value { background: var(--primary); border-radius: 4px; }
