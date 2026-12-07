@@ -4,7 +4,7 @@ import { fishSize, type FishCatch } from "@/lib/fishing";
 import { fishName, fishRarity } from "@/lib/fishing/art";
 import { RARITY_NAMES } from "@/lib/fishing/catalog";
 import { vnd } from "@/lib/game";
-import { FishArt } from "./fish-art";
+import { Fish3DView } from "./fish-3d-view";
 
 export function FishingResult({
   fish,
@@ -34,7 +34,7 @@ export function FishingResult({
             <Crown className="size-4" /> MỚI
           </span>
         )}
-        <FishArt id={fish.fish_id} />
+        <Fish3DView id={fish.fish_id} />
       </div>
       <p className="fishing-result-rarity">{RARITY_NAMES[fishRarity(fish.fish_id)]}</p>
       <div className="fishing-result-price">
