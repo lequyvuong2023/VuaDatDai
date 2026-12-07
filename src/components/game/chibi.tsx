@@ -15,6 +15,8 @@ import { avatarColor, avatarById } from "@/lib/avatar/catalog";
 import { garmentToken, artColors } from "@/lib/fishing/art";
 import { itemPattern, itemShape, itemVariant } from "@/lib/fashion-procedural";
 import { CHARACTER_FEEL, damping, jumpPose } from "@/lib/character-motion";
+import { diamondCollection } from "@/lib/diamond-fashion";
+import { DiamondWearable } from "./diamond-wearable";
 
 // Three-step toon ramp so shapes read as soft-shaded volumes instead of flat fills.
 let ramp: THREE.DataTexture | null = null;
@@ -338,7 +340,12 @@ export function Chibi({
       }),
     );
   }, []);
-  const shirt =
+  const diamondOutfit = diamondCollection(look.outfit);
+  const diamondPants = diamondCollection(look.pants);
+  const diamondShoes = diamondCollection(look.shoes);
+  const diamondFace = diamondCollection(look.glasses);
+  const diamondHair = diamondCollection(look.jewelry);
+  const shirt = diamondOutfit?.base ??
     palette[garmentToken(look.outfit, "outfit")] ?? OUTFIT_COLOR[look.outfit ?? ""] ?? "#ff7a59";
   const pat = itemPattern(look.outfit);
   const patternMap = useMemo(
@@ -346,9 +353,9 @@ export function Chibi({
     [pat, shirt],
   );
   const map = patternMap;
-  const pants =
+  const pants = diamondPants?.trim ??
     palette[garmentToken(look.pants, "pants")] ?? PANTS_COLOR[look.pants ?? ""] ?? "#4a6bd0";
-  const shoes =
+  const shoes = diamondShoes?.base ??
     palette[garmentToken(look.shoes, "shoes")] ?? SHOES_COLOR[look.shoes ?? ""] ?? "#ffffff";
   const skirt = itemShape(look.pants, "pants") === "skirt";
   const accessory = (kind: "hat" | "glasses" | "wings" | "pet" | "backpack") =>
@@ -421,7 +428,7 @@ export function Chibi({
           </mesh>
         ))}
       </group>
-      {look.pet && <Pet id={look.pet} color={accessory("pet")} />}
+      {look.pet && (diamondCollection(look.pet) ? <DiamondWearable id={look.pet}/> : <Pet id={look.pet} color={accessory("pet")} />)}
       <group ref={body}>
         {(
           [
@@ -430,15 +437,15 @@ export function Chibi({
           ] as const
         ).map(([x, r]) => (
           <group key={x} ref={r} position={[x, 0.07, 0]}>
-            <mesh position={[0, -0.028, 0]}>
+            {!diamondPants && <mesh position={[0, -0.028, 0]}>
               <capsuleGeometry args={[0.02, 0.03, 4, 10]} />
               <Toon color={skirt ? SKIN : pants} />
-            </mesh>
-            <mesh position={[0, -0.058, 0.01]} scale={[1, 0.7, 1.35]}>
+            </mesh>}
+            {diamondShoes && look.shoes ? <DiamondWearable id={look.shoes}/> : <mesh position={[0, -0.058, 0.01]} scale={[1, 0.7, 1.35]}>
               <sphereGeometry args={[0.025, 12, 10]} />
               <Toon color={shoes} />
               <Outlines {...LINE} />
-            </mesh>
+            </mesh>}
             {look.shoes === "dep_tho" && (
               <mesh position={[0, -0.04, 0.03]} scale={[0.4, 1.2, 0.3]}>
                 <sphereGeometry args={[0.015, 8, 8]} />
@@ -447,7 +454,7 @@ export function Chibi({
             )}
           </group>
         ))}
-        {skirt ? (
+        {diamondPants && look.pants ? <DiamondWearable id={look.pants}/> : skirt ? (
           <mesh position={[0, 0.085, 0]}>
             <coneGeometry args={[0.07, 0.06, 16, 1, true]} />
             <meshToonMaterial color={pants} gradientMap={toonRamp()} side={THREE.DoubleSide} />
@@ -459,11 +466,11 @@ export function Chibi({
             <Toon color={pants} />
           </mesh>
         )}
-        <mesh position={[0, 0.135, 0]} scale={[1, 1.05, 0.85]}>
+        {diamondOutfit && look.outfit ? <DiamondWearable id={look.outfit}/> : <mesh position={[0, 0.135, 0]} scale={[1, 1.05, 0.85]}>
           <sphereGeometry args={[0.058, 18, 14]} />
           <Toon color={shirt} map={map} />
           <Outlines {...LINE} />
-        </mesh>
+        </mesh>}
         {jacket && (
           <group position={[0, 0.17, 0.051]}>
             {[-1, 1].map((side) => (
@@ -543,7 +550,8 @@ export function Chibi({
             <meshToonMaterial map={map} gradientMap={toonRamp()} side={THREE.DoubleSide} />
           </mesh>
         )}
-        {look.backpack && (
+        {look.backpack && diamondCollection(look.backpack) && <DiamondWearable id={look.backpack}/>}
+        {look.backpack && !diamondCollection(look.backpack) && (
           <mesh position={[0, 0.14, -0.06]}>
             <boxGeometry args={[0.07, 0.07, 0.035]} />
             <Toon color={accessory("backpack")} />
@@ -557,7 +565,7 @@ export function Chibi({
               <Toon color="#c8955a" />
             </mesh>
           ))}
-        {look.wings && <Wings id={look.wings} color={accessory("wings")} />}
+        {look.wings && (diamondCollection(look.wings) ? <DiamondWearable id={look.wings}/> : <Wings id={look.wings} color={accessory("wings")} />)}
         {(
           [
             [-0.065, armL],
@@ -565,10 +573,10 @@ export function Chibi({
           ] as const
         ).map(([x, r]) => (
           <group key={x} ref={r} position={[x, 0.165, 0]}>
-            <mesh position={[0, -0.03, 0]}>
+            {diamondOutfit && look.outfit ? <DiamondWearable id={look.outfit} sleeve/> : <mesh position={[0, -0.03, 0]}>
               <capsuleGeometry args={[0.016, 0.03, 4, 8]} />
               <Toon color={shirt} map={map} />
-            </mesh>
+            </mesh>}
             <mesh position={[0, -0.06, 0]}>
               <sphereGeometry args={[0.017, 10, 10]} />
               <Toon color={SKIN} />
@@ -582,15 +590,15 @@ export function Chibi({
             <Toon color={SKIN} />
             <Outlines {...LINE} />
           </mesh>
-          <mesh position={[0, 0.022, -0.008]} scale={[1.1, 0.95, 1.08]}>
+          {!diamondHair && <mesh position={[0, 0.022, -0.008]} scale={[1.1, 0.95, 1.08]}>
             <sphereGeometry args={[0.09, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
             <Toon color={HAIR} />
             <Outlines {...LINE} />
-          </mesh>
-          <mesh position={[0.03, 0.05, 0.07]} rotation={[0.6, 0, -0.5]} scale={[1, 0.5, 0.4]}>
+          </mesh>}
+          {!diamondHair && <mesh position={[0.03, 0.05, 0.07]} rotation={[0.6, 0, -0.5]} scale={[1, 0.5, 0.4]}>
             <sphereGeometry args={[0.035, 10, 8]} />
             <Toon color={HAIR} />
-          </mesh>
+          </mesh>}
           {[-0.032, 0.032].map((x) => (
             <group key={x} position={[x, -0.005, 0.08]}>
               <mesh scale={[0.75, 1, 0.4]}>
@@ -599,7 +607,7 @@ export function Chibi({
               </mesh>
               <mesh position={[0, -0.006, 0.004]} scale={[0.6, 0.5, 0.3]}>
                 <sphereGeometry args={[0.018, 10, 8]} />
-                <meshBasicMaterial color="#6b4fd6" />
+                <meshBasicMaterial color={diamondFace?.eye ?? "#6b4fd6"} />
               </mesh>
               <mesh position={[0.005, 0.007, 0.009]}>
                 <sphereGeometry args={[0.0055, 8, 8]} />
@@ -627,8 +635,9 @@ export function Chibi({
             <meshBasicMaterial color="#8a3a3a" />
           </mesh>
         </group>
-        {look.hat && <Hat id={look.hat} color={accessory("hat")} />}
-        {look.glasses && <Glasses id={look.glasses} color={accessory("glasses")} />}
+        {look.hat && (diamondCollection(look.hat) ? <DiamondWearable id={look.hat}/> : <Hat id={look.hat} color={accessory("hat")} />)}
+        {look.glasses && (diamondFace ? <DiamondWearable id={look.glasses}/> : <Glasses id={look.glasses} color={accessory("glasses")} />)}
+        {diamondHair && look.jewelry && <DiamondWearable id={look.jewelry}/>}
         {(look.jewelry === "day_chuyen_vang" || avatarById.has(look.jewelry ?? "")) && (
           <mesh position={[0, 0.178, 0.03]} rotation={[Math.PI / 2.4, 0, 0]}>
             <torusGeometry args={[0.035, 0.005, 6, 20]} />

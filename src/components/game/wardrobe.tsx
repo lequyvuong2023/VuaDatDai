@@ -17,6 +17,9 @@ import { buyAvatarItem } from "@/lib/avatar.functions";
 import { ClothingSprite } from "./avatar-look";
 import { useGraphics } from "@/hooks/use-graphics";
 import { SceneQuality } from "./scene-quality";
+import { DIAMOND_ITEMS, DIAMOND_COLLECTIONS, diamondItemById, collectionLook } from '@/lib/diamond-fashion';
+import { useFashionPortraits } from '@/hooks/use-fashion-portraits';
+import { Diamond } from 'lucide-react';
 
 type Item = {
   id: string;
@@ -60,7 +63,7 @@ export function TryOnStage({ look, sparkleKey }: { look: Look; sparkleKey: numbe
   }, [sparkleKey]);
   return (
     <div className="relative h-56 shrink-0 overflow-hidden rounded-2xl border-2 border-style-royal/60 bg-linear-to-b from-style-cute/30 via-card to-style-street/20">
-      <Canvas camera={{ position: [0, 0.32, 1.05], fov: 32 }} dpr={settings.dpr} shadows={settings.shadows} gl={{ antialias: true }}>
+      <Canvas camera={{ position: [0, 0.36, 1.24], fov: 32 }} dpr={settings.dpr} shadows={settings.shadows} gl={{ antialias: true }}>
         <SceneQuality />
         <ambientLight intensity={0.7} />
         <directionalLight position={[1, 2, 2]} intensity={1.6} castShadow={settings.shadows} shadow-mapSize={[settings.shadowSize,settings.shadowSize]} shadow-camera-left={-1} shadow-camera-right={1} shadow-camera-top={1} shadow-camera-bottom={-1} shadow-normalBias={0.005} />
@@ -111,6 +114,14 @@ export function TryOnStage({ look, sparkleKey }: { look: Look; sparkleKey: numbe
 export function WardrobePanel({ me, shopIndex, run }: { me: Look; shopIndex: number; run: Run }) {
   const buyAvatar = useServerFn(buyAvatarItem);
   const qc = useQueryClient();
+  const portraits = useFashionPortraits();
+  const wallet = useQuery({queryKey:['diamondWallet'],queryFn:async()=>{
+    const {data:{user}}=await supabase.auth.getUser();
+    if(!user)return 0;
+    const {data,error}=await supabase.from('profiles').select('gems').eq('id',user.id).single();
+    if(error)throw error;
+    return data.gems;
+  }});
   const items = useQuery({
     queryKey: ["shopItems"],
     staleTime: Infinity,
@@ -128,7 +139,8 @@ export function WardrobePanel({ me, shopIndex, run }: { me: Look; shopIndex: num
   const [sel, setSel] = useState<string | null>(null);
   const [sparkle, setSparkle] = useState(0);
   const [saving, setSaving] = useState(false);
-  const [collection, setCollection] = useState<"modern" | "avatar">("avatar");
+  const [collection, setCollection] = useState<"modern" | "avatar" | "diamond">("diamond");
+  const [setFilter, setSetFilter] = useState('');
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const savingRef = useRef(false);
@@ -147,7 +159,7 @@ export function WardrobePanel({ me, shopIndex, run }: { me: Look; shopIndex: num
   ]); // eslint-disable-line react-hooks/exhaustive-deps
   const price = (i: Item) => Math.round(i.price * shopIndex);
   const catalog =
-    collection === "avatar"
+    collection === "diamond" ? DIAMOND_ITEMS : collection === "avatar"
       ? avatarCatalog.map((i) => ({
           id: i.id,
           kind: i.kind,
@@ -156,11 +168,12 @@ export function WardrobePanel({ me, shopIndex, run }: { me: Look; shopIndex: num
           price: i.price,
           style: "street",
         }))
-      : (items.data ?? []).filter((i) => !i.id.startsWith("avatar_"));
+      : (items.data ?? []).filter((i) => !i.id.startsWith("avatar_") && !diamondItemById.has(i.id));
   const list = catalog.filter(
     (i) =>
       i.kind === kind &&
       (!style || i.style === style) &&
+      (collection !== 'diamond' || !setFilter || diamondItemById.get(i.id)?.collection === setFilter) &&
       i.name.toLocaleLowerCase("vi").includes(search.toLocaleLowerCase("vi")),
   );
   const selItem = catalog.find((i) => i.id === sel);
@@ -171,6 +184,14 @@ export function WardrobePanel({ me, shopIndex, run }: { me: Look; shopIndex: num
     savingRef.current = true;
     setSaving(true);
     try {
+      if(diamondItemById.has(i.id) && !has(i.id)){
+        const {error}=await supabase.rpc('buy_gem_fashion',{_item:i.id});
+        if(error){toast.error(error.message);return;}
+        toast.success(`Đã mua và mặc ${i.name}`);
+        setSparkle(Date.now());
+        await Promise.all(['profiles','owned','diamondWallet'].map(key=>qc.invalidateQueries({queryKey:[key]})));
+        return;
+      }
       if (i.id.startsWith("avatar_") && !has(i.id)) {
         const r = await buyAvatar({ data: { id: i.id } });
         if ("error" in r) {
@@ -205,7 +226,12 @@ export function WardrobePanel({ me, shopIndex, run }: { me: Look; shopIndex: num
   return (
     <div className="space-y-3">
       <TryOnStage look={preview} sparkleKey={sparkle} />
-      <div className="flex items-center justify-center gap-2">
+      <div className="flex items-center justify-between gap-2 border-b pb-2">
+        <h3 className="font-bold">Bộ sưu tập thời trang</h3>
+        <span className="flex shrink-0 items-center gap-1 text-sm font-bold text-primary"><Diamond className="size-4"/>{wallet.isError ? '—' : wallet.data?.toLocaleString('vi') ?? '…'} Kim Cương</span>
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <Button size="sm" variant={collection==='diamond'?'default':'outline'} onClick={()=>{setCollection('diamond');setPage(0);setSel(null);setStyle(null);}}><Diamond className="size-4"/>Bộ mới · {DIAMOND_COLLECTIONS.length} bộ</Button>
         <Button
           size="sm"
           variant={collection === "avatar" ? "default" : "outline"}
@@ -229,6 +255,13 @@ export function WardrobePanel({ me, shopIndex, run }: { me: Look; shopIndex: num
           Chibi
         </Button>
       </div>
+      {collection==='diamond' && <div className="flex flex-wrap gap-2">
+        <select aria-label="Chọn bộ trang phục" value={setFilter} className="h-10 min-w-0 flex-1 rounded-lg border bg-background px-2 text-sm" onChange={e=>{setSetFilter(e.target.value);setPage(0);setSel(null);if(e.target.value)setPreview(collectionLook(e.target.value));}}>
+          <option value="">Tất cả bộ sưu tập</option>
+          {DIAMOND_COLLECTIONS.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        {setFilter && <Button variant="outline" onClick={()=>setPreview(collectionLook(setFilter))}>Thử cả bộ</Button>}
+      </div>}
       <input
         aria-label="Tìm trang phục"
         className="h-10 w-full rounded-lg border bg-background px-3 text-sm"
@@ -253,7 +286,7 @@ export function WardrobePanel({ me, shopIndex, run }: { me: Look; shopIndex: num
             }}
             className={`shrink-0 rounded-full border-2 px-3 py-1 text-xs font-bold ${kind === k.kind ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}
           >
-            {k.icon} {k.name}
+            {k.icon} {collection==='diamond' && k.kind==='jewelry' ? 'Tóc' : collection==='diamond' && k.kind==='glasses' ? 'Mặt / kính' : k.name}
           </Button>
         ))}
       </div>
@@ -307,12 +340,12 @@ export function WardrobePanel({ me, shopIndex, run }: { me: Look; shopIndex: num
                   Đang mặc
                 </span>
               )}
-              <span className="mt-3 flex h-16 items-center justify-center text-3xl drop-shadow">
-                <ClothingSprite item={{ id: i.id, kind: i.kind }} />
+              <span className={`mt-3 flex w-full items-center justify-center text-3xl drop-shadow ${collection==='diamond'?'h-28':'h-16'}`}>
+                {diamondItemById.has(i.id) ? (portraits[diamondItemById.get(i.id)?.collection ?? ''] ? <img className="h-full w-full object-contain" src={portraits[diamondItemById.get(i.id)?.collection ?? '']} alt={i.name}/> : <span className="text-xs text-muted-foreground">Đang tạo ảnh…</span>) : <ClothingSprite item={{ id: i.id, kind: i.kind }} />}
               </span>
-              <span className="block truncate text-[11px] font-bold">{i.name}</span>
+              <span className="block w-full text-[11px] font-bold leading-snug">{i.name}</span>
               <span className="block text-[10px] text-muted-foreground">
-                {has(i.id) ? "Đã có" : vnd(price(i))}
+                {has(i.id) ? "Đã có" : diamondItemById.has(i.id) ? `💎 ${i.price}` : vnd(price(i))}
               </span>
             </Button>
           );
@@ -348,7 +381,7 @@ export function WardrobePanel({ me, shopIndex, run }: { me: Look; shopIndex: num
           </p>
           <Button
             type="button"
-            disabled={saving}
+            disabled={saving || (!has(selItem.id) && diamondItemById.has(selItem.id) && (wallet.data ?? 0) < selItem.price)}
             onClick={() => act(selItem)}
             className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground disabled:opacity-50"
           >
@@ -358,7 +391,7 @@ export function WardrobePanel({ me, shopIndex, run }: { me: Look; shopIndex: num
                 ? worn(selItem.id)
                   ? "Cởi ra"
                   : "Mặc"
-                : `Mua ${vnd(price(selItem))}`}
+                : diamondItemById.has(selItem.id) ? `Mua 💎 ${selItem.price}` : `Mua ${vnd(price(selItem))}`}
           </Button>
         </div>
       )}

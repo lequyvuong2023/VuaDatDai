@@ -94,3 +94,5 @@
 
 - [x] Bida 8 Pool: menu, tập với Bot, phòng cược 2 người + NPC, lượt 15 giây
 - [x] Nâng bot Bida lên khó nhất: tìm cú ăn bi, kiểm soát bi cái, nhìn trước lượt sau, phòng thủ khi cần; tách tính toán khỏi giao diện — 14 kiểm thử đạt, bot tự phá và ăn bi trên màn hình điện thoại
+
+- [x] Trang phục: 22 mẫu phối / 148 món từ 16 ảnh, hình 3D tự dựng mặc được, cửa hàng Kim Cương theo giá duyệt; đã thử mua/trừ 80, tải lại giữ đồ, đồng bộ hai người Plaza, desktop/điện thoại ngang. Chưa đo độ mượt điện thoại thật; không cam kết sao chép hình 100%, không thêm tiền cho người chơi thật.

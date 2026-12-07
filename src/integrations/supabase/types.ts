@@ -1703,6 +1703,7 @@ export type Database = {
       shop_items: {
         Row: {
           color: string | null
+          gem_price: number | null
           icon: string
           id: string
           kind: string
@@ -1715,6 +1716,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           color?: string | null
+          gem_price?: number | null
           icon: string
           id: string
           kind: string
@@ -1726,6 +1728,7 @@ export type Database = {
         }
         Update: {
           color?: string | null
+          gem_price?: number | null
           icon?: string
           id?: string
           kind?: string
@@ -2141,6 +2144,7 @@ export type Database = {
         Args: { _amount: number; _side: string }
         Returns: Json
       }
+      buy_gem_fashion: { Args: { _item: string }; Returns: Json }
       card_charge: {
         Args: { _stake: number; _users: string[] }
         Returns: undefined
