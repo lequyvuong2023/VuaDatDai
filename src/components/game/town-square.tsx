@@ -1,6 +1,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
+import { SceneHtml as Html } from "./scene-label";
 
 // Central Town Square: plaza, fountain, palms, lamps and storefronts, drawn in a Play Together-like toon style.
 // Scene colors live here because three.js materials need literal colors.
@@ -63,11 +64,11 @@ function Fountain() {
   );
 }
 
-const SHOPS: { name: string; wall: string; awning: string; roof: string; angle: number }[] = [
-  { name: "Ngân hàng", wall: "#fff4dc", awning: "#2f80ed", roof: "#3d5a80", angle: 0 },
-  { name: "Thời trang", wall: "#ffe3ef", awning: "#ff6fa5", roof: "#d94f84", angle: Math.PI / 2 },
-  { name: "Cà phê", wall: "#f7ead7", awning: "#e67e22", roof: "#8e5b34", angle: Math.PI },
-  { name: "Câu cá", wall: "#e3f6ff", awning: "#1fb5a8", roof: "#16807a", angle: -Math.PI / 2 },
+const SHOPS: { feature: string; name: string; wall: string; awning: string; roof: string; angle: number }[] = [
+  { feature: "bank", name: "Ngân hàng", wall: "#fff4dc", awning: "#2f80ed", roof: "#3d5a80", angle: 0 },
+  { feature: "wardrobe", name: "Thời trang", wall: "#ffe3ef", awning: "#ff6fa5", roof: "#d94f84", angle: Math.PI / 2 },
+  { feature: "social", name: "Cà phê", wall: "#f7ead7", awning: "#e67e22", roof: "#8e5b34", angle: Math.PI },
+  { feature: "fishing", name: "Câu cá", wall: "#e3f6ff", awning: "#1fb5a8", roof: "#16807a", angle: -Math.PI / 2 },
 ];
 
 function Shop({ wall, awning, roof }: { wall: string; awning: string; roof: string }) {
@@ -88,7 +89,7 @@ function Shop({ wall, awning, roof }: { wall: string; awning: string; roof: stri
   );
 }
 
-export function TownSquare({ x, z }: { x: number; z: number }) {
+export function TownSquare({ x, z, onShop }: { x: number; z: number; onShop?: (feature: string) => void }) {
   return (
     <group position={[x, 0, z]}>
       <mesh position={[0, -0.12, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><circleGeometry args={[5.4, 64]} /><meshStandardMaterial color="#efe2c8" roughness={0.75} /></mesh>
@@ -96,7 +97,8 @@ export function TownSquare({ x, z }: { x: number; z: number }) {
       <mesh position={[0, -0.11, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><ringGeometry args={[3.6, 3.85, 64]} /><meshStandardMaterial color="#c98d58" roughness={0.7} /></mesh>
       <Fountain />
       {SHOPS.map((s) => (
-        <group key={s.name} rotation={[0, s.angle, 0]}><group position={[0, -0.1, -6.6]}><Shop wall={s.wall} awning={s.awning} roof={s.roof} /></group></group>
+        <group key={s.name} rotation={[0, s.angle, 0]}><group position={[0, -0.1, -6.6]} onClick={(e) => { e.stopPropagation(); onShop?.(s.feature); }} onPointerOver={() => { document.body.style.cursor = "pointer"; }} onPointerOut={() => { document.body.style.cursor = ""; }}><Shop wall={s.wall} awning={s.awning} roof={s.roof} />
+          <Html position={[0, 2.7, 0]} center><button type="button" onClick={() => onShop?.(s.feature)} className="pointer-events-auto whitespace-nowrap rounded-full border-2 border-white px-2.5 py-0.5 text-xs font-extrabold text-white shadow-card" style={{ background: s.awning }}>{s.name}</button></Html></group></group>
       ))}
       {Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2 + Math.PI / 8; return <Palm key={i} x={Math.cos(a) * 4.7} z={Math.sin(a) * 4.7} s={0.9 + (i % 3) * 0.12} />; })}
       {Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return <Lamp key={i} x={Math.cos(a) * 3.0} z={Math.sin(a) * 3.0} />; })}

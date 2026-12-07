@@ -183,7 +183,7 @@ function Play() {
       <section className={`absolute inset-0 ${active !== null && active !== "fishing" ? "invisible" : ""}`}>
         <Suspense fallback={<div className="flex h-full items-center justify-center bg-sky">Đang dựng thành phố…</div>}>
           <City3D plots={plots} me={me} selected={sel} onSelect={onSelect}
-            decor={d.decor.data ?? []} avatar={avatar} province={province} concert={!!concert && concert.province === province} bubbles={bubbles} fishing={active === "fishing" ? worldFishing : null} paused={active !== null && active !== "fishing"} controlsEnabled={active === "fishing" ? !worldFishing?.blocked : !menu && active === null} zone={meP.social_zone} onPlayer={setViewing} />
+            decor={d.decor.data ?? []} avatar={avatar} province={province} concert={!!concert && concert.province === province} bubbles={bubbles} fishing={active === "fishing" ? worldFishing : null} paused={active !== null && active !== "fishing"} controlsEnabled={active === "fishing" ? !worldFishing?.blocked : !menu && active === null} zone={meP.social_zone} onPlayer={setViewing} onShop={(k) => { if (active === null && !menu) setActive(k as Feature); }} />
         </Suspense>
         {concert && !menu && active === null && <ConcertBar title={concert.title} where={PROVINCES[concert.province ?? 0]?.name ?? ""} song={SONGS[concert.song ?? 0] ?? SONGS[0]!} />}
         {meP.jail_until && <JailBanner until={meP.jail_until} />}

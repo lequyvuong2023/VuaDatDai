@@ -399,9 +399,9 @@ function Stage({ x, z }: { x: number; z: number }) {
   );
 }
 
-export default function City3D({ plots, me, selected, onSelect, decor, avatar, province, concert, bubbles, paused = false, controlsEnabled = true, zone="city",onPlayer, fishing = null }: {
+export default function City3D({ plots, me, selected, onSelect, decor, avatar, province, concert, bubbles, paused = false, controlsEnabled = true, zone="city",onPlayer, fishing = null, onShop }: {
   plots: Plot[]; me: string; selected: number | null; onSelect: (id: number) => void;
-  decor: { plot_id: number; slot: number; item_id: string }[]; avatar: Avatar; province: number; concert: boolean; bubbles: Record<string, string>; paused?: boolean; controlsEnabled?: boolean;zone?:string;onPlayer:(id:string)=>void; fishing?: WorldFishing | null;
+  decor: { plot_id: number; slot: number; item_id: string }[]; avatar: Avatar; province: number; concert: boolean; bubbles: Record<string, string>; paused?: boolean; controlsEnabled?: boolean;zone?:string;onPlayer:(id:string)=>void; fishing?: WorldFishing | null; onShop?: (feature: string) => void;
 }) {
   const off = ((GRID - 1) * SIZE) / 2;
   const water=useMemo(() => [...plots.filter(p=>p.terrain==="river").map(p=>({x:((p.id%100)%GRID)*SIZE-off,z:Math.floor((p.id%100)/GRID)*SIZE-off})),{x:off+1.5,z:0}], [plots,off]);
@@ -472,7 +472,7 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
           const [x, z] = pos(p.id);
           return [<Tree key={`${p.id}a`} x={x - 0.3} z={z - 0.2} />, <Tree key={`${p.id}b`} x={x + 0.3} z={z + 0.3} />, <Tree key={`${p.id}c`} x={x + 0.25} z={z - 0.35} />];
         })}
-        {zone==="city" && <TownSquare x={-(off + 8)} z={0} />}
+        {zone==="city" && <TownSquare x={-(off + 8)} z={0} {...(onShop ? { onShop } : {})} />}
         {concert && <Stage x={0} z={off + SIZE * 1.4} />}
         <mesh position={[off+2,-0.075,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[2.2,48]}/><meshStandardMaterial color={TERRAIN_COLOR.river} roughness={0.16}/></mesh>
         <mesh position={[off+1.2,-0.06,-2.1]} receiveShadow><boxGeometry args={[1.3,0.1,1.3]}/><meshStandardMaterial color={TERRAIN_COLOR.center}/></mesh>
