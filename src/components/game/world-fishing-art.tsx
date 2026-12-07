@@ -39,7 +39,7 @@ export function WorldFish({ fish, label = true }: { fish: ShowcaseFish; label?: 
 
 export function WorldRod({ fishing }: { fishing: WorldFishing }) {
   const rod = useRef<THREE.Group>(null), bobber = useRef<THREE.Mesh>(null);
-  const wave = useRef<THREE.Mesh>(null), line = useRef<THREE.Line>(null);
+  const wave = useRef<THREE.Mesh>(null), line = useRef<THREE.Line>(null), shadow = useRef<THREE.Group>(null), splash = useRef<THREE.Group>(null);
   const started = useRef(performance.now());
   const colors = useMemo(() => {
     // Canvas resolves semantic CSS colors into the sRGB values accepted by Three.
@@ -62,6 +62,22 @@ export function WorldRod({ fishing }: { fishing: WorldFishing }) {
     if (wave.current) { wave.current.position.set(0,-0.045,z); wave.current.scale.setScalar(0.6+(clock.elapsedTime*1.5)%1); wave.current.visible=flight>0.95; }
     const attr=thread.geometry.getAttribute("position"); attr.setXYZ(0,0.08,0.69,0.37); attr.setXYZ(1,0,y,z); attr.needsUpdate=true; thread.geometry.computeBoundingSphere();
     thread.visible=flight>0;
+    // Play Together-style fish shadow: circles wide in open water, tightens onto the bobber as the bite nears.
+    if (shadow.current) {
+      const left=(Date.parse(fishing.session?.bite_at ?? "")-now)/1000;
+      const near=fishing.stage==="waiting" && Number.isFinite(left) ? Math.min(1,Math.max(0,left/6)) : 0;
+      const a=clock.elapsedTime*(fishing.stage==="bite"?5:1.4), r=0.08+near*0.55;
+      shadow.current.visible=flight>0.95 && ["waiting","bite"].includes(fishing.stage);
+      shadow.current.position.set(Math.cos(a)*r,-0.06,z+Math.sin(a)*r);
+      shadow.current.rotation.y=-a;
+      const tier=(fishing.session as { size_tier?: number } | null)?.size_tier ?? 2;
+      shadow.current.scale.setScalar(0.7+tier*0.18);
+    }
+    if (splash.current) {
+      splash.current.visible=fishing.stage==="bite";
+      splash.current.position.set(0,-0.04,z);
+      splash.current.children.forEach((d,i)=>{ const p=(clock.elapsedTime*2.2+i/8)%1; d.position.set(Math.cos(i*0.8)*0.06*(1+p),Math.sin(p*Math.PI)*0.18,Math.sin(i*0.8)*0.06*(1+p)); d.scale.setScalar(1-p*0.6); });
+    }
     if (rod.current) rod.current.rotation.x=fishing.stage==="casting" ? -Math.sin(Math.min(age,1)*Math.PI)*0.7 : 0;
   });
   return <>
@@ -72,6 +88,11 @@ export function WorldRod({ fishing }: { fishing: WorldFishing }) {
     </group>
     <primitive ref={line} object={thread}/>
     <mesh ref={bobber}><sphereGeometry args={[0.025,12,12]}/><meshStandardMaterial color={colors["fish-orange"] ?? new THREE.Color()}/></mesh>
+    <group ref={shadow} visible={false}>
+      <mesh rotation={[-Math.PI/2,0,0]}><circleGeometry args={[0.09,20]}/><meshBasicMaterial color="#0b2a3a" transparent opacity={0.45} depthWrite={false}/></mesh>
+      <mesh rotation={[-Math.PI/2,0,0]} position={[0,0,0.12]} scale={[1,0.6,1]}><circleGeometry args={[0.05,3]}/><meshBasicMaterial color="#0b2a3a" transparent opacity={0.4} depthWrite={false}/></mesh>
+    </group>
+    <group ref={splash} visible={false}>{Array.from({length:8},(_,i)=><mesh key={i}><sphereGeometry args={[0.018,6,6]}/><meshBasicMaterial color="#e8f9ff" transparent opacity={0.9}/></mesh>)}</group>
     <mesh ref={wave} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[0.08,0.095,32]}/><meshBasicMaterial color={colors["playing-card"] ?? new THREE.Color()} transparent opacity={0.6} depthWrite={false}/></mesh>
     {fishing.stage==="bite" && <SceneHtml position={[0,0.9,0]} center style={{pointerEvents:"none"}}><span className="fishing-bite-mark">!</span></SceneHtml>}
     {fishing.session?.catch && ["reeling","caught"].includes(fishing.stage) && <WorldFish fish={fishing.session.catch} label={false}/>}

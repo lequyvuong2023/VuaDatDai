@@ -3,7 +3,8 @@
 - [x] Hạng mục 2 (bước 1): Quảng trường trung tâm phía tây thành phố — đài phun nước, cọ, đèn đêm, ghế, 4 cửa hàng
 - [ ] Hạng mục 1b: sắp lại nút cho màn hình ngang
 - [x] Hạng mục 2b: cửa hàng ở quảng trường mở đúng chức năng khi đến gần
-- [ ] Đưa màn câu cá (và sau đó Bida/Nông trại) từ 2D sang 3D
+- [x] Câu cá 3D: bóng cá lượn quanh phao, nước bắn khi cắn, hồ có bờ cát/đá/lau sậy/lá sen/cầu gỗ
+- [ ] Cá 3D khối thật thay hình phẳng khi kéo lên; Bida/Nông trại sang 3D
 - [ ] Hạng mục 3: câu cá kiểu Play Together (bóng cá, dấu !, giằng co, thông báo cá hiếm)
 - [ ] Hạng mục 4: nhà riêng + bể cá
 - [ ] Hạng mục 5: thêm loài cá, nội thất, thời trang, xe

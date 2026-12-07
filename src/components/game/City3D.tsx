@@ -474,7 +474,17 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
         })}
         {zone==="city" && <TownSquare x={-(off + 8)} z={0} {...(onShop ? { onShop } : {})} />}
         {concert && <Stage x={0} z={off + SIZE * 1.4} />}
-        <mesh position={[off+2,-0.075,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[2.2,48]}/><meshStandardMaterial color={TERRAIN_COLOR.river} roughness={0.16}/></mesh>
+        <mesh position={[off+2,-0.075,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[2.2,48]}/><meshStandardMaterial color={TERRAIN_COLOR.river} roughness={0.06} metalness={0.15}/></mesh>
+        <mesh position={[off+2,-0.09,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[2.15,2.45,48]}/><meshStandardMaterial color="#e9d9a8" roughness={0.9}/></mesh>
+        <group position={[off+2,0,0]}>
+          {Array.from({length:10},(_,i)=>{const a=(i/10)*Math.PI*2+0.3;return <mesh key={i} position={[Math.cos(a)*2.3,-0.02,Math.sin(a)*2.3]} castShadow><dodecahedronGeometry args={[0.12+(i%3)*0.05,0]}/><meshStandardMaterial color={i%2?"#9aa3a8":"#b7bec2"} flatShading/></mesh>;})}
+          {Array.from({length:14},(_,i)=>{const a=(i/14)*Math.PI*2;return <mesh key={`r${i}`} position={[Math.cos(a)*2.05,0.12,Math.sin(a)*2.05]} rotation={[0,0,(i%3-1)*0.15]}><cylinderGeometry args={[0.01,0.015,0.38,5]}/><meshToonMaterial color="#5aa84f"/></mesh>;})}
+          {[[-0.8,0.6],[0.6,-0.9],[0.9,0.7]].map(([x,z],i)=><mesh key={`p${i}`} position={[x??0,-0.065,z??0]} rotation={[-Math.PI/2,0,i]}><circleGeometry args={[0.16,12,0,Math.PI*1.8]}/><meshToonMaterial color="#4fb86a"/></mesh>)}
+          <group position={[-1.6,0,-1.6]} rotation={[0,Math.PI/4,0]}>
+            <mesh position={[0,0.0,0.6]} castShadow receiveShadow><boxGeometry args={[0.7,0.06,1.6]}/><meshStandardMaterial color="#b98552"/></mesh>
+            {[[-0.3,0],[0.3,0],[-0.3,1.2],[0.3,1.2]].map(([x,z],i)=><mesh key={i} position={[x??0,-0.08,z??0]}><cylinderGeometry args={[0.04,0.04,0.2,6]}/><meshStandardMaterial color="#7a5232"/></mesh>)}
+          </group>
+        </group>
         <mesh position={[off+1.2,-0.06,-2.1]} receiveShadow><boxGeometry args={[1.3,0.1,1.3]}/><meshStandardMaterial color={TERRAIN_COLOR.center}/></mesh>
         <Player fishing={fishing} water={water} me={avatar} province={province} limit={off + SIZE} bubbles={bubbles} zone={zone} onPlayer={onPlayer}/>
         <TapBurst />
