@@ -2,6 +2,7 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { artColors, species } from "@/lib/fishing/art";
+import { useGraphics } from "@/hooks/use-graphics";
 
 // Resolve the semantic CSS colour tokens into sRGB strings Three accepts.
 let resolved: Record<string, string> | null = null;
@@ -22,7 +23,12 @@ function toonRamp() {
   ramp = new THREE.DataTexture(new Uint8Array([140, 140, 140, 255, 210, 210, 210, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat);
   ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true; return ramp;
 }
-const T = ({ c, e = 0, o = 1 }: { c: string; e?: number; o?: number }) => <meshToonMaterial color={c} gradientMap={toonRamp()} emissive={c} emissiveIntensity={e} transparent={o < 1} opacity={o} />;
+function T({ c, e = 0, o = 1 }: { c: string; e?: number; o?: number }) {
+  const { quality } = useGraphics();
+  return quality === "high"
+    ? <meshPhysicalMaterial color={c} roughness={0.38} metalness={0.08} clearcoat={0.6} clearcoatRoughness={0.25} emissive={c} emissiveIntensity={e} transparent={o < 1} opacity={o} side={o < 1 ? THREE.DoubleSide : THREE.FrontSide} />
+    : <meshToonMaterial color={c} gradientMap={toonRamp()} emissive={c} emissiveIntensity={e} transparent={o < 1} opacity={o} />;
+}
 const shade = (c: string, k: number) => "#" + new THREE.Color(c).multiplyScalar(k).getHexString();
 const rnd = (n: number) => { const x = Math.sin(n * 91.7) * 43758.5; return x - Math.floor(x); };
 

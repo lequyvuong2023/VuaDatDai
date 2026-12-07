@@ -3,6 +3,7 @@ import { useRef } from "react";
 import * as THREE from "three";
 import { Button } from "@/components/ui/button";
 import { SceneHtml as Html } from "./scene-label";
+import { LivingWater } from "./living-water";
 
 // Central Town Square: plaza, fountain, palms, lamps and storefronts, drawn in a Play Together-like toon style.
 // Scene colors live here because three.js materials need literal colors.
@@ -47,17 +48,15 @@ function Bench({ x, z, ry }: { x: number; z: number; ry: number }) {
 }
 
 function Fountain() {
-  const water = useRef<THREE.Mesh>(null);
   const jet = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    if (water.current) water.current.position.y = 0.2 + Math.sin(t * 2) * 0.012;
     if (jet.current) jet.current.scale.y = 1 + Math.sin(t * 6) * 0.12;
   });
   return (
     <group>
       <mesh position={[0, 0.12, 0]} castShadow receiveShadow><cylinderGeometry args={[1.25, 1.35, 0.26, 40]} /><meshStandardMaterial color="#f1e6d2" roughness={0.6} /></mesh>
-      <mesh ref={water} position={[0, 0.2, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[1.12, 40]} /><meshStandardMaterial color="#5cc6ea" roughness={0.08} metalness={0.2} transparent opacity={0.88} /></mesh>
+      <LivingWater x={0} z={0} y={0.26} radius={1.12} />
       <mesh position={[0, 0.5, 0]} castShadow><cylinderGeometry args={[0.12, 0.2, 0.7, 16]} /><meshStandardMaterial color="#e8dcc6" /></mesh>
       <mesh position={[0, 0.86, 0]} castShadow><cylinderGeometry args={[0.5, 0.35, 0.1, 28]} /><meshStandardMaterial color="#f1e6d2" /></mesh>
       <mesh ref={jet} position={[0, 1.15, 0]}><coneGeometry args={[0.16, 0.55, 14, 1, true]} /><meshStandardMaterial color="#bfeeff" transparent opacity={0.6} emissive="#9fe3ff" emissiveIntensity={0.3} /></mesh>

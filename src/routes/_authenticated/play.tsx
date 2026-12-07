@@ -21,6 +21,7 @@ import { Chat } from "@/components/game/chat";
 import { WardrobePanel } from "@/components/game/wardrobe";
 import { HomePanel } from "@/components/game/home";
 import { LandscapeGuard } from "@/components/game/landscape-guard";
+import { GraphicsSettings } from "@/components/game/graphics-settings";
 import type { WorldFishing } from "@/lib/fishing/world";
 import { Fishing } from "@/components/game/fishing";
 import { Pool } from "@/components/game/pool";
@@ -238,9 +239,9 @@ function Play() {
 
       {menu && active !== "fishing" && (
         <div className="absolute inset-0 z-20 flex justify-end bg-foreground/10 p-2 sm:p-3">
-          <div className="flex h-full w-full flex-col justify-between gap-2 overflow-hidden rounded-2xl [&>*]:shrink-0 border bg-card/95 p-3 shadow-card backdrop-blur-sm sm:max-w-[440px]">
+          <div className="flex h-full w-full flex-col justify-between gap-2 overflow-hidden rounded-2xl [&>*]:shrink-0 border bg-card/95 p-3 shadow-card backdrop-blur-sm sm:max-w-[440px] [@media(max-height:500px)]:gap-1 [@media(max-height:500px)]:p-2">
             {/* user card */}
-            <div className="space-y-2">
+            <div className="space-y-2 [@media(max-height:500px)]:space-y-1">
               <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-xl border bg-background/70 p-2">
                 <button onClick={() => open("profile")} aria-label="Hồ sơ" className="flex size-11 items-center justify-center rounded-full border-2 border-teal text-xl" style={{ background: avatar.color }}>🧑</button>
                 <div className="min-w-0">
@@ -249,7 +250,7 @@ function Play() {
                     <Button variant="ghost" size="icon" aria-label="Đổi tên" title="Đổi tên" className="size-7 shrink-0 text-primary" onClick={() => setRenaming(true)}><Pencil /></Button>
                   </div>
                   <p className="truncate text-[11px] text-muted-foreground">📍 {zoneName(zone)} · {meP.job ? `${JOBS[meP.job as Job].icon} ${JOBS[meP.job as Job].name}` : "Chưa có nghề"} · 👥 {profiles.length}</p>
-                  <p className="truncate text-[11px] font-bold text-primary">{titleLabel(meP.title) ?? titleOf(worth)}</p>
+                  <p className="truncate text-[11px] font-bold text-primary [@media(max-height:500px)]:hidden">{titleLabel(meP.title) ?? titleOf(worth)}</p>
                 </div>
                 <button onClick={() => open("inbox")} aria-label="Thông báo" className="relative flex size-9 items-center justify-center rounded-full border bg-card">🔔</button>
               </div>
@@ -258,7 +259,7 @@ function Play() {
                 <span className="hidden text-[11px] sm:inline">Tài sản {vnd(worth)}</span>
               </div>
               {notice && (
-                <div className="flex items-center gap-2 rounded-xl border bg-background/70 px-3 py-1.5 text-xs">
+                <div className="flex items-center gap-2 rounded-xl border bg-background/70 px-3 py-1.5 text-xs [@media(max-height:500px)]:hidden">
                   <span className="min-w-0 flex-1 truncate">📢 {notice}</span>
                   <button aria-label="Tắt thông báo" onClick={() => setNoticeOff(notice)} className="flex size-6 shrink-0 items-center justify-center rounded-full bg-teal text-teal-foreground">✕</button>
                 </div>
@@ -272,7 +273,7 @@ function Play() {
             </div>
 
             {/* 4-column feature grid */}
-            <nav aria-label="Chức năng" className="!shrink grid min-h-0 grid-cols-4 content-center gap-1.5 overflow-y-auto overscroll-contain [@media(max-height:700px)]:content-start">
+            <nav aria-label="Chức năng" className="!shrink !flex-1 grid min-h-0 grid-cols-4 content-center gap-1.5 overflow-y-auto overscroll-contain [@media(max-height:700px)]:content-start">
               {tiles.map(([k, icon, label]) => (
                 <button key={k} onClick={() => open(k)} className="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border bg-background/70 px-0.5 py-1.5 transition active:scale-95">
                   <span className="text-xl leading-none">{icon}</span>
@@ -291,6 +292,7 @@ function Play() {
               </div>
             </div>
 
+            <GraphicsSettings />
             {/* bottom bar */}
             <div className="flex items-center gap-1.5 border-t pt-2">
               {QUICK.map((k) => { const f = FEATURES.find((x) => x[0] === k); if (!f) return null; return (

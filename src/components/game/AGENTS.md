@@ -3,3 +3,5 @@
 - FishingResult is an unshaded scene overlay; mobile reflows its receipt below the displayed fish and desktop places it at the right. Why: keeps the catch and all actions visible in a locked viewport.
 - Fishing overlays the mounted city canvas; WorldFish shares procedural art and verified showcase receipts, while movement broadcasts carry only ephemeral pose and catch identifiers. Why: players keep moving without another scene or client-forged inventory.- Pool forces landscape on portrait phones by CSS-rotating its window 90°; PoolTable reads PoolRotated context and maps every pointer through localPoint. Why: matches 8 Ball Pool's landscape layout even when the phone's rotation lock is on.
 - Caught/showcased fish render as procedural 3D meshes in src/components/game/fish-3d.tsx keyed by catalog shape; Chibi takes fishingStage for rod poses. Why: Play Together-style 3D catches without model downloads.
+
+- SceneQuality owns scene-local postprocessing targets and disposes them; water and motes animate outside React. Why: avoids GPU leaks and per-frame component updates.

@@ -20,6 +20,9 @@ import { CharacterCamera } from "./character-camera";
 import { WorldPortals } from "./world-portals";
 import { homeLayout, nearbyHomes, portalAt, worldZone, type WorldZone } from "@/lib/world";
 import { turnTowards } from "@/lib/character-motion";
+import { useGraphics } from "@/hooks/use-graphics";
+import { SceneQuality } from "./scene-quality";
+import { LivingWater, AmbientMotes } from "./living-water";
 
 // Scene colors live here because three.js materials need literal colors, not CSS classes.
 const TERRAIN_COLOR: Record<Terrain, string> = {
@@ -139,7 +142,9 @@ function grassTexture() {
 const DAY_SKY = new THREE.Color("#cfe6f2"), DUSK_SKY = new THREE.Color("#f0a873"), NIGHT_SKY = new THREE.Color("#0f1a33"), RAIN_SKY = new THREE.Color("#8e9aa6");
 
 // Moves the sun, tints sky/fog and dims lights following the in-game clock and weather.
-function DayNight() {
+function DayNight({ target }: { target: React.RefObject<THREE.Vector3> }) {
+  const { settings, quality } = useGraphics();
+  const lightTarget = useMemo(() => new THREE.Object3D(), []);
   const sun = useRef<THREE.DirectionalLight>(null), hemi = useRef<THREE.HemisphereLight>(null);
   const tmp = useMemo(() => new THREE.Color(), []);
   useFrame(({ scene }) => {
@@ -154,16 +159,19 @@ function DayNight() {
     if (scene.fog) scene.fog.color.copy(tmp);
     const dim = w === "rain" ? 0.45 : w === "cloud" ? 0.7 : 1;
     if (sun.current) {
-      sun.current.position.set(Math.cos(a) * 14, Math.max(1, height * 14), 6);
+      lightTarget.position.copy(target.current);
+      sun.current.position.set(target.current.x + Math.cos(a) * 14, Math.max(4, height * 14), target.current.z + 6);
+      lightTarget.updateMatrixWorld();
       sun.current.intensity = 1.7 * day * dim + 0.08;
       sun.current.color.set(dusk > 0.3 ? "#ffb070" : "#fff4e0");
     }
-    if (hemi.current) hemi.current.intensity = 0.15 + 0.55 * day * dim;
+    if (hemi.current) hemi.current.intensity = 0.38 + 0.55 * day * dim;
     scene.userData["night"] = day < 0.25;
   });
   return (<>
     <hemisphereLight ref={hemi} args={["#fff6e0", "#7a9a6a", 0.6]} />
-    <directionalLight ref={sun} position={[8, 14, 6]} intensity={1.6} castShadow shadow-mapSize={[1024, 1024]}
+    <primitive object={lightTarget} />
+    <directionalLight key={quality} ref={sun} target={lightTarget} position={[8, 14, 6]} intensity={1.6} castShadow={settings.shadows} shadow-mapSize={[settings.shadowSize, settings.shadowSize]} shadow-bias={-0.0002} shadow-normalBias={0.025} shadow-radius={2}
       shadow-camera-left={-9} shadow-camera-right={9} shadow-camera-top={9} shadow-camera-bottom={-9} />
   </>);
 }
@@ -424,6 +432,7 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
   plots: Plot[]; me: string; selected: number | null; onSelect: (id: number) => void;
   decor: { plot_id: number; slot: number; item_id: string }[]; avatar: Avatar; province: number; concert: boolean; bubbles: Record<string, string>; paused?: boolean; controlsEnabled?: boolean;zone?:string;onPlayer:(id:string)=>void; fishing?: WorldFishing | null; onShop?: (feature: string) => void; onJump?: () => void; onZone?: (zone: WorldZone) => void; spawn?: readonly [number,number];
 }) {
+  const { settings } = useGraphics();
   const off = ((GRID - 1) * SIZE) / 2;
   const homes = useMemo(()=>homeLayout(plots),[plots]);
   const [near, setNear] = useState<readonly [number,number]>([0,0]);
@@ -455,11 +464,13 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
       onPointerCancelCapture={e => { pointerStarts.current.delete(e.pointerId); dragged.current = true; }}
       onClickCapture={e => { if (dragged.current && e.target instanceof HTMLCanvasElement) { e.stopPropagation(); dragged.current = false; } }}>
       <div ref={labelPortal} data-nameplate-viewport className="pointer-events-none absolute inset-0 z-10 overflow-hidden" />
-      <Canvas frameloop={paused ? "never" : "always"} shadows={fishing ? false : "soft"} camera={{ position: [0.85, 1.93, -1.95], fov: 50, near: 0.05 }} dpr={fishing ? 1 : [1, 1.25]}>
+      <Canvas frameloop={paused ? "never" : "always"} shadows={settings.shadows} camera={{ position: [0.85, 1.93, -1.95], fov: 50, near: 0.05 }} dpr={settings.dpr} gl={{ antialias: true, powerPreference: "high-performance" }}>
         <SceneLabelPortal.Provider value={labelPortal}>
         <color attach="background" args={["#cfe6f2"]} />
         <fog attach="fog" args={["#cfe6f2", 26, 52]} />
-        <DayNight />
+        <DayNight target={cameraTarget} />
+        <SceneQuality bloom />
+        <AmbientMotes zone={zone} />
         <Rain />
         <Lamps off={off} />
         <Walkers off={off} />
@@ -467,7 +478,7 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
           <mesh position={[0,-0.13,homeDepth/2]} rotation={[-Math.PI/2,0,0]} receiveShadow><planeGeometry args={[32,homeDepth+12]}/><meshStandardMaterial color="#b8bfc4"/></mesh>
           <mesh position={[0,-0.12,homeDepth/2]} rotation={[-Math.PI/2,0,0]} receiveShadow><planeGeometry args={[2.5,homeDepth+12]}/><meshStandardMaterial color="#6b7780"/></mesh>
         </>}
-        <Environment resolution={64}>
+        <Environment resolution={settings.environment}>
           <Lightformer intensity={1.5} position={[0, 5, 0]} scale={[10, 10, 1]} />
           <Lightformer intensity={0.8} color="#ffd9a0" position={[-5, 1, -1]} rotation-y={Math.PI / 2} scale={[20, 1, 1]} />
         </Environment>
@@ -489,7 +500,7 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
         {onZone && <WorldPortals zone={worldZone(zone)} onZone={onZone}/>}
         {concert && <Stage x={0} z={off + SIZE * 1.4} />}
         {zone==='lake' && <group>
-        <mesh position={[off+2,-0.075,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[2.2,48]}/><meshStandardMaterial color={TERRAIN_COLOR.river} roughness={0.06} metalness={0.15}/></mesh>
+        <LivingWater x={off+2} z={0} radius={2.2} />
         <mesh position={[off+2,-0.09,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[2.15,2.45,48]}/><meshStandardMaterial color="#e9d9a8" roughness={0.9}/></mesh>
         <group position={[off+2,0,0]}>
           {Array.from({length:10},(_,i)=>{const a=(i/10)*Math.PI*2+0.3;return <mesh key={i} position={[Math.cos(a)*2.3,-0.02,Math.sin(a)*2.3]} castShadow><dodecahedronGeometry args={[0.12+(i%3)*0.05,0]}/><meshStandardMaterial color={i%2?"#9aa3a8":"#b7bec2"} flatShading/></mesh>;})}

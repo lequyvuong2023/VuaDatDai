@@ -58,3 +58,5 @@ use the editor.
 - Social actions, gifts, gem quests and challenge acceptance use authenticated SQL transactions; province/zone-scoped broadcasts carry movement only. Why: keeps consent, fees and rewards authoritative while social animation stays lightweight.
 - Classic fishing resolves a valid hook directly to a stored catch; the gauge helpers remain for older sessions. Why: removes continuous step requests without changing inventory security.
 - Shared city jobs elect one viewer. Why: avoids per-player maintenance fan-out.
+
+- 3D graphics share useGraphics presets. Why: consistent quality without changing gameplay.

@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Nâng nền đồ họa mọi cảnh 3D: Cao/Tiết kiệm dùng chung, DPR tối đa 2, bóng 2048 bám nhân vật, ánh sáng/hậu kỳ, hồ/đài phun nước chuyển động, đom đóm, chất liệu cá bóng; giữ luật/tài sản/minigame 2D. 51 kiểm thử đạt; đã thử Plaza/hồ/nhà/tủ đồ, đổi cấu hình và tải lại, 1280×720 và 844×390; không lỗi trang. Độ mượt/GPU/Safari cần đo trên máy thật; chọn Menu → Đồ họa Cao.
 - [x] Gộp thế giới: Plaza chung, Home Town mọi tài sản, Bờ hồ; cổng đi bộ, Game Center 6 trò, danh bạ đến nhà; 29 kiểm thử đạt, đã thử chuyển khu và tìm nhà bằng tài khoản thật kiểm thử; giữ mã tài sản và hệ số kinh tế cũ, chỉ ẩn đất trống. Độ mượt/chạm cần kiểm tra điện thoại thật.
 - [x] Cử chỉ và góc nhìn: camera thấp bám mượt, xoay/zoom không mở nhầm đất, làm mờ nhà che nhân vật, chạy nhún và nút Nhảy/Space; 27 kiểm thử đạt, thử tài khoản kiểm thử trên máy tính và 844×390; độ mượt/chạm trên điện thoại thật chưa xác minh
 - [x] Hạng mục 1: nhắc xoay ngang, toàn màn hình (Android), chặn phóng to/bôi đen/kéo nảy

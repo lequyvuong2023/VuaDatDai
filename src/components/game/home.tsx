@@ -8,6 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { vnd } from "@/lib/game";
 import type { Run } from "./ui";
 import { Chibi } from "./chibi";
+import { useGraphics } from "@/hooks/use-graphics";
+import { SceneQuality } from "./scene-quality";
 import { Nameplate } from "./nameplate";
 import { EMPTY_LOOK, type Look } from "@/lib/fashion";
 import { titleLabel } from "@/lib/achievements";
@@ -131,6 +133,7 @@ function Placed({ it, selected, rug, onPick }: { it: HomeItem; selected: boolean
 }
 
 function Room({ items, editing, selected, onCell, onPick, people, me }: { items: HomeItem[]; editing: HomeItem | null; selected: string | null; onCell: (x: number, z: number) => void; onPick: (id: string) => void; people: HomeProfile[]; me: string }) {
+  const { settings, quality } = useGraphics();
   const wood = useMemo(() => woodTex(), []);
   const rug = useMemo(() => rugTex(), []);
   const [hover, setHover] = useState<[number, number] | null>(null);
@@ -138,8 +141,8 @@ function Room({ items, editing, selected, onCell, onPick, people, me }: { items:
   const H = N / 2;
   return <>
     <ambientLight intensity={0.55} />
-    <directionalLight position={[-3, 7, 6]} intensity={1.8} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-6} shadow-camera-right={6} shadow-camera-top={6} shadow-camera-bottom={-6} color="#fff1d6" />
-    <Environment resolution={32}><Lightformer intensity={1.2} position={[0, 5, 5]} scale={[10, 10, 1]} /><Lightformer intensity={0.8} color="#ffd9a0" position={[-5, 2, 0]} rotation-y={Math.PI / 2} scale={[10, 2, 1]} /></Environment>
+    <directionalLight key={quality} position={[-3, 7, 6]} intensity={1.8} castShadow={settings.shadows} shadow-normalBias={0.02} shadow-radius={2} shadow-mapSize={[settings.shadowSize, settings.shadowSize]} shadow-camera-left={-6} shadow-camera-right={6} shadow-camera-top={6} shadow-camera-bottom={-6} color="#fff1d6" />
+    <Environment resolution={settings.environment}><Lightformer intensity={1.2} position={[0, 5, 5]} scale={[10, 10, 1]} /><Lightformer intensity={0.8} color="#ffd9a0" position={[-5, 2, 0]} rotation-y={Math.PI / 2} scale={[10, 2, 1]} /></Environment>
     {/* floor */}
     <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow onPointerMove={(e) => { const x = Math.floor(e.point.x + H), z = Math.floor(e.point.z + H); if (x >= 0 && z >= 0 && x < N && z < N) setHover([x, z]); }} onPointerLeave={() => setHover(null)}
       onClick={(e) => { const x = Math.floor(e.point.x + H), z = Math.floor(e.point.z + H); if (x >= 0 && z >= 0 && x < N && z < N) onCell(x, z); }}>
@@ -173,6 +176,7 @@ function Room({ items, editing, selected, onCell, onPick, people, me }: { items:
 }
 
 export function HomePanel({ me, owner, profiles, run, onVisit }: { me: string; owner: string; profiles: HomeProfile[]; run: Run; onVisit: (id: string) => void }) {
+  const { settings } = useGraphics();
   const qc = useQueryClient();
   const labelPortal = useRef<HTMLDivElement>(null);
   const mine = owner === me;
@@ -209,7 +213,8 @@ export function HomePanel({ me, owner, profiles, run, onVisit }: { me: string; o
       </div>
       <div data-nameplate-viewport className="relative h-72 overflow-hidden rounded-2xl border-2 bg-linear-to-b from-style-street/20 to-card">
         <div ref={labelPortal} data-nameplate-viewport className="pointer-events-none absolute inset-0 z-10 overflow-hidden" />
-        <Canvas shadows dpr={[1, 1.25]}>
+        <Canvas shadows={settings.shadows} dpr={settings.dpr} gl={{ antialias: true }}>
+          <SceneQuality bloom />
           <SceneLabelPortal.Provider value={labelPortal}>
           <OrthographicCamera makeDefault position={[9, 9, 9]} zoom={34} near={0.1} far={100} onUpdate={(c) => c.lookAt(0, 0.6, 0)} />
           <Suspense fallback={null}>

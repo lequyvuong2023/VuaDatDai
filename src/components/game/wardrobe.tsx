@@ -15,6 +15,8 @@ import { Button } from "@/components/ui/button";
 import { avatarCatalog } from "@/lib/avatar/catalog";
 import { buyAvatarItem } from "@/lib/avatar.functions";
 import { ClothingSprite } from "./avatar-look";
+import { useGraphics } from "@/hooks/use-graphics";
+import { SceneQuality } from "./scene-quality";
 
 type Item = {
   id: string;
@@ -47,6 +49,7 @@ function Spinner({ angle, children }: { angle: number; children: React.ReactNode
 
 /** Try-on stage: podium, soft light, the character updates instantly and can be turned left/right. */
 export function TryOnStage({ look, sparkleKey }: { look: Look; sparkleKey: number }) {
+  const { settings } = useGraphics();
   const [angle, setAngle] = useState(0);
   const [sparkle, setSparkle] = useState(false);
   useEffect(() => {
@@ -57,10 +60,11 @@ export function TryOnStage({ look, sparkleKey }: { look: Look; sparkleKey: numbe
   }, [sparkleKey]);
   return (
     <div className="relative h-56 shrink-0 overflow-hidden rounded-2xl border-2 border-style-royal/60 bg-linear-to-b from-style-cute/30 via-card to-style-street/20">
-      <Canvas camera={{ position: [0, 0.32, 1.05], fov: 32 }} dpr={[1, 1.25]}>
+      <Canvas camera={{ position: [0, 0.32, 1.05], fov: 32 }} dpr={settings.dpr} shadows={settings.shadows} gl={{ antialias: true }}>
+        <SceneQuality />
         <ambientLight intensity={0.7} />
-        <directionalLight position={[1, 2, 2]} intensity={1.6} />
-        <Environment resolution={32}>
+        <directionalLight position={[1, 2, 2]} intensity={1.6} castShadow={settings.shadows} shadow-mapSize={[settings.shadowSize,settings.shadowSize]} shadow-camera-left={-1} shadow-camera-right={1} shadow-camera-top={1} shadow-camera-bottom={-1} shadow-normalBias={0.005} />
+        <Environment resolution={settings.environment}>
           <Lightformer intensity={1.2} position={[0, 3, 2]} scale={[5, 5, 1]} />
         </Environment>
         <group position={[0, -0.12, 0]}>
