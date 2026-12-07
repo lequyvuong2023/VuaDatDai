@@ -5,3 +5,4 @@
 - Caught/showcased fish render as procedural 3D meshes in src/components/game/fish-3d.tsx keyed by catalog shape; Chibi takes fishingStage for rod poses. Why: Play Together-style 3D catches without model downloads.
 
 - SceneQuality owns scene-local postprocessing targets and disposes them; water and motes animate outside React. Why: avoids GPU leaks and per-frame component updates.
+- All 3D canvases share useGraphics presets. Why: consistent quality without changing gameplay.
