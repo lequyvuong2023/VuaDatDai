@@ -2199,6 +2199,7 @@ export type Database = {
         Returns: Json
       }
       fishing_inventory: { Args: Record<PropertyKey, never>; Returns: Json }
+      fishing_release: { Args: { _catch: string }; Returns: undefined }
       fishing_showcases: { Args: Record<PropertyKey, never>; Returns: Json }
       g_achievements: { Args: { _user: string }; Returns: string[] }
       g_allowed: { Args: { b: string; t: string }; Returns: boolean }

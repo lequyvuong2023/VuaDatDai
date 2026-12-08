@@ -39,6 +39,8 @@ import { FishingResult } from "./fishing-result";
 import { RodArt } from "./rod-art";
 import { FISHING_MOVE, SHOWCASE_CHANGED, type WorldFishing } from "@/lib/fishing/world";
 import { WardrobePanel } from "./wardrobe";
+import { FishingTug } from "./fishing-tug";
+import { needsTug } from "@/lib/fishing-tug";
 import type { Run } from "./ui";
 type Profile = {
   id: string;
@@ -71,7 +73,8 @@ export function Fishing({
   const [panel, setPanel] = useState<"book" | "bag" | "gear" | "wardrobe" | "share" | null>(null),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
-    [muted, setMuted] = useState(false);
+    [muted, setMuted] = useState(false),
+    [tug, setTug] = useState(false);
   const live = useRef(true),
     state = useRef<FishingSession | null>(null),
     lock = useRef(false),
@@ -187,6 +190,9 @@ export function Fishing({
             animation.current = setTimeout(() => {
               if (live.current) setStage(s.stage);
             }, 750);
+          } else if (s.stage === "caught" && what === "hook" && s.catch && needsTug(s.rarity ?? 1, s.size_tier ?? 1)) {
+            setStage("reeling");
+            setTug(true);
           } else if (s.stage === "caught" && what === "hook") {
             setStage("reeling");
             audio.current?.play("catch");
@@ -239,7 +245,7 @@ export function Fishing({
       if (animation.current) clearTimeout(animation.current);
       const pending = state.current;
       if (pending) void supabase.rpc("fishing_action", { _action: "abort", _session: pending.id });
-      state.current = null; setSession(null); setStage("idle");
+      state.current = null; setSession(null); setStage("idle"); setTug(false);
     };
     window.addEventListener(FISHING_MOVE, reel);
     return () => window.removeEventListener(FISHING_MOVE, reel);
@@ -331,6 +337,20 @@ export function Fishing({
     a.href = canvas.toDataURL("image/png");
     a.click();
   }
+  const finishTug = (r: "won" | "snapped" | "escaped") => {
+    setTug(false);
+    if (!live.current) return;
+    if (r === "won") {
+      audio.current?.play("catch");
+      setStage("caught");
+      return;
+    }
+    const lost = state.current?.catch?.id;
+    if (lost) void supabase.rpc("fishing_release", { _catch: lost }).then(() => refresh());
+    toast(r === "snapped" ? "Đứt cước! Cá đã thoát." : "Dây chùng quá lâu, cá sổng mất!");
+    audio.current?.play("miss");
+    state.current = null; setSession(null); setStage("idle");
+  };
   const caught = session?.catch,
     labels: Record<FishingStage, string> = {
       idle: "Thả Cần",
@@ -347,10 +367,14 @@ export function Fishing({
       role="dialog"
       aria-modal="true"
       aria-label="Câu cá"
+      data-tug={tug ? "on" : undefined}
       data-fishing-stage={stage}
       className="fishing-screen fishing-world pointer-events-none fixed inset-0 z-30 flex h-dvh w-full flex-col overflow-hidden"
     >
       <div className="relative min-h-0 flex-1 overflow-hidden">
+        {tug && session && (
+          <FishingTug rarity={session.rarity ?? 1} rod={rod?.level ?? 1} seed={session.seed ?? 0} onDone={finishTug} />
+        )}
         <header className="fishing-hud pointer-events-auto absolute inset-x-0 top-0 space-y-2 p-3">
           <div className="flex items-center justify-between gap-1">
             <h1 className="font-display text-xl font-extrabold text-primary">Câu Cá</h1>

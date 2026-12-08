@@ -400,6 +400,13 @@
       "when": 1796616681718,
       "tag": "0056_diamond_fashion_shop",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1796718305708,
+      "tag": "0057_fishing_release_lost_catch",
+      "breakpoints": true
     }
   ]
 }
