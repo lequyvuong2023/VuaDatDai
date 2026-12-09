@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { artColors, species } from "@/lib/fishing/art";
 import { useGraphics } from "@/hooks/use-graphics";
+import { SpecialFish, SPECIAL_FISH_SHAPES } from "./fish-special";
 
 // Resolve the semantic CSS colour tokens into sRGB strings Three accepts.
 let resolved: Record<string, string> | null = null;
@@ -48,6 +49,7 @@ export function Fish3D({ id, swim = 1 }: { id: string; swim?: number }) {
   });
   if (shape === "boot") return <group><mesh position={[0, 0.1, 0]}><boxGeometry args={[0.3, 0.55, 0.3]} /><T c="#6b4a2f" /></mesh><mesh position={[0.2, -0.12, 0]}><boxGeometry args={[0.5, 0.2, 0.3]} /><T c="#6b4a2f" /></mesh></group>;
   if (shape === "can") return <mesh rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.16, 0.16, 0.5, 20]} /><T c={p["fish-orange"] ?? "#f80"} /></mesh>;
+  if (SPECIAL_FISH_SHAPES.includes(shape)) return <SpecialFish shape={shape} primary={a} secondary={b} ink={p["piece-black"] ?? a} paper={p["playing-card"] ?? b} swim={swim} />;
   // proportions [length, height, width] per silhouette
   const dims: Record<string, [number, number, number]> = {
     fan: [0.42, 0.3, 0.2], slender: [0.6, 0.18, 0.14], clown: [0.45, 0.3, 0.2], stripe: [0.6, 0.22, 0.17], koi: [0.55, 0.26, 0.22],

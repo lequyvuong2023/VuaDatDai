@@ -73,15 +73,27 @@ beforeAll(async () => {
   await db.exec(
     readFileSync("drizzle/migrations/0044_stylized_fishing_catalog_and_rods.sql", "utf8"),
   );
+  await db.exec(readFileSync("db/fishing-expansion.sql", "utf8"));
 }, 30000);
 afterAll(async () => {
   await db.close();
 });
 describe("Catalog and reaction rules from uploaded brief", () => {
-  it("has exactly 16 species and 2 trash items", () => {
-    expect(FISH_CATALOG.filter((f) => !f.trash)).toHaveLength(16);
+  it("preserves the original species and adds six discussed species", () => {
+    expect(FISH_CATALOG.filter((f) => !f.trash)).toHaveLength(22);
     expect(FISH_CATALOG.filter((f) => f.trash)).toHaveLength(2);
   });
+  it.each(["pink-dolphin", "humpback-whale", "ocean-sunfish", "megalodon", "axolotl", "electric-eel"])(
+    "%s is eligible for real casts at its size tier and location", async (id) => {
+      const f = FISH_CATALOG.find(f => f.id === id);
+      if (!f) throw new Error(`Missing species ${id}`);
+      const r = await db.query<{ id: string }>(
+        "SELECT id FROM public.fishing_species WHERE id=$1 AND stylized AND size_tier=$2 AND spot=$3",
+        [id, f.sizeTier, f.spot],
+      );
+      expect(r.rows[0]?.id).toBe(id);
+    },
+  );
   it.each(FISH_CATALOG)(
     "$id keeps exact SQL price, size tier, size range and reaction window",
     async (f) => {

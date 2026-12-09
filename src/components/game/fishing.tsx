@@ -14,6 +14,7 @@ import {
   Download,
   Share2,
   ArrowLeftRight,
+  Eye,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -35,6 +36,8 @@ import { vnd } from "@/lib/game";
 import { useEconomySummary } from "@/hooks/use-economy";
 import { fishingSale } from "@/lib/tax";
 import { FishArt } from "./fish-art";
+import { Fish3DView } from "./fish-3d-view";
+import { SPECIAL_FISH_SHAPES } from "./fish-special";
 import { FishingResult } from "./fishing-result";
 import { RodArt } from "./rod-art";
 import { FISHING_MOVE, SHOWCASE_CHANGED, type WorldFishing } from "@/lib/fishing/world";
@@ -74,7 +77,8 @@ export function Fishing({
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [muted, setMuted] = useState(false),
-    [tug, setTug] = useState(false);
+    [tug, setTug] = useState(false),
+    [previewId, setPreviewId] = useState<string | null>(null);
   const live = useRef(true),
     state = useRef<FishingSession | null>(null),
     lock = useRef(false),
@@ -362,6 +366,7 @@ export function Fishing({
       missed: "Thả Cần",
     };
   const allFish = [...FISH_CATALOG, ...FISH.map((f) => ({ id: f.id, name: f.name }))];
+  const previewFish = FISH_CATALOG.find(f => f.id === previewId);
   return (
     <section
       role="dialog"
@@ -520,20 +525,40 @@ export function Fishing({
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
               {panel === "book" && (
+                <>
+                {previewFish && (
+                  <div className="mb-3 border-b pb-3" data-testid="catalog-fish-preview">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="min-w-0 font-bold">{previewFish.name}</h3>
+                      <Button variant="ghost" size="icon" aria-label="Đóng hình cá" onClick={() => setPreviewId(null)}><X /></Button>
+                    </div>
+                    <div className="h-52"><Fish3DView key={previewFish.id} id={previewFish.id} /></div>
+                    <p className="text-center text-xs text-muted-foreground">
+                      {RARITY_NAMES[previewFish.rarity]} · Bóng {previewFish.sizeTier} · {previewFish.spot === "lake" ? "Hồ Sen" : "Bến Sông"}
+                    </p>
+                    <p className="mt-1 text-center text-xs">{previewFish.minCm}–{previewFish.maxCm} cm</p>
+                  </div>
+                )}
                 <div className="grid grid-cols-2 gap-2">
                   {allFish.map((f) => {
                     const b = book.find((b) => b.fish_id === f.id);
+                    const modern = FISH_CATALOG.find(s => s.id === f.id);
+                    const added = modern && SPECIAL_FISH_SHAPES.includes(modern.shape);
                     return (
-                      <div key={f.id} className="rounded-lg border bg-background p-2 text-center">
+                      <div key={f.id} data-fish-id={f.id} className="rounded-lg border bg-background p-2 text-center">
                         <div className="h-24">
-                          <FishArt id={f.id} hidden={!b} />
+                          <FishArt id={f.id} hidden={!b && !added} />
                         </div>
-                        <b className="text-xs">{b ? f.name : "Chưa khám phá"}</b>
+                        <b className="text-xs">{b || added ? f.name : "Chưa khám phá"}</b>
                         <p className="text-[11px] text-muted-foreground">
                           {b
                             ? `${b.count} lần · ${Number(b.biggest).toFixed(1)} cm`
                             : RARITY_NAMES[fishRarity(f.id)]}
                         </p>
+                        {added && <Button variant="ghost" size="sm" className="mt-1 w-full" aria-label={`Xem ${f.name} 3D`} onClick={(e) => {
+                          setPreviewId(f.id);
+                          e.currentTarget.closest("aside")?.querySelector(".overflow-y-auto")?.scrollTo({ top: 0, behavior: "smooth" });
+                        }}><Eye className="size-4" />Xem 3D</Button>}
                         {b?.catch_id && (
                           <Button
                             size="sm"
@@ -549,6 +574,7 @@ export function Fishing({
                     );
                   })}
                 </div>
+                </>
               )}
               {panel === "bag" && (
                 <div className="space-y-3">

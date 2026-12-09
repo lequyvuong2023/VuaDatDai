@@ -171,6 +171,48 @@ export function drawFish(
     g.globalAlpha = 0.4;
     path(g, "M-30 3L8 30L42 1Q4 18 -30 3");
     g.globalAlpha = 1;
+  } else if (["dolphin", "whale", "sunfish", "megalodon", "axolotl", "eel"].includes(shape)) {
+    // Catalog thumbnails use the same species-specific proportions as the 3D art.
+    const h = shape === "sunfish" ? 39 : shape === "eel" ? 8 : shape === "whale" ? 24 : 18;
+    const length = shape === "sunfish" ? 27 : shape === "eel" ? 53 : 45;
+    ellipse(g, 0, 0, length, h);
+    g.fillStyle = c[secondary] ?? "";
+    if (shape !== "eel") ellipse(g, 0, h * 0.5, length * 0.85, h * 0.4);
+    g.fillStyle = c[primary] ?? "";
+    if (shape === "sunfish") {
+      path(g, "M-7 -29L3 -62L13 -29ZM-7 29L3 62L13 29Z");
+      ellipse(g, 24, 0, 7, 27);
+    } else if (shape === "eel" || shape === "axolotl") {
+      path(g, `M${length-8} -7Q76 -22 68 2Q75 22 ${length-8} 8Z`);
+    } else {
+      path(g, "M32 0L68 -25L52 0L68 25Z");
+      path(g, shape === "whale" ? "M8 -18L23 -31L26 -17Z" : "M-2 -14L11 -40L22 -14Z");
+      if (shape === "dolphin") { ellipse(g, -49, 4, 16, 6); }
+      if (shape === "whale") {
+        g.strokeStyle = c[secondary] ?? "";
+        for (let i=0;i<4;i++) path(g, `M-35 ${5+i*4}Q-5 ${13+i*3} 13 ${9+i*3}`, true);
+      }
+      if (shape === "megalodon") {
+        g.fillStyle = c["piece-black"] ?? ""; ellipse(g,-32,8,13,8);
+        g.fillStyle = c["playing-card"] ?? "";
+        for(let i=0;i<5;i++) path(g,`M${-43+i*5} 4l3 8l3 -8Z`);
+      }
+    }
+    if (shape === "axolotl") {
+      g.fillStyle = c[primary] ?? ""; ellipse(g,-28,0,21,17);
+      g.strokeStyle = c[secondary] ?? ""; g.lineWidth=4;
+      for(let i=0;i<3;i++) for(const side of [-1,1]) {
+        const x=-36+i*11; path(g,`M${x} ${side*11}l-7 ${side*(16+Math.sin(t*4+i)*3)}`,true);
+      }
+      g.strokeStyle = c[primary] ?? ""; g.lineWidth=7;
+      path(g,"M-9 8l-7 21M16 8l7 21",true);
+    }
+    g.fillStyle = c["playing-card"] ?? ""; ellipse(g,-length*0.65,-h*0.22,6,6);
+    g.fillStyle = c["piece-black"] ?? ""; ellipse(g,-length*0.7,-h*0.22,3,4);
+    if(shape === "eel") {
+      g.strokeStyle=c[secondary] ?? ""; g.lineWidth=2;
+      path(g,"M-10 -17L-1 -24L-4 -13L5 -18M20 16L29 9L26 21L35 15",true);
+    }
   } else {
     const slender = ["slender", "stripe", "dragon", "sea-dragon", "sword"].includes(shape);
     const predator = ["shark", "hammer", "orca", "sword"].includes(shape);

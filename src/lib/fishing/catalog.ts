@@ -129,6 +129,12 @@ export const FISH_CATALOG: readonly FishSpecies[] = [
     ["table-wood", "piece-black"],
     true,
   ),
+  entry("pink-dolphin", "Cá Heo Hồng", 4, "Epic", 1100, 140, 260, 900, "dolphin", "river", ["fish-pink", "playing-card"]),
+  entry("humpback-whale", "Cá Voi Lưng Gù", 5, "Legendary", 2800, 600, 1500, 740, "whale", "river", ["fish-blue", "fish-silver"]),
+  entry("ocean-sunfish", "Cá Mặt Trăng", 4, "Epic", 1050, 100, 250, 900, "sunfish", "river", ["fish-silver", "fish-blue"]),
+  entry("megalodon", "Cá Mập Megalodon", 5, "Legendary", 3500, 800, 1800, 720, "megalodon", "river", ["fish-blue", "playing-card"]),
+  entry("axolotl", "Kỳ Nhông Axolotl", 2, "Rare", 300, 15, 35, 1200, "axolotl", "lake", ["fish-pink", "fish-violet"]),
+  entry("electric-eel", "Cá Chình Điện", 3, "Epic", 750, 80, 200, 950, "eel", "lake", ["fish-green", "gold"]),
   entry(
     "empty-can",
     "Lon Rỗng",
