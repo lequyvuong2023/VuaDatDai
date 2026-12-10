@@ -34,7 +34,7 @@ export function FishingResult({
             <Crown className="size-4" /> MỚI
           </span>
         )}
-        <Fish3DView id={fish.fish_id} />
+        <Fish3DView id={fish.fish_id} sizeCm={fishSize(fish)} />
       </div>
       <p className="fishing-result-rarity">{RARITY_NAMES[fishRarity(fish.fish_id)]}</p>
       <div className="fishing-result-price">

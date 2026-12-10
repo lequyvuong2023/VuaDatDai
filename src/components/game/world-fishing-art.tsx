@@ -2,21 +2,24 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { artColors, fishName, fishRarity } from "@/lib/fishing/art";
-import { Fish3D } from "./fish-3d";
+import { SizedFish } from "./sized-fish";
+import { fishWorldLength } from "@/lib/fishing/size";
 import { nibbleTimes } from "@/lib/fishing/catalog";
 import type { ShowcaseFish, WorldFishing } from "@/lib/fishing/world";
 import { SceneHtml } from "./scene-label";
 
 export function WorldFish({ fish, label = true, pose = "show" }: { fish: ShowcaseFish; label?: boolean; pose?: "show" | "fight" }) {
   const g = useRef<THREE.Group>(null);
+  const sizeCm = Number(fish.size_decimal ?? fish.size_cm);
+  const lift = Math.max(0.5, fishWorldLength(sizeCm) * 0.28);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime, el = g.current; if (!el) return;
-    if (pose === "fight") { el.position.set(Math.sin(t * 13) * 0.04, 0.35 + Math.abs(Math.sin(t * 9)) * 0.08, 0.5); el.rotation.set(Math.sin(t * 11) * 0.5, Math.PI / 2, Math.sin(t * 7) * 0.4); }
-    else { el.position.set(0, 0.5 + Math.sin(t * 3) * 0.02, 0.02); el.rotation.set(0, Math.sin(t * 1.2) * 0.35, Math.sin(t * 6) * 0.08); }
+    if (pose === "fight") { el.position.set(Math.sin(t * 13) * 0.04, lift + Math.abs(Math.sin(t * 9)) * 0.08, 0.5); el.rotation.set(Math.sin(t * 11) * 0.5, Math.PI / 2, Math.sin(t * 7) * 0.4); }
+    else { el.position.set(0, lift + Math.sin(t * 3) * 0.02, 0.02); el.rotation.set(0, Math.sin(t * 1.2) * 0.35, Math.sin(t * 6) * 0.08); }
   });
   return <>
-    <group ref={g} scale={0.5}><Fish3D id={fish.fish_id} swim={pose === "fight" ? 1.8 : 0.8} /></group>
-    {label && <SceneHtml position={[0, 0.78, 0]} center style={{ pointerEvents: "none" }}>
+    <group ref={g}><SizedFish id={fish.fish_id} sizeCm={sizeCm} swim={pose === "fight" ? 1.8 : 0.8} /></group>
+    {label && <SceneHtml position={[0, lift + Math.max(0.28, fishWorldLength(sizeCm) * 0.32), 0]} center style={{ pointerEvents: "none" }}>
       <div className={`world-fish-label world-fish-${fishRarity(fish.fish_id).toLowerCase()}`}>
         <b>{fishName(fish.fish_id)}</b><span>{Number(fish.size_decimal ?? fish.size_cm).toFixed(1)} cm{fish.new_record ? " · KỶ LỤC" : ""}</span>
       </div>
