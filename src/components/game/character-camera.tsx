@@ -5,13 +5,15 @@ import type { OrbitControls as OrbitImpl } from "three-stdlib";
 import * as THREE from "three";
 import { CHARACTER_FEEL, damping } from "@/lib/character-motion";
 
-export function CharacterCamera({ target, enabled, fishing, sceneRevision }: {
+export function CharacterCamera({ target, catchLength, enabled, fishing, sceneRevision }: {
   target: React.RefObject<THREE.Vector3>; enabled: boolean; fishing: boolean; sceneRevision: unknown;
+  catchLength?: React.RefObject<number>;
 }) {
   const orbit = useRef<OrbitImpl>(null);
   const camera = useThree(s => s.camera);
   const scene = useThree(s => s.scene);
   const ready = useRef(false);
+  const lastCatchLength = useRef(0);
   const scanPending = useRef(true);
   const obstacles = useRef<{ box: THREE.Box3; materials: { material: THREE.Material; opacity: number; transparent: boolean; depthWrite: boolean }[] }[]>([]);
   const ray = useRef(new THREE.Ray());
@@ -29,6 +31,14 @@ export function CharacterCamera({ target, enabled, fishing, sceneRevision }: {
   useFrame((_, dt) => {
     const controls = orbit.current;
     if (!controls) return;
+    const length = catchLength?.current ?? 0;
+    if (Math.abs(length - lastCatchLength.current) > 0.01) {
+      ready.current = false;
+      lastCatchLength.current = length;
+    }
+    // Widen the camera, never shrink the catch, and only follow the local player's fish.
+    controls.maxDistance = Math.max(8, length * 2.5);
+    controls.minDistance = length > 2 ? length * 1.7 : 1;
     if (scanPending.current) {
       scene.updateMatrixWorld(true);
       scene.traverse(object => {
@@ -41,11 +51,16 @@ export function CharacterCamera({ target, enabled, fishing, sceneRevision }: {
     }
     desired.current.copy(target.current);
     desired.current.y += CHARACTER_FEEL.cameraTarget;
+    if (length > 2) desired.current.y += length * 0.14;
     if (!ready.current) {
       controls.target.copy(desired.current);
       camera.position.copy(desired.current).add(fishing
         ? new THREE.Vector3(-2.7, 2.05, -3.3)
         : new THREE.Vector3(0, CHARACTER_FEEL.cameraHeight, -CHARACTER_FEEL.cameraDistance));
+      if (length > 2) {
+        const offset = camera.position.clone().sub(desired.current).normalize().multiplyScalar(Math.max(4.7, length * 1.8));
+        camera.position.copy(desired.current).add(offset);
+      }
       camera.lookAt(desired.current);
       ready.current = true;
     } else {

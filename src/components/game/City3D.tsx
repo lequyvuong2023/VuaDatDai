@@ -23,6 +23,7 @@ import { turnTowards } from "@/lib/character-motion";
 import { useGraphics } from "@/hooks/use-graphics";
 import { SceneQuality } from "./scene-quality";
 import { LivingWater, AmbientMotes } from "./living-water";
+import { fishWorldLength } from "@/lib/fishing/size";
 
 // Scene colors live here because three.js materials need literal colors, not CSS classes.
 const TERRAIN_COLOR: Record<Terrain, string> = {
@@ -292,7 +293,7 @@ function Person({ a, me, moving, bubble, fish, fishing }: { a: Avatar; me?: bool
 }
 
 // Your own character: moves with WASD / arrow keys, camera follows, position is shared with players in the same province.
-function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water, cameraTarget, onZone, onPosition, spawn, homeDepth }: { onZone?: (zone: WorldZone) => void; onPosition?: (x:number,z:number) => void; spawn?: readonly [number,number]; homeDepth: number; me: Avatar; province: number; limit: number; bubbles: Record<string, string>;zone:string;onPlayer:(id:string)=>void; fishing: WorldFishing | null; water: WaterPoint[]; cameraTarget: React.RefObject<THREE.Vector3> }) {
+function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water, cameraTarget, catchLength, onZone, onPosition, spawn, homeDepth }: { onZone?: (zone: WorldZone) => void; onPosition?: (x:number,z:number) => void; spawn?: readonly [number,number]; homeDepth: number; me: Avatar; province: number; limit: number; bubbles: Record<string, string>;zone:string;onPlayer:(id:string)=>void; fishing: WorldFishing | null; water: WaterPoint[]; cameraTarget: React.RefObject<THREE.Vector3>; catchLength: React.RefObject<number> }) {
   const qc = useQueryClient();
   const showcases = useQuery({ queryKey: ["fishingShowcases",province,zone], queryFn: async () => { const {data,error}=await supabase.rpc("fishing_showcases"); if(error) throw error; return data as unknown as Showcase[]; }, refetchInterval: 15000 });
   const showcaseRef=useRef(showcases.data ?? []); showcaseRef.current=showcases.data ?? [];
@@ -379,6 +380,8 @@ function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water, 
       g.rotation.y = turnTowards(g.rotation.y, Math.atan2(mv.x, mv.z), dt);
     }
     cameraTarget.current.copy(g.position);
+    const ownFish = fs && ["reeling", "caught"].includes(fs.stage) ? fs.session?.catch : showcaseRef.current.find(s => s.player_id === meRef.current.id)?.fish;
+    catchLength.current = ownFish ? fishWorldLength(Number(ownFish.size_decimal ?? ownFish.size_cm)) : 0;
     const now = performance.now();
     if (now-lastPosition.current>700 && !document.hidden) {
       lastPosition.current=now; onPosition?.(g.position.x,g.position.z);
@@ -442,6 +445,7 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
   const water=useMemo(() => [{x:off+1.5,z:0}], [off]);
   const labelPortal = useRef<HTMLDivElement>(null);
   const cameraTarget = useRef(new THREE.Vector3(SIZE / 2, 0, SIZE / 2));
+  const catchLength = useRef(0);
   const pointerStarts = useRef(new Map<number, { x: number; y: number }>());
   const dragged = useRef(false);
   const grass = useMemo(() => grassTexture(), []);
@@ -514,10 +518,10 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
         <mesh position={[off+1.2,-0.06,-2.1]} receiveShadow><boxGeometry args={[1.3,0.1,1.3]}/><meshStandardMaterial color={TERRAIN_COLOR.center}/></mesh>
         {onShop && <Html position={[4,1,-3]} center><Button variant="secondary" className="pointer-events-auto shadow-card" onClick={()=>onShop('farm')}>Nông trại →</Button></Html>}
         </group>}
-        <Player key={zone} homeDepth={homeDepth} {...(onZone?{onZone}:{})} {...(spawn?{spawn}:{})} onPosition={onPosition} fishing={fishing} water={water} me={avatar} province={province} limit={off + SIZE} bubbles={bubbles} zone={zone} onPlayer={onPlayer} cameraTarget={cameraTarget}/>
+        <Player key={zone} homeDepth={homeDepth} {...(onZone?{onZone}:{})} {...(spawn?{spawn}:{})} onPosition={onPosition} fishing={fishing} water={water} me={avatar} province={province} limit={off + SIZE} bubbles={bubbles} zone={zone} onPlayer={onPlayer} cameraTarget={cameraTarget} catchLength={catchLength}/>
         <TapBurst />
         <ClockSync />
-        <CharacterCamera target={cameraTarget} enabled={controlsEnabled && !paused} fishing={!!fishing} sceneRevision={visibleHomes} />
+        <CharacterCamera target={cameraTarget} catchLength={catchLength} enabled={controlsEnabled && !paused} fishing={!!fishing} sceneRevision={visibleHomes} />
         </SceneLabelPortal.Provider>
       </Canvas>
       {controlsEnabled && <Joystick />}
