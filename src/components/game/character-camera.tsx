@@ -5,9 +5,9 @@ import type { OrbitControls as OrbitImpl } from "three-stdlib";
 import * as THREE from "three";
 import { CHARACTER_FEEL, damping } from "@/lib/character-motion";
 
-export function CharacterCamera({ target, catchLength, enabled, fishing, sceneRevision }: {
+export function CharacterCamera({ target, catchLength, enabled, fishing, lakeView = false, sceneRevision }: {
   target: React.RefObject<THREE.Vector3>; enabled: boolean; fishing: boolean; sceneRevision: unknown;
-  catchLength?: React.RefObject<number>;
+  catchLength?: React.RefObject<number>; lakeView?: boolean;
 }) {
   const orbit = useRef<OrbitImpl>(null);
   const camera = useThree(s => s.camera);
@@ -37,7 +37,7 @@ export function CharacterCamera({ target, catchLength, enabled, fishing, sceneRe
       lastCatchLength.current = length;
     }
     // Widen the camera, never shrink the catch, and only follow the local player's fish.
-    controls.maxDistance = Math.max(8, length * 2.5);
+    controls.maxDistance = Math.max(lakeView ? 11 : 8, length * 2.5);
     controls.minDistance = length > 2 ? length * 1.7 : 1;
     if (scanPending.current) {
       scene.updateMatrixWorld(true);
@@ -55,8 +55,8 @@ export function CharacterCamera({ target, catchLength, enabled, fishing, sceneRe
     if (!ready.current) {
       controls.target.copy(desired.current);
       camera.position.copy(desired.current).add(fishing
-        ? new THREE.Vector3(-2.7, 2.05, -3.3)
-        : new THREE.Vector3(0, CHARACTER_FEEL.cameraHeight, -CHARACTER_FEEL.cameraDistance));
+        ? new THREE.Vector3(lakeView ? -3.7 : -2.7, lakeView ? 3.5 : 2.05, lakeView ? -4.8 : -3.3)
+        : lakeView ? new THREE.Vector3(-2.5, 3.6, -5.5) : new THREE.Vector3(0, CHARACTER_FEEL.cameraHeight, -CHARACTER_FEEL.cameraDistance));
       if (length > 2) {
         const offset = camera.position.clone().sub(desired.current).normalize().multiplyScalar(Math.max(4.7, length * 1.8));
         camera.position.copy(desired.current).add(offset);

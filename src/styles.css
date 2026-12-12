@@ -118,6 +118,21 @@
 }
 
 :root {
+  --lake-wood: oklch(0.62 0.095 63);
+  --lake-wood-light: oklch(0.73 0.095 70);
+  --lake-wood-dark: oklch(0.40 0.065 55);
+  --lake-rope: oklch(0.86 0.055 85);
+  --lake-grass: oklch(0.77 0.13 125);
+  --lake-leaf: oklch(0.65 0.12 135);
+  --lake-pine: oklch(0.48 0.085 155);
+  --lake-rock: oklch(0.66 0.015 90);
+  --lake-sand: oklch(0.83 0.08 85);
+  --lake-teal: oklch(0.65 0.095 190);
+  --lake-canvas: oklch(0.88 0.045 90);
+  --lake-orange: oklch(0.72 0.16 48);
+  --lake-pink: oklch(0.78 0.13 355);
+  --lake-lamp: oklch(0.94 0.1 90);
+
   --fish-orange: oklch(0.73 0.18 42);
   --fish-aqua: oklch(0.77 0.13 190);
   --fish-silver: oklch(0.82 0.04 230);

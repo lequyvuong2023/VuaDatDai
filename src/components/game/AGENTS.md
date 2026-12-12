@@ -7,3 +7,5 @@
 - SceneQuality owns scene-local postprocessing targets and disposes them; water and motes animate outside React. Why: avoids GPU leaks and per-frame component updates.
 - All 3D canvases share useGraphics presets. Why: consistent quality without changing gameplay.
 - SizedFish normalizes the local nose-to-tail span to centimetres; only the local player's catch expands CharacterCamera framing. Why: small and giant fish keep true proportions without hiding the catch or zooming everyone else's view.
+
+- LakeScene composes a token-colored camping shoreline, merging static geometry by palette role; pier boards stay at character foot height and the existing cast position and water target stay unchanged. Why: richer scenery without asset downloads, extra draw calls per prop, or fishing-rule changes.

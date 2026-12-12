@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Nâng Bờ Hồ theo ảnh IMG_5443: hồ xanh có cầu gỗ/đèn/dây thừng, thuyền nan, lều, lửa trại, bàn picnic, rừng và đường mòn; giữ các luật câu và kiểm tra cảnh ngang máy tính/điện thoại.
 - [x] Thêm sáu loài cá đã bàn: 22 loài hiện đại + 2 rác, giữ 10 loài cũ; sáu hình riêng 3D xem trong sổ, đã câu Cá Heo Hồng 259,2cm, thắng kéo giằng, cất và tải lại thấy trong túi; 69 kiểm thử đạt. Danh sách do người dùng chốt, không tuyên bố đầy đủ video.
 - [x] Tỷ lệ cá đúng số cm: chuẩn hóa chiều dài mô hình (100cm = 1 đơn vị cảnh), giữ tỷ lệ từng loài khi cầm/kéo/khoe; camera riêng người đang cầm tự lùi cho cá khổng lồ. Đã so sánh Axolotl 30cm và cá voi 1500cm trên 1280×720/844×390; 74 kiểm thử liên quan đạt, không lỗi trang.
 - [x] Nâng nền đồ họa mọi cảnh 3D: Cao/Tiết kiệm dùng chung, DPR tối đa 2, bóng 2048 bám nhân vật, ánh sáng/hậu kỳ, hồ/đài phun nước chuyển động, đom đóm, chất liệu cá bóng; giữ luật/tài sản/minigame 2D. 51 kiểm thử đạt; đã thử Plaza/hồ/nhà/tủ đồ, đổi cấu hình và tải lại, 1280×720 và 844×390; không lỗi trang. Độ mượt/GPU/Safari cần đo trên máy thật; chọn Menu → Đồ họa Cao.
