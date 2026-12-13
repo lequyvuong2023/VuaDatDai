@@ -219,7 +219,7 @@ function Play() {
   const featureTitle = [...tiles, ...EXTRA, ["arcade","🎮","Game Center"] as [Feature,string,string]].find((f) => f[0] === active);
   return (
     <main className="game-shell relative h-dvh w-full overflow-hidden">
-      <LandscapeGuard />
+      <LandscapeGuard fishing={active === "fishing"} />
       <section className={`absolute inset-0 ${active !== null && active !== "fishing" ? "invisible" : ""}`}>
         <Suspense fallback={<div className="flex h-full items-center justify-center bg-sky">Đang dựng thành phố…</div>}>
           <City3D key={zone} plots={plots} me={me} selected={sel} onSelect={onSelect} onJump={jump}
@@ -230,7 +230,7 @@ function Play() {
       </section>
 
       {changingZone && <div className="absolute inset-0 z-50 grid place-items-center bg-background/90 text-lg font-bold">Đang chuyển khu…</div>}
-      {!menu && (
+      {!menu && active !== "fishing" && (
         <div className="pointer-events-none absolute inset-x-2 top-2 flex items-start justify-between gap-2">
           <div className="flex flex-wrap gap-1.5"><Stat label="Tiền mặt" value={vnd(Number(meP.coins))} hl /><ClockStat place={zoneName(zone)} /></div>
           <button onClick={() => setMenu(true)} className="pointer-events-auto rounded-xl border bg-card px-3 py-2 text-sm font-bold shadow-card">☰ Menu</button>

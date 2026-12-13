@@ -170,6 +170,18 @@ export function buildLakeScenery() {
     const a = i * 2.4, r = 4.35 + i % 3 * 0.2;
     flower(Math.cos(a) * r * 1.12, Math.sin(a) * r, 0.13 + i % 3 * 0.03);
   }
+  // Upstream ribbon with a planked footbridge beyond the picnic clearing.
+  const stream = new THREE.Shape();
+  stream.moveTo(0.15, -3.15); stream.bezierCurveTo(-0.25, -4.6, 1.15, -5.5, 0.35, -8.4);
+  stream.lineTo(1.05, -8.4); stream.bezierCurveTo(1.8, -5.5, 0.55, -4.6, 0.85, -3.15); stream.closePath();
+  put("teal", new THREE.ShapeGeometry(stream, 20), [0, -0.13, 0], [-Math.PI / 2, 0, 0]);
+  for (let i = 0; i < 13; i++) {
+    const x = -0.25 + i * 0.14;
+    const y = 0.03 + Math.sin(i / 12 * Math.PI) * 0.11;
+    box(i % 3 ? "wood" : "wood-light", [x, y, 5.7], [0.13, 0.05, 0.7]);
+    if (i % 3 === 0) for (const z of [5.36, 6.04]) beam("wood-dark", [x, -0.25, z], [x, y + 0.4, z], 0.028);
+    if (i < 12) for (const z of [5.36, 6.04]) beam("wood", [x, y + 0.33, z], [x + 0.14, 0.36 + Math.sin((i + 1) / 12 * Math.PI) * 0.11, z], 0.02);
+  }
   // Low faceted backdrop hills, never a wall around the walk-through portal.
   for (let i = 0; i < 6; i++) rock([-6 + i * 2.5, 0.2, 8.2 + i % 2], 2.2, i % 2 ? "grass" : "rock", [1.3, 0.8 + i % 2 * 0.4, 1]);
   const merged = [...buckets].map(([role, geometries]) => {
