@@ -5,3 +5,4 @@
 - Every feature replacement and portal request uses requestFeatureClose. Why: canceling or failing a seated leave must not replace its screen.
 
 - DEV-only window.__world exposes zone, pose() and walkTo(x,z) on the mounted player. Why: verify long streets and walk-through portals against the live movement loop without privileged data edits.
+- Username credentials use NFKC, collapsed spaces, lowercase and SHA-256 synthetic emails; profiles.login_name is independently validated and unique at signup. Why: stable sign-in survives character renames without anonymous email lookups; legacy email login remains supported.
