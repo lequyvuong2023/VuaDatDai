@@ -1,0 +1,1 @@
+ALTER POLICY "Players see market" ON public.market_state TO authenticated USING (id = 1 AND (SELECT public.g_is_player()));

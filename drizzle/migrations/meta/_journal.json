@@ -456,6 +456,13 @@
       "when": 1797241423604,
       "tag": "0064_sky_rpg_core_progression",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1797242688488,
+      "tag": "0065_restrict_market_read_to_active_players",
+      "breakpoints": true
     }
   ]
 }
