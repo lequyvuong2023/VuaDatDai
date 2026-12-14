@@ -28,3 +28,15 @@ export const PORTALS: Record<WorldZone, { to: WorldZone; x: number; z: number }[
 export function portalAt(zone: WorldZone, x: number, z: number) {
   return PORTALS[zone].find(p => Math.hypot(p.x-x,p.z-z) < 1)?.to ?? null;
 }
+
+export type PlazaFeature = 'arcade' | 'farm' | 'bank' | 'social' | 'wardrobe';
+export const PLAZA_ENTRANCES: { feature: PlazaFeature; x: number; z: number }[] = [
+  { feature: 'arcade', x: 0, z: 8.8 },
+  { feature: 'farm', x: -5.6, z: 7 },
+  { feature: 'bank', x: -7.5, z: -4.1 },
+  { feature: 'social', x: 7.5, z: -4.1 },
+  { feature: 'wardrobe', x: 0, z: -6.8 },
+];
+export function plazaFeatureAt(x: number, z: number) {
+  return PLAZA_ENTRANCES.find(p => Math.hypot(p.x-x,p.z-z) < 0.85)?.feature ?? null;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { homeLayout, nearbyHomes, portalAt, WORLD_ZONES } from '@/lib/world';
+import { homeLayout, nearbyHomes, plazaFeatureAt, portalAt, WORLD_ZONES } from '@/lib/world';
 import type { Plot } from '@/lib/game';
 
 describe('Shared three-zone world', () => {
@@ -28,5 +28,13 @@ describe('Shared three-zone world', () => {
     expect(portalAt('home',0,-4)).toBe('plaza');
     expect(portalAt('lake',-5,-4)).toBe('plaza');
     expect(portalAt('plaza',0,3)).toBeNull();
+  });
+  it('connects real venue doorsteps to their existing features', () => {
+    expect(plazaFeatureAt(0,8.8)).toBe('arcade');
+    expect(plazaFeatureAt(-5.6,7)).toBe('farm');
+    expect(plazaFeatureAt(-7.5,-4.1)).toBe('bank');
+    expect(plazaFeatureAt(7.5,-4.1)).toBe('social');
+    expect(plazaFeatureAt(0,-6.8)).toBe('wardrobe');
+    expect(plazaFeatureAt(0,0)).toBeNull();
   });
 });

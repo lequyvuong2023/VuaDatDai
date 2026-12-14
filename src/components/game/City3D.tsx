@@ -18,7 +18,7 @@ import { TownSquare } from "./town-square";
 import { SceneHtml as Html, SceneLabelPortal } from "./scene-label";
 import { CharacterCamera } from "./character-camera";
 import { WorldPortals } from "./world-portals";
-import { homeLayout, nearbyHomes, portalAt, worldZone, type WorldZone } from "@/lib/world";
+import { homeLayout, nearbyHomes, plazaFeatureAt, portalAt, worldZone, type WorldZone } from "@/lib/world";
 import { turnTowards } from "@/lib/character-motion";
 import { useGraphics } from "@/hooks/use-graphics";
 import { SceneQuality } from "./scene-quality";
@@ -294,7 +294,7 @@ function Person({ a, me, moving, bubble, fish, fishing }: { a: Avatar; me?: bool
 }
 
 // Your own character: moves with WASD / arrow keys, camera follows, position is shared with players in the same province.
-function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water, cameraTarget, catchLength, onZone, onPosition, spawn, homeDepth }: { onZone?: (zone: WorldZone) => void; onPosition?: (x:number,z:number) => void; spawn?: readonly [number,number]; homeDepth: number; me: Avatar; province: number; limit: number; bubbles: Record<string, string>;zone:string;onPlayer:(id:string)=>void; fishing: WorldFishing | null; water: WaterPoint[]; cameraTarget: React.RefObject<THREE.Vector3>; catchLength: React.RefObject<number> }) {
+function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water, cameraTarget, catchLength, onZone, onPosition, onShop, spawn, homeDepth }: { onZone?: (zone: WorldZone) => void; onPosition?: (x:number,z:number) => void; onShop?: (feature: string) => void; spawn?: readonly [number,number]; homeDepth: number; me: Avatar; province: number; limit: number; bubbles: Record<string, string>;zone:string;onPlayer:(id:string)=>void; fishing: WorldFishing | null; water: WaterPoint[]; cameraTarget: React.RefObject<THREE.Vector3>; catchLength: React.RefObject<number> }) {
   const qc = useQueryClient();
   const showcases = useQuery({ queryKey: ["fishingShowcases",province,zone], queryFn: async () => { const {data,error}=await supabase.rpc("fishing_showcases"); if(error) throw error; return data as unknown as Showcase[]; }, refetchInterval: 15000 });
   const showcaseRef=useRef(showcases.data ?? []); showcaseRef.current=showcases.data ?? [];
@@ -316,8 +316,11 @@ function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water, 
     return ()=>{delete host.__world;};
   },[zone]);
   const onZoneRef = useRef(onZone); onZoneRef.current = onZone;
+  const onShopRef = useRef(onShop); onShopRef.current = onShop;
+  const featurePending = useRef<string | null>(null);
   useEffect(() => {
     portalPending.current = false;
+    featurePending.current = null;
     if (ref.current) ref.current.position.set(spawn?.[0] ?? (zone==='lake'?8:0.8), 0, spawn?.[1] ?? (zone==='plaza'?-1.8:zone==='lake'?-3:0));
     moveTarget.on = false;
   }, [zone, spawn]);
@@ -390,6 +393,9 @@ function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water, 
     const destination = isMoving && !fs ? portalAt(worldZone(zone),g.position.x,g.position.z) : null;
     if(destination && !portalPending.current) { portalPending.current=true; moveTarget.on=false; onZoneRef.current?.(destination); }
     if (!destination) portalPending.current=false;
+    const venue = zone === 'plaza' && isMoving && !fs ? plazaFeatureAt(g.position.x,g.position.z) : null;
+    if (venue && featurePending.current !== venue) { featurePending.current=venue; moveTarget.on=false; onShopRef.current?.(venue); }
+    if (!venue) featurePending.current=null;
     if (chan.current && !document.hidden && now - last.current > (movingRef.current?250:1500)) {
       last.current = now;
       chan.current.send({ type: "broadcast", event: "pos", payload: { ...meRef.current, heldCatch: fs && cancelsFishing(fs.stage) ? null : showcaseRef.current.find(s=>s.player_id===meRef.current.id)?.fish.id ?? null, x: g.position.x, z: g.position.z, ry: g.rotation.y, moving: movingRef.current } });
@@ -500,14 +506,14 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
             {Math.hypot(x-near[0],z-near[1])<5 && <Html position={[0,0.25,1.5]} center><Button size="sm" variant="secondary" aria-label={`Đất #${p.id}`} className="pointer-events-auto border text-xs shadow-card" onClick={()=>onSelect(p.id)}>#{p.id}{p.owner_id===me?' · Nhà tôi':''}</Button></Html>}
           </group>;
         })}
-        {zone==='plaza' && <TownSquare x={0} z={0} {...(onShop?{onShop}:{})}/>}
-        {onZone && <WorldPortals zone={worldZone(zone)} onZone={onZone}/>}
+        {zone==='plaza' && <TownSquare x={0} z={0} {...(onShop?{onShop}:{})} {...(onZone?{onZone}:{})}/>}
+        {onZone && zone!=='plaza' && <WorldPortals zone={worldZone(zone)} onZone={onZone}/>}
         {concert && <Stage x={0} z={off + SIZE * 1.4} />}
         {zone==='lake' && <>
           <LakeScene x={off+2} />
           {onShop && <Html position={[4,1,-3]} center><Button variant="secondary" className="pointer-events-auto shadow-card" onClick={()=>onShop('farm')}>Nông trại →</Button></Html>}
         </>}
-        <Player key={zone} homeDepth={homeDepth} {...(onZone?{onZone}:{})} {...(spawn?{spawn}:{})} onPosition={onPosition} fishing={fishing} water={water} me={avatar} province={province} limit={off + SIZE} bubbles={bubbles} zone={zone} onPlayer={onPlayer} cameraTarget={cameraTarget} catchLength={catchLength}/>
+        <Player key={zone} homeDepth={homeDepth} {...(onZone?{onZone}:{})} {...(onShop?{onShop}:{})} {...(spawn?{spawn}:{})} onPosition={onPosition} fishing={fishing} water={water} me={avatar} province={province} limit={off + SIZE} bubbles={bubbles} zone={zone} onPlayer={onPlayer} cameraTarget={cameraTarget} catchLength={catchLength}/>
         <TapBurst />
         <ClockSync />
         <CharacterCamera target={cameraTarget} catchLength={catchLength} enabled={controlsEnabled && !paused} fishing={!!fishing} lakeView={zone==="lake"} sceneRevision={visibleHomes} />

@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Sảnh nhà thật và camera che khuất: bảy công trình có kiến trúc/cửa đúng công năng, cửa Home Town/Bờ hồ thay cổng trơ ở Plaza; nhà luôn đục, camera tự rút trước vật chắn khi đủ chỗ và không đổi zoom vĩnh viễn. 15 kiểm thử đạt; đã đi sau Game Center, mở đủ 6 trò từ cửa, đi Plaza → Home Town → Plaza → Bờ hồ ở 844×390, không lỗi trang.
 - [x] Nông trại Điền viên Làng Việt giai đoạn 1: cảnh 3D nhà/tre/ao sen/cầu/chum/bếp, 9 luống và 3 chuồng giữ mã cũ; trợ thủ hoạt cảnh, camera xoay/zoom. 5 kiểm thử đạt; đã gieo bắp, tưới, bắt sâu, chặn thu sớm, tải lại giữ cây; kho/bếp/danh sách thăm bạn/đóng cửa và 844×390 đạt, không lỗi trang. Chưa thử thu khi cây chín, thăm vườn hai máy hoặc hiệu năng điện thoại thật.
 - [ ] Nông trại giai đoạn sau: cây Việt mới, chuỗi bếp quê mở rộng, trợ thủ tự làm việc, đơn hàng và giúp bạn — cần triển khai quy tắc giao dịch riêng, không giả lập thưởng.
 - [x] Đăng nhập chỉ tên + mật khẩu: đã thử đăng ký vào ngay, trùng tên, sai mật khẩu, tải lại giữ phiên, đăng nhập và đăng xuất trên điện thoại; không email/Google/admin duyệt. Giữ tài khoản cũ, quyền admin cũ; không khôi phục mật khẩu qua email cho tài khoản tên đăng nhập.
@@ -7,7 +8,7 @@
 - [x] Tỷ lệ cá đúng số cm: chuẩn hóa chiều dài mô hình (100cm = 1 đơn vị cảnh), giữ tỷ lệ từng loài khi cầm/kéo/khoe; camera riêng người đang cầm tự lùi cho cá khổng lồ. Đã so sánh Axolotl 30cm và cá voi 1500cm trên 1280×720/844×390; 74 kiểm thử liên quan đạt, không lỗi trang.
 - [x] Nâng nền đồ họa mọi cảnh 3D: Cao/Tiết kiệm dùng chung, DPR tối đa 2, bóng 2048 bám nhân vật, ánh sáng/hậu kỳ, hồ/đài phun nước chuyển động, đom đóm, chất liệu cá bóng; giữ luật/tài sản/minigame 2D. 51 kiểm thử đạt; đã thử Plaza/hồ/nhà/tủ đồ, đổi cấu hình và tải lại, 1280×720 và 844×390; không lỗi trang. Độ mượt/GPU/Safari cần đo trên máy thật; chọn Menu → Đồ họa Cao.
 - [x] Gộp thế giới: Plaza chung, Home Town mọi tài sản, Bờ hồ; cổng đi bộ, Game Center 6 trò, danh bạ đến nhà; 29 kiểm thử đạt, đã thử chuyển khu và tìm nhà bằng tài khoản thật kiểm thử; giữ mã tài sản và hệ số kinh tế cũ, chỉ ẩn đất trống. Độ mượt/chạm cần kiểm tra điện thoại thật.
-- [x] Cử chỉ và góc nhìn: camera thấp bám mượt, xoay/zoom không mở nhầm đất, làm mờ nhà che nhân vật, chạy nhún và nút Nhảy/Space; 27 kiểm thử đạt, thử tài khoản kiểm thử trên máy tính và 844×390; độ mượt/chạm trên điện thoại thật chưa xác minh
+- [x] Cử chỉ và góc nhìn: camera thấp bám mượt, xoay/zoom không mở nhầm đất, nhà che khuất thật và camera tự né khi đủ chỗ, chạy nhún và nút Nhảy/Space; 27 kiểm thử đạt, thử tài khoản kiểm thử trên máy tính và 844×390; độ mượt/chạm trên điện thoại thật chưa xác minh
 - [x] Hạng mục 1: nhắc xoay ngang, toàn màn hình (Android), chặn phóng to/bôi đen/kéo nảy
 - [x] Hạng mục 2 (bước 1): Quảng trường trung tâm phía tây thành phố — đài phun nước, cọ, đèn đêm, ghế, 4 cửa hàng
 - [ ] Hạng mục 1b: sắp lại nút cho màn hình ngang

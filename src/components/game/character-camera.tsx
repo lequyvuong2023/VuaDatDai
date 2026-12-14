@@ -4,6 +4,7 @@ import { OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitImpl } from "three-stdlib";
 import * as THREE from "three";
 import { CHARACTER_FEEL, damping } from "@/lib/character-motion";
+import { unoccludedCameraDistance, type CameraBounds } from "@/lib/camera-occlusion";
 
 export function CharacterCamera({ target, catchLength, enabled, fishing, lakeView = false, sceneRevision }: {
   target: React.RefObject<THREE.Vector3>; enabled: boolean; fishing: boolean; sceneRevision: unknown;
@@ -15,40 +16,48 @@ export function CharacterCamera({ target, catchLength, enabled, fishing, lakeVie
   const ready = useRef(false);
   const lastCatchLength = useRef(0);
   const scanPending = useRef(true);
-  const obstacles = useRef<{ box: THREE.Box3; materials: { material: THREE.Material; opacity: number; transparent: boolean; depthWrite: boolean }[] }[]>([]);
-  const ray = useRef(new THREE.Ray());
-  const hit = useRef(new THREE.Vector3());
+  const obstacles = useRef<{ box: THREE.Box3; bounds: CameraBounds }[]>([]);
   const desired = useRef(new THREE.Vector3());
   const delta = useRef(new THREE.Vector3());
+  const idealCamera = useRef(new THREE.Vector3());
+  const direction = useRef(new THREE.Vector3());
+  const correction = useRef(new THREE.Vector3());
+
   useEffect(() => { ready.current = false; }, [fishing]);
   useEffect(() => {
     scanPending.current = true;
-    return () => {
-      for (const item of obstacles.current) for (const m of item.materials) Object.assign(m.material, { opacity: m.opacity, transparent: m.transparent, depthWrite: m.depthWrite });
-      obstacles.current = [];
-    };
+    obstacles.current = [];
+    return () => { obstacles.current = []; };
   }, [scene, sceneRevision]);
+
   useFrame((_, dt) => {
     const controls = orbit.current;
     if (!controls) return;
+
+    // OrbitControls must see the uncorrected camera from the previous frame;
+    // otherwise collision avoidance would accidentally become a permanent zoom.
+    camera.position.sub(correction.current);
+    correction.current.set(0, 0, 0);
+
     const length = catchLength?.current ?? 0;
     if (Math.abs(length - lastCatchLength.current) > 0.01) {
       ready.current = false;
       lastCatchLength.current = length;
     }
-    // Widen the camera, never shrink the catch, and only follow the local player's fish.
     controls.maxDistance = Math.max(lakeView ? 11 : 8, length * 2.5);
     controls.minDistance = length > 2 ? length * 1.7 : 1;
+
     if (scanPending.current) {
       scene.updateMatrixWorld(true);
       scene.traverse(object => {
         if (object.name !== "city-building") return;
-        const materials = new Set<THREE.Material>();
-        object.traverse(child => { if (child instanceof THREE.Mesh) for (const m of Array.isArray(child.material) ? child.material : [child.material]) materials.add(m); });
-        obstacles.current.push({ box: new THREE.Box3().setFromObject(object), materials: [...materials].map(material => ({ material, opacity: material.opacity, transparent: material.transparent, depthWrite: material.depthWrite })) });
+        const box = new THREE.Box3().setFromObject(object);
+        if (box.isEmpty()) return;
+        obstacles.current.push({ box, bounds: { min: box.min, max: box.max } });
       });
       scanPending.current = false;
     }
+
     desired.current.copy(target.current);
     desired.current.y += CHARACTER_FEEL.cameraTarget;
     if (length > 2) desired.current.y += length * 0.14;
@@ -69,19 +78,22 @@ export function CharacterCamera({ target, catchLength, enabled, fishing, lakeVie
       camera.position.add(delta.current);
     }
     controls.update();
-    ray.current.set(camera.position, delta.current.copy(desired.current).sub(camera.position).normalize());
-    const distance = camera.position.distanceTo(desired.current);
-    for (const item of obstacles.current) {
-      const intersection = ray.current.intersectBox(item.box, hit.current);
-      const obstructing = item.box.containsPoint(desired.current) || (intersection !== null && camera.position.distanceTo(intersection) < distance);
-      for (const m of item.materials) {
-        m.material.opacity = obstructing ? 0.15 : m.opacity;
-        const transparent = obstructing || m.transparent;
-        if (m.material.transparent !== transparent) { m.material.transparent = transparent; m.material.needsUpdate = true; }
-        m.material.depthWrite = obstructing ? false : m.depthWrite;
-      }
+
+    idealCamera.current.copy(camera.position);
+    const currentDistance = idealCamera.current.distanceTo(controls.target);
+    const visibleDistance = unoccludedCameraDistance(
+      controls.target,
+      idealCamera.current,
+      obstacles.current.map(item => item.bounds),
+    );
+    if (visibleDistance < currentDistance - 0.001) {
+      direction.current.copy(idealCamera.current).sub(controls.target).normalize();
+      camera.position.copy(controls.target).addScaledVector(direction.current, visibleDistance);
+      correction.current.copy(camera.position).sub(idealCamera.current);
+      camera.lookAt(controls.target);
     }
   }, -1);
+
   return <OrbitControls ref={orbit} makeDefault enabled={enabled} enablePan={false}
     enableDamping dampingFactor={0.12} rotateSpeed={0.65} zoomSpeed={0.7}
     minPolarAngle={0.35} maxPolarAngle={1.4} minDistance={1} maxDistance={8}
