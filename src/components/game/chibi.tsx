@@ -306,6 +306,8 @@ export function Chibi({
   sparkle = false,
   holdingFish = false,
   fishingStage = null,
+  flying = false,
+  combat = null,
 }: {
   look: Look;
   moving?: boolean;
@@ -314,6 +316,8 @@ export function Chibi({
   sparkle?: boolean;
   holdingFish?: boolean;
   fishingStage?: string | null;
+  flying?: boolean;
+  combat?: { at:number; damage?:number; classId:string } | null;
 }) {
   const body = useRef<THREE.Group>(null),
     legL = useRef<THREE.Group>(null),
@@ -396,6 +400,20 @@ export function Chibi({
     if (armR.current) {
       armR.current.rotation.x = pose ? pose.arm : waving ? -2.6 : jumping ? -0.8 : sw * 0.8;
       armR.current.rotation.z = pose && fs !== "caught" && !holdingFish ? 0.45 : waving ? Math.sin(t * 12) * 0.5 : jumping ? 0.65 : 0;
+    }
+    const attackAge=combat?(performance.now()-combat.at)/1000:10;
+    if(flying){
+      if(body.current){body.current.position.y=0.01+Math.sin(t*3)*0.006;body.current.rotation.x=run*0.18;}
+      if(legL.current)legL.current.rotation.x=-0.3;
+      if(legR.current)legR.current.rotation.x=-0.15;
+      if(armL.current)armL.current.rotation.z=-0.25;
+      if(armR.current)armR.current.rotation.z=0.25;
+    }
+    if(combat?.damage&&attackAge>=0&&attackAge<0.4){
+      const swing=Math.sin(attackAge/0.4*Math.PI);
+      if(armR.current)armR.current.rotation.x=-1.5*swing;
+      if(armL.current)armL.current.rotation.x=combat.classId==='acrobat'?-1.3:-0.5*swing;
+      if(body.current)body.current.rotation.z=-0.15*swing;
     }
     if (trail.current)
       trail.current.children.forEach((m, i) => {

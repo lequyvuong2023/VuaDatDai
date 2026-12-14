@@ -1822,6 +1822,163 @@ export type Database = {
         }
         Relationships: []
       }
+      sky_items: {
+        Row: {
+          acquired_at: string
+          id: string
+          item_key: string
+          name: string
+          owner_id: string
+          rarity: string
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          acquired_at?: string
+          id?: string
+          item_key: string
+          name: string
+          owner_id: string
+          rarity: string
+          source: string
+        }
+        Update: {
+          acquired_at?: string
+          id?: string
+          item_key?: string
+          name?: string
+          owner_id?: string
+          rarity?: string
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sky_items_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sky_monster_catalog: {
+        Row: {
+          airborne: boolean
+          boss: boolean
+          id: string
+          kind: string
+          level: number
+          max_hp: number
+          name: string
+          penya: number
+          x: number
+          xp: number
+          y: number
+          z: number
+        }
+        ComputedFields: never
+        Insert: {
+          airborne?: boolean
+          boss?: boolean
+          id: string
+          kind: string
+          level: number
+          max_hp: number
+          name: string
+          penya: number
+          x: number
+          xp: number
+          y: number
+          z: number
+        }
+        Update: {
+          airborne?: boolean
+          boss?: boolean
+          id?: string
+          kind?: string
+          level?: number
+          max_hp?: number
+          name?: string
+          penya?: number
+          x?: number
+          xp?: number
+          y?: number
+          z?: number
+        }
+        Relationships: []
+      }
+      sky_players: {
+        Row: {
+          boss_kills: number
+          class_id: string
+          cooldowns: NonNullable<Json>
+          flying: boolean
+          hp: number
+          kills: number
+          last_tick: string
+          level: number
+          monsters: NonNullable<Json>
+          mount_plus: number
+          penya: number
+          revision: number
+          user_id: string
+          weapon_plus: number
+          x: number
+          xp: number
+          y: number
+          z: number
+        }
+        ComputedFields: never
+        Insert: {
+          boss_kills?: number
+          class_id?: string
+          cooldowns?: NonNullable<Json>
+          flying?: boolean
+          hp?: number
+          kills?: number
+          last_tick?: string
+          level?: number
+          monsters?: NonNullable<Json>
+          mount_plus?: number
+          penya?: number
+          revision?: number
+          user_id: string
+          weapon_plus?: number
+          x?: number
+          xp?: number
+          y?: number
+          z?: number
+        }
+        Update: {
+          boss_kills?: number
+          class_id?: string
+          cooldowns?: NonNullable<Json>
+          flying?: boolean
+          hp?: number
+          kills?: number
+          last_tick?: string
+          level?: number
+          monsters?: NonNullable<Json>
+          mount_plus?: number
+          penya?: number
+          revision?: number
+          user_id?: string
+          weapon_plus?: number
+          x?: number
+          xp?: number
+          y?: number
+          z?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sky_players_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       social_challenges: {
         Row: {
           created_at: string
@@ -2459,6 +2616,20 @@ export type Database = {
       send_chat: { Args: { _body: string }; Returns: undefined }
       shop_buy: { Args: { _item: string; _plot?: number }; Returns: number }
       shop_equip: { Args: { _item: string; _kind: string }; Returns: undefined }
+      sky_action: {
+        Args: {
+          _action: string
+          _flying?: boolean
+          _skill?: number
+          _target?: string
+          _x?: number
+          _y?: number
+          _z?: number
+        }
+        Returns: Json
+      }
+      sky_mythic_roll: { Args: { _roll: number }; Returns: boolean }
+      sky_upgrade_cost: { Args: { _plus: number }; Returns: number }
       social_action: {
         Args: {
           _action: string

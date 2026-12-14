@@ -1,0 +1,24 @@
+import { act,renderHook,waitFor } from '@testing-library/react';
+import { QueryClient,QueryClientProvider } from '@tanstack/react-query';
+import { vi,it,expect } from 'vitest';
+import { useSkyRpg } from '@/hooks/use-sky-rpg';
+import type { SkyState } from '@/lib/sky-rpg';
+const {rpc}=vi.hoisted(()=>({rpc:vi.fn()}));
+vi.mock('@/integrations/supabase/client',()=>({supabase:{rpc}}));
+vi.mock('@/lib/sky-audio',()=>({SkyAudio:class {play(){}dispose(){}}}));
+const player:SkyState={user_id:'one',level:1,xp:0,class_id:'vagrant',hp:140,penya:0,weapon_plus:0,mount_plus:0,kills:0,boss_kills:0,monsters:[],revision:0};
+it('không bỏ mất đòn bấm trong khi đồng bộ đang bận',async()=>{
+ let finish:((v:unknown)=>void)|undefined;
+ rpc.mockImplementation((_name:string,args:{_action:string})=>args._action==='tick'?new Promise(r=>{finish=r;}):Promise.resolve({data:{player},error:null}));
+ const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
+ const {result,unmount}=renderHook(()=>useSkyRpg('one',true),{wrapper:({children})=><QueryClientProvider client={client}>{children}</QueryClientProvider>});
+ await waitFor(()=>expect(result.current.query.data?.level).toBe(1));
+ act(()=>result.current.setTarget('aibatt-1'));
+ let tick:Promise<unknown>;act(()=>{tick=result.current.act('tick');});
+ act(()=>result.current.attack(1));
+ expect(rpc.mock.calls.filter(c=>c[1]._action==='attack')).toHaveLength(0);
+ await act(async()=>{finish?.({data:{player},error:null});await tick!;});
+ await waitFor(()=>expect(rpc.mock.calls.filter(c=>c[1]._action==='attack')).toHaveLength(1));
+ expect(rpc.mock.calls.find(c=>c[1]._action==='attack')?.[1]._target).toBe('aibatt-1');
+ unmount();client.clear();
+});

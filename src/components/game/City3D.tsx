@@ -25,6 +25,10 @@ import { useGraphics } from "@/hooks/use-graphics";
 import { SceneQuality } from "./scene-quality";
 import { AmbientMotes } from "./living-water";
 import { LakeScene } from "./lake-scene";
+import { useSkyRpg, type SkyController } from "@/hooks/use-sky-rpg";
+import { SkyScene, SkyGear } from "./sky-scene";
+import { SkyHUD } from "./sky-hud";
+import { flightSpeed, islandFloor, skyFrameDelta, type SkyClass } from "@/lib/sky-rpg";
 import { fishWorldLength } from "@/lib/fishing/size";
 
 // Scene colors live here because three.js materials need literal colors, not CSS classes.
@@ -252,8 +256,8 @@ function Walkers({ off }: { off: number }) {
     </group>))}</group>;
 }
 
-export interface Avatar { id: string; name: string; title?: string | null; color: string; pants: string; shoes: string; jewelry: string | null; vehicle: string | null; speed: number; look: Look; emote?: Emote | null; emoteId?: number; emoteAt?: number }
-type Remote = Avatar & { x: number; z: number; ry: number; t: number; moving?: boolean; heldCatch?: string | null };
+export interface Avatar { id: string; name: string; title?: string | null; color: string; pants: string; shoes: string; jewelry: string | null; vehicle: string | null; speed: number; look: Look; emote?: Emote | null; emoteId?: number; emoteAt?: number; skyClass?: SkyClass; skyPlus?: number; flying?: boolean }
+type Remote = Avatar & { x: number; y?: number; z: number; ry: number; t: number; moving?: boolean; heldCatch?: string | null };
 const VEH_COLOR: Record<string, string> = { xe_dap: "#2f6fb0", xe_may: "#c0392b", xe_ga: "#f1f1f1", o_to: "#d4a017", sieu_xe: "#e8491d" };
 export const keys: Record<string, boolean> = {};
 export const moveTarget: { x: number; z: number; on: boolean } = { x: 0, z: 0, on: false };
@@ -263,7 +267,7 @@ function Bubble({ text }: { text: string }) {
 }
 
 // Character with visible shirt, pants, shoes and jewelry; legs/arms swing while walking.
-function Person({ a, me, moving, bubble, fish, fishing }: { a: Avatar; me?: boolean; moving?: boolean; bubble?: string | undefined; fish?: ShowcaseFish | null; fishing?: WorldFishing | null }) {
+function Person({ a, me, moving, bubble, fish, fishing, sky }: { sky?: SkyController; a: Avatar; me?: boolean; moving?: boolean; bubble?: string | undefined; fish?: ShowcaseFish | null; fishing?: WorldFishing | null }) {
   const car = a.vehicle === "o_to" || a.vehicle === "sieu_xe";
   const y0 = a.vehicle ? 0.08 : 0;
   return (
@@ -281,7 +285,8 @@ function Person({ a, me, moving, bubble, fish, fishing }: { a: Avatar; me?: bool
           {[0.12, -0.12].map((z) => <mesh key={z} position={[0, -0.02, z]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.045, 0.012, 6, 16]} /><meshStandardMaterial color="#111" /></mesh>)}
         </group>
       ))}
-      {!car && <group position={[0, y0, 0]}><Chibi look={a.look} moving={!!moving && !a.vehicle} emote={a.emote ?? null} emoteAt={a.emoteAt ?? 0} holdingFish={!!fish || (fishing?.stage === "caught" && !!fishing?.session?.catch)} fishingStage={fishing?.stage ?? null} /></group>}
+      {!car && <group position={[0, y0, 0]}><Chibi look={a.look} moving={!!moving && !a.vehicle} emote={a.emote ?? null} emoteAt={a.emoteAt ?? 0} holdingFish={!!fish || (fishing?.stage === "caught" && !!fishing?.session?.catch)} fishingStage={fishing?.stage ?? null} flying={sky?.enabled?sky.flying:!!a.flying} {...(sky?.enabled&&sky.receipt&&sky.query.data?{combat:{at:sky.receipt.at,damage:sky.receipt.damage??0,classId:sky.query.data.class_id}}:{})} /></group>}
+      {a.skyClass && <SkyGear classId={a.skyClass} plus={a.skyPlus??0} flying={!!a.flying}/>}
       {fish && <WorldFish fish={fish}/>}
       {fishing && !fish && <WorldRod fishing={fishing}/>}
       <TitleOrnament title={a.title ?? null} height={fish ? 1.2 : 0.83} />
@@ -296,8 +301,10 @@ function Person({ a, me, moving, bubble, fish, fishing }: { a: Avatar; me?: bool
 }
 
 // Your own character: moves with WASD / arrow keys, camera follows, position is shared with players in the same province.
-function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water, cameraTarget, catchLength, onZone, onPosition, onShop, spawn, homeDepth }: { onZone?: (zone: WorldZone) => void; onPosition?: (x:number,z:number) => void; onShop?: (feature: string) => void; spawn?: readonly [number,number]; homeDepth: number; me: Avatar; province: number; limit: number; bubbles: Record<string, string>;zone:string;onPlayer:(id:string)=>void; fishing: WorldFishing | null; water: WaterPoint[]; cameraTarget: React.RefObject<THREE.Vector3>; catchLength: React.RefObject<number> }) {
+function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water, cameraTarget, catchLength, onZone, onPosition, onShop, spawn, homeDepth, sky }: { sky: SkyController; onZone?: (zone: WorldZone) => void; onPosition?: (x:number,z:number) => void; onShop?: (feature: string) => void; spawn?: readonly [number,number]; homeDepth: number; me: Avatar; province: number; limit: number; bubbles: Record<string, string>;zone:string;onPlayer:(id:string)=>void; fishing: WorldFishing | null; water: WaterPoint[]; cameraTarget: React.RefObject<THREE.Vector3>; catchLength: React.RefObject<number> }) {
   const qc = useQueryClient();
+  const skyRef = useRef(sky); skyRef.current=sky;
+  const wasSky = useRef(false);
   const showcases = useQuery({ queryKey: ["fishingShowcases",province,zone], queryFn: async () => { const {data,error}=await supabase.rpc("fishing_showcases"); if(error) throw error; return data as unknown as Showcase[]; }, refetchInterval: 15000 });
   const showcaseRef=useRef(showcases.data ?? []); showcaseRef.current=showcases.data ?? [];
   const fishingRef=useRef(fishing); fishingRef.current=fishing;
@@ -350,7 +357,10 @@ function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water, 
       const host=window as unknown as {__world?:{frames:number}};
       if(host.__world)host.__world.frames++;
     }
-    const dt = Math.min(d, 0.05);
+    const adventure=skyRef.current;
+    const dt = adventure.enabled ? skyFrameDelta(d) : Math.min(d, 0.05);
+    if(wasSky.current && !adventure.enabled){g.position.y=0;g.position.x=0.8;g.position.z=-1.8;}
+    wasSky.current=adventure.enabled;
     const fs=fishingRef.current;
     if (fs && !entering.current) {
       entering.current = true;
@@ -363,14 +373,20 @@ function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water, 
     }
     const keyboard = keyboardVector(keys);
     const input = normalizeMove(keyboard.forward + touchMove.forward, keyboard.strafe + touchMove.strafe);
-    const f = fs?.blocked ? 0 : input.forward, r = fs?.blocked ? 0 : input.strafe;
+    const impactStop=adventure.enabled&&!!adventure.receipt?.damage&&performance.now()-adventure.receipt.at<50;
+    const inputBlocked=!!fs?.blocked || (adventure.enabled&&adventure.blocked)||impactStop;
+    const f = inputBlocked ? 0 : input.forward, r = inputBlocked ? 0 : input.strafe;
+    const speed=adventure.enabled&&adventure.flying?flightSpeed(adventure.player.current?.mount_plus??0):1.6*meRef.current.speed;
     let mv: THREE.Vector3 | null = null;
     if (f || r) {
-      moveTarget.on = false;
+      moveTarget.on = false; adventure.navigation.current=null;
       const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
       const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0));
-      mv = fwd.multiplyScalar(f).add(right.multiplyScalar(r)).multiplyScalar(1.6 * meRef.current.speed * dt);
-    } else if (moveTarget.on && !fs?.blocked) {
+      mv = fwd.multiplyScalar(f).add(right.multiplyScalar(r)).multiplyScalar(speed * dt);
+    } else if (adventure.enabled && adventure.navigation.current && !inputBlocked) {
+      const n=adventure.navigation.current;const to=new THREE.Vector3(n.x-g.position.x,n.y-g.position.y,n.z-g.position.z);
+      if(to.length()<0.1){adventure.navigation.current=null;}else mv=to.normalize().multiplyScalar(Math.min(speed*dt,to.length()));
+    } else if (moveTarget.on && !inputBlocked) {
       const to = new THREE.Vector3(moveTarget.x - g.position.x, 0, moveTarget.z - g.position.z);
       const dist = to.length(), step = 1.6 * meRef.current.speed * dt;
       if (dist < 0.05) moveTarget.on = false; else mv = to.normalize().multiplyScalar(Math.min(step, dist));
@@ -385,6 +401,12 @@ function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water, 
       g.position.z = THREE.MathUtils.clamp(g.position.z, -14, zone==='home'?homeDepth:17);
       g.rotation.y = turnTowards(g.rotation.y, Math.atan2(mv.x, mv.z), dt);
     }
+    if(adventure.enabled){
+      const floor=islandFloor(g.position.x,g.position.z,g.position.y);
+      if(adventure.flying&&!inputBlocked){g.position.y=Math.min(32,Math.max(floor+0.08,g.position.y+adventure.vertical.current*speed*dt));}
+      else if(!adventure.flying){g.position.y=Math.max(floor,g.position.y-4*dt);}
+      adventure.pose.current={x:g.position.x,y:g.position.y,z:g.position.z,flying:adventure.flying};
+    }
     cameraTarget.current.copy(g.position);
     const ownFish = fs && ["reeling", "caught"].includes(fs.stage) ? fs.session?.catch : showcaseRef.current.find(s => s.player_id === meRef.current.id)?.fish;
     catchLength.current = ownFish ? fishWorldLength(Number(ownFish.size_decimal ?? ownFish.size_cm)) : 0;
@@ -392,23 +414,23 @@ function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water, 
     if (now-lastPosition.current>700 && !document.hidden) {
       lastPosition.current=now; onPosition?.(g.position.x,g.position.z);
     }
-    const destination = isMoving && !fs ? portalAt(worldZone(zone),g.position.x,g.position.z) : null;
+    const destination = isMoving && !fs && !adventure.enabled ? portalAt(worldZone(zone),g.position.x,g.position.z) : null;
     if(destination && !portalPending.current) { portalPending.current=true; moveTarget.on=false; onZoneRef.current?.(destination); }
     if (!destination) portalPending.current=false;
-    const venue = zone === 'plaza' && isMoving && !fs ? plazaFeatureAt(g.position.x,g.position.z) : null;
+    const venue = zone === 'plaza' && isMoving && !fs && !adventure.enabled ? plazaFeatureAt(g.position.x,g.position.z) : null;
     if (venue && featurePending.current !== venue) { featurePending.current=venue; moveTarget.on=false; onShopRef.current?.(venue); }
     if (!venue) featurePending.current=null;
     if (chan.current && !document.hidden && now - last.current > (movingRef.current?250:1500)) {
       last.current = now;
-      chan.current.send({ type: "broadcast", event: "pos", payload: { ...meRef.current, heldCatch: fs && cancelsFishing(fs.stage) ? null : showcaseRef.current.find(s=>s.player_id===meRef.current.id)?.fish.id ?? null, x: g.position.x, z: g.position.z, ry: g.rotation.y, moving: movingRef.current } });
+      chan.current.send({ type: "broadcast", event: "pos", payload: { ...meRef.current, heldCatch: fs && cancelsFishing(fs.stage) ? null : showcaseRef.current.find(s=>s.player_id===meRef.current.id)?.fish.id ?? null, x: g.position.x, y: g.position.y, ...(adventure.enabled&&adventure.player.current?{skyClass:adventure.player.current.class_id,skyPlus:adventure.player.current.weapon_plus,flying:adventure.flying}:{}), z: g.position.z, ry: g.rotation.y, moving: movingRef.current } });
     }
   }, -2);
   const mine=showcases.data?.find(s=>s.player_id===me.id)?.fish ?? null;
   const displayFish=fishing && fishing.stage!=="idle" && fishing.stage!=="missed" ? null : mine;
   return (<>
-    <group ref={ref} position={[zone==='lake'?8:0.8, 0, zone==='plaza'?-1.8:zone==='lake'?-3:0]} rotation={[0, Math.PI, 0]}><Person a={me} me moving={moving} bubble={bubbles[me.id]} fish={displayFish} fishing={fishing} /></group>
+    <group ref={ref} position={[zone==='lake'?8:0.8, 0, zone==='plaza'?-1.8:zone==='lake'?-3:0]} rotation={[0, Math.PI, 0]}><Person a={me} sky={sky} me moving={moving} bubble={bubbles[me.id]} fish={displayFish} fishing={fishing} />{sky.enabled&&sky.query.data&&<SkyGear classId={sky.query.data.class_id} plus={sky.query.data.weapon_plus} flying={sky.flying} sky={sky}/>}</group>
     {moveTarget.on && <mesh position={[moveTarget.x, 0.01, moveTarget.z]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.08, 0.12, 24]} /><meshBasicMaterial color="#f2b632" /></mesh>}
-    {others.map((o) => <group key={o.id} position={[o.x, 0, o.z]} rotation={[0, o.ry, 0]} onClick={e=>{e.stopPropagation();onPlayer(o.id);}}><Person a={o} moving={!!o.moving} bubble={bubbles[o.id]} fish={showcases.data?.find(s=>s.player_id===o.id && s.fish.id===o.heldCatch)?.fish ?? null} /></group>)}
+    {others.map((o) => <group key={o.id} position={[o.x, o.y??0, o.z]} rotation={[0, o.ry, 0]} onClick={e=>{e.stopPropagation();onPlayer(o.id);}}><Person a={o} moving={!!o.moving} bubble={bubbles[o.id]} fish={showcases.data?.find(s=>s.player_id===o.id && s.fish.id===o.heldCatch)?.fish ?? null} /></group>)}
   </>);
 }
 
@@ -440,11 +462,13 @@ function Stage({ x, z }: { x: number; z: number }) {
   );
 }
 
-export default function City3D({ plots, me, selected, onSelect, decor, avatar, province, concert, bubbles, paused = false, controlsEnabled = true, zone="city",onPlayer, fishing = null, onShop, onJump, onZone, spawn }: {
+export default function City3D({ plots, me, selected, onSelect, decor, avatar, province, concert, bubbles, paused = false, controlsEnabled = true, zone="city",onPlayer, fishing = null, onShop, onJump, onZone, spawn, adventure = false, onAdventure, onAdventureClose }: {
+  adventure?: boolean; onAdventure?: () => void; onAdventureClose?: () => void;
   plots: Plot[]; me: string; selected: number | null; onSelect: (id: number) => void;
   decor: { plot_id: number; slot: number; item_id: string }[]; avatar: Avatar; province: number; concert: boolean; bubbles: Record<string, string>; paused?: boolean; controlsEnabled?: boolean;zone?:string;onPlayer:(id:string)=>void; fishing?: WorldFishing | null; onShop?: (feature: string) => void; onJump?: () => void; onZone?: (zone: WorldZone) => void; spawn?: readonly [number,number];
 }) {
   const { settings } = useGraphics();
+  const sky=useSkyRpg(me,adventure);
   const off = ((GRID - 1) * SIZE) / 2;
   const homes = useMemo(()=>homeLayout(plots),[plots]);
   const [near, setNear] = useState<readonly [number,number]>([0,0]);
@@ -470,7 +494,7 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
     return () => { reset(); window.removeEventListener("blur", reset); window.removeEventListener("keydown", dn); window.removeEventListener("keyup", up); };
   }, [controlsEnabled, onJump, fishing, avatar.vehicle]);
   return (
-    <div className="relative h-full w-full" data-scene-ready data-world-zone={zone}
+    <div className="relative h-full w-full" data-testid="world-scene" data-scene-ready data-world-zone={zone}
       onPointerDownCapture={e => { if (!(e.target instanceof HTMLCanvasElement)) return; if (!pointerStarts.current.size) dragged.current = false; pointerStarts.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pointerStarts.current.size > 1) dragged.current = true; }}
       onPointerMoveCapture={e => { const start = pointerStarts.current.get(e.pointerId); if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6) dragged.current = true; }}
       onPointerUpCapture={e => pointerStarts.current.delete(e.pointerId)}
@@ -508,6 +532,7 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
             {Math.hypot(x-near[0],z-near[1])<5 && <Html position={[0,0.25,1.5]} center><Button size="sm" variant="secondary" aria-label={`Đất #${p.id}`} className="pointer-events-auto border text-xs shadow-card" onClick={()=>onSelect(p.id)}>#{p.id}{p.owner_id===me?' · Nhà tôi':''}</Button></Html>}
           </group>;
         })}
+        {zone==='plaza' && <SkyScene sky={sky} onEnter={()=>onAdventure?.()}/>}
         {zone==='plaza' && <TownSquare x={0} z={0} {...(onShop?{onShop}:{})} {...(onZone?{onZone}:{})}/>}
         {onZone && zone!=='plaza' && <WorldPortals zone={worldZone(zone)} onZone={onZone}/>}
         {concert && <Stage x={0} z={off + SIZE * 1.4} />}
@@ -515,13 +540,14 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
           <LakeScene x={off+2} />
           {onShop && <Html position={[4,1,-3]} center><Button variant="secondary" className="pointer-events-auto shadow-card" onClick={()=>onShop('farm')}>Nông trại →</Button></Html>}
         </>}
-        <Player key={zone} homeDepth={homeDepth} {...(onZone?{onZone}:{})} {...(onShop?{onShop}:{})} {...(spawn?{spawn}:{})} onPosition={onPosition} fishing={fishing} water={water} me={avatar} province={province} limit={off + SIZE} bubbles={bubbles} zone={zone} onPlayer={onPlayer} cameraTarget={cameraTarget} catchLength={catchLength}/>
+        <Player key={zone} sky={sky} homeDepth={homeDepth} {...(onZone?{onZone}:{})} {...(onShop?{onShop}:{})} {...(spawn?{spawn}:{})} onPosition={onPosition} fishing={fishing} water={water} me={avatar} province={province} limit={off + SIZE} bubbles={bubbles} zone={zone} onPlayer={onPlayer} cameraTarget={cameraTarget} catchLength={catchLength}/>
         <TapBurst />
         <ClockSync />
-        <CharacterCamera target={cameraTarget} catchLength={catchLength} enabled={controlsEnabled && !paused} fishing={!!fishing} lakeView={zone==="lake"} sceneRevision={visibleHomes} />
+        <CharacterCamera target={cameraTarget} catchLength={catchLength} enabled={controlsEnabled && !paused} fishing={!!fishing} lakeView={zone==="lake"} sceneRevision={visibleHomes} {...(sky.enabled&&sky.receipt?{impact:sky.receipt}:{})} />
         </SceneLabelPortal.Provider>
       </Canvas>
-      {controlsEnabled && <Joystick />}
+      {controlsEnabled && !sky.panel && <Joystick />}
+      <SkyHUD sky={sky} onClose={()=>onAdventureClose?.()} />
     </div>
   );
 }

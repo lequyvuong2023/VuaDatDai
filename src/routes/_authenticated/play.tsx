@@ -51,9 +51,9 @@ const Farm = lazy(() => import("@/components/game/farm").then(m => ({ default: m
 export const Route = createFileRoute("/_authenticated/play")({
   head: () => ({
     meta: [
-      { title: "Lobby & Home Town — Đế Chế Đất Vàng" },
-      { name: "description", content: "Chơi Đế Chế Đất Vàng: quản lý đất, nghề, ngân hàng và đầu tư." },
-      { property: "og:title", content: "Lobby & Home Town — Đế Chế Đất Vàng" },
+      { title: "Thế giới & Thiên Mạch — Đế Chế Đất Vàng" },
+      { name: "description", content: "Một thế giới 3D kết hợp đời thường, đất đai và phiêu lưu đảo bay." },
+      { property: "og:title", content: "Thế giới & Thiên Mạch — Đế Chế Đất Vàng" },
       { property: "og:description", content: "Thành phố 3D online của bạn." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -62,8 +62,8 @@ export const Route = createFileRoute("/_authenticated/play")({
   component: Play,
 });
 
-type Feature = "arcade" | "farm" | "map" | "land" | "bank" | "job" | "company" | "stock" | "cards" | "boards" | "school" | "family" | "tax" | "stats" | "chat" | "profile" | "corp" | "newbie" | "shop" | "social" | "baucua" | "taixiu" | "horse" | "wardrobe" | "home" | "fishing" | "pool" | "admin" | "donate" | "inbox" | "rewards" | "rank";
-const FEATURES: [Feature, string, string][] = [["map", "🗺️", "Bản đồ"], ["land", "🏘️", "Bất động sản"], ["bank", "🏦", "Ngân hàng"], ["job", "💼", "Việc làm"],
+type Feature = "sky" | "arcade" | "farm" | "map" | "land" | "bank" | "job" | "company" | "stock" | "cards" | "boards" | "school" | "family" | "tax" | "stats" | "chat" | "profile" | "corp" | "newbie" | "shop" | "social" | "baucua" | "taixiu" | "horse" | "wardrobe" | "home" | "fishing" | "pool" | "admin" | "donate" | "inbox" | "rewards" | "rank";
+const FEATURES: [Feature, string, string][] = [["sky","✦","Phiêu lưu"],["map", "🗺️", "Bản đồ"], ["land", "🏘️", "Bất động sản"], ["bank", "🏦", "Ngân hàng"], ["job", "💼", "Việc làm"],
   ["company", "🏢", "Doanh nghiệp"], ["stock", "📈", "Chứng khoán"], ["cards", "🃏", "Bài"], ["boards", "♟️", "Cờ"],
   ["farm", "🌾", "Nông trại"], ["school", "🎓", "Giáo dục"], ["family", "👨‍👩‍👧", "Gia đình"], ["tax", "🏛️", "Thuế"], ["stats", "📊", "Thống kê"],
   ["chat", "💬", "Chat"], ["profile", "🪪", "Hồ sơ"], ["corp", "🤝", "Tập đoàn & cổ phần"], ["newbie", "🎁", "Ưu đãi người mới"],
@@ -89,6 +89,7 @@ function Play() {
   useTableDriver();
   useAchievements(me);
   const [worldFishing,setWorldFishing]=useState<WorldFishing | null>(null);
+  const [adventure,setAdventure]=useState(false);
   const [active, setActive] = useState<Feature | null>(null);
   const [challengeTable,setChallengeTable]=useState<string|null>(null);
   const [socialTarget,setSocialTarget]=useState<string|null>(null);
@@ -216,7 +217,8 @@ function Play() {
     if(address)requestFeatureClose(()=>{void moveZone('home',[address.x,address.z+1.8]);});
   };
   const open = (k: Feature) => requestFeatureClose(() => {
-    if(k==='fishing'&&zone!=='lake')void moveZone('lake').then(ok=>{if(ok){setActive(k);setMenu(false);}});
+    if(k==='sky'){setActive(null);setMenu(false);if(zone!=='plaza')void moveZone('plaza').then(ok=>{if(ok)setAdventure(true);});else setAdventure(true);}
+    else if(k==='fishing'&&zone!=='lake')void moveZone('lake').then(ok=>{if(ok){setActive(k);setMenu(false);}});
     else setActive(k);
   });
   const tiles = [...FEATURES, ...(isAdmin ? [["admin", "🛡️", "Quản trị"] as [Feature, string, string]] : [])];
@@ -227,14 +229,14 @@ function Play() {
       <section className={`absolute inset-0 ${active !== null && active !== "fishing" ? "invisible" : ""}`}>
         <Suspense fallback={<div className="flex h-full items-center justify-center bg-sky">Đang dựng thành phố…</div>}>
           <City3D key={zone} plots={plots} me={me} selected={sel} onSelect={onSelect} onJump={jump}
-            decor={d.decor.data ?? []} avatar={avatar} province={province} concert={!!concert && concert.province === province} bubbles={bubbles} fishing={active === "fishing" ? worldFishing : null} paused={active !== null && active !== "fishing"} controlsEnabled={active === "fishing" ? !worldFishing?.blocked : !menu && active === null} zone={zone} onZone={goZone} {...(spawn?{spawn}:{})} onPlayer={setViewing} onShop={(k) => { if (active === null && !menu) open(k as Feature); }} />
+            adventure={adventure} onAdventure={()=>open("sky")} onAdventureClose={()=>setAdventure(false)} decor={d.decor.data ?? []} avatar={adventure?{...avatar,vehicle:null}:avatar} province={province} concert={!adventure && !!concert && concert.province === province} bubbles={bubbles} fishing={active === "fishing" ? worldFishing : null} paused={active !== null && active !== "fishing"} controlsEnabled={active === "fishing" ? !worldFishing?.blocked : !menu && active === null} zone={zone} onZone={goZone} {...(spawn?{spawn}:{})} onPlayer={setViewing} onShop={(k) => { if (active === null && !menu) open(k as Feature); }} />
         </Suspense>
-        {concert && !menu && active === null && <ConcertBar title={concert.title} where={zoneName(zone)} song={SONGS[concert.song ?? 0] ?? song1.url} />}
+        {concert && !adventure && !menu && active === null && <ConcertBar title={concert.title} where={zoneName(zone)} song={SONGS[concert.song ?? 0] ?? song1.url} />}
         {meP.jail_until && <JailBanner until={meP.jail_until} />}
       </section>
 
       {changingZone && <div className="absolute inset-0 z-50 grid place-items-center bg-background/90 text-lg font-bold">Đang chuyển khu…</div>}
-      {!menu && active !== "fishing" && (
+      {!adventure && !menu && active !== "fishing" && (
         <div className="pointer-events-none absolute inset-x-2 top-2 flex items-start justify-between gap-2">
           <div className="flex flex-wrap gap-1.5"><Stat label="Tiền mặt" value={vnd(Number(meP.coins))} hl /><ClockStat place={zoneName(zone)} /></div>
           <button onClick={() => setMenu(true)} className="pointer-events-auto rounded-xl border bg-card px-3 py-2 text-sm font-bold shadow-card">☰ Menu</button>
@@ -309,8 +311,8 @@ function Play() {
       )}
 
       {/* emotes: float above your character for everyone nearby */}
-      {!chatOpen && !menu && active === null && <Button aria-label="Nhảy" title="Nhảy" variant="ghost" disabled={!!avatar.vehicle} onClick={jump} className="fixed bottom-[max(3.5rem,env(safe-area-inset-bottom))] right-2 z-30 size-16 touch-none rounded-full border-2 border-card bg-teal text-teal-foreground shadow-card hover:bg-teal"><ArrowUpFromLine className="size-7" /></Button>}
-      <div className={`fixed bottom-[max(8.2rem,calc(env(safe-area-inset-bottom)+4.7rem))] right-2 z-30 flex flex-col items-end gap-1.5 ${chatOpen || menu || active !== null ? "hidden" : ""}`}>
+      {!adventure && !chatOpen && !menu && active === null && <Button aria-label="Nhảy" title="Nhảy" variant="ghost" disabled={!!avatar.vehicle} onClick={jump} className="fixed bottom-[max(3.5rem,env(safe-area-inset-bottom))] right-2 z-30 size-16 touch-none rounded-full border-2 border-card bg-teal text-teal-foreground shadow-card hover:bg-teal"><ArrowUpFromLine className="size-7" /></Button>}
+      <div className={`fixed bottom-[max(8.2rem,calc(env(safe-area-inset-bottom)+4.7rem))] right-2 z-30 flex flex-col items-end gap-1.5 ${adventure || chatOpen || menu || active !== null ? "hidden" : ""}`}>
         {emoteOpen && <div className="flex flex-col gap-1 rounded-2xl border bg-card/95 p-1.5 shadow-card">
           {EMOTES.map((e) => <Button key={e.key} type="button" variant="ghost" aria-label={`Cảm xúc ${e.key}`} onClick={() => { if (e.key === "jump") jump(); else setEmote({ key: e.key, id: Date.now(), at: performance.now() }); setEmoteOpen(false); }} className="flex size-10 items-center justify-center rounded-xl text-xl transition active:scale-90">{e.icon}</Button>)}
         </div>}
@@ -318,7 +320,7 @@ function Play() {
       </div>
 
       {/* floating chat dock on the main screen; collapsible */}
-      <div className={`fixed right-3 top-20 z-30 ${(menu && !chatOpen) || active === "fishing" || active === "pool" ? "hidden" : ""} ${chatOpen ? "w-[min(20rem,calc(100vw-1.5rem))]" : "w-12"}`}>
+      <div className={`fixed right-3 top-20 z-30 ${adventure || (menu && !chatOpen) || active === "fishing" || active === "pool" ? "hidden" : ""} ${chatOpen ? "w-[min(20rem,calc(100vw-1.5rem))]" : "w-12"}`}>
         <Chat me={me} profiles={profiles} onBubbles={onBubbles} onView={setViewing} open={chatOpen} onOpenChange={setChatOpen} />
       </div>
 

@@ -6,9 +6,9 @@ import * as THREE from "three";
 import { CHARACTER_FEEL, damping } from "@/lib/character-motion";
 import { unoccludedCameraDistance, type CameraBounds } from "@/lib/camera-occlusion";
 
-export function CharacterCamera({ target, catchLength, enabled, fishing, lakeView = false, sceneRevision }: {
+export function CharacterCamera({ target, catchLength, enabled, fishing, lakeView = false, sceneRevision, impact }: {
   target: React.RefObject<THREE.Vector3>; enabled: boolean; fishing: boolean; sceneRevision: unknown;
-  catchLength?: React.RefObject<number>; lakeView?: boolean;
+  catchLength?: React.RefObject<number>; lakeView?: boolean; impact?: {at:number;damage?:number};
 }) {
   const orbit = useRef<OrbitImpl>(null);
   const camera = useThree(s => s.camera);
@@ -91,6 +91,10 @@ export function CharacterCamera({ target, catchLength, enabled, fishing, lakeVie
       camera.position.copy(controls.target).addScaledVector(direction.current, visibleDistance);
       correction.current.copy(camera.position).sub(idealCamera.current);
       camera.lookAt(controls.target);
+    }
+    if(impact?.damage && impact.damage>70){
+      const age=(performance.now()-impact.at)/1000;
+      if(age>=0&&age<0.2){const offset=Math.sin(age*100)*0.018*(1-age/0.2);camera.position.x+=offset;correction.current.x+=offset;}
     }
   }, -1);
 

@@ -12,3 +12,6 @@
 - LakeScene composes a token-colored camping shoreline, merging static geometry by palette role; pier boards stay at character foot height and the existing cast position and water target stay unchanged. Why: richer scenery without asset downloads, extra draw calls per prop, or fishing-rule changes.
 
 - TitleBadge and TitleOrnament share live-titles visual metadata and use-title-motion; ornaments render inside existing canvases, with token colors and no frame-driven React updates. Why: animated titles remain readable, pausable and lightweight.
+
+- SkyScene, SkyGear and SkyHUD extend the existing City3D canvas and Player; flight adds height to ephemeral broadcasts, never another character or world_zone. Why: one identity and scene preserve all legacy assets.
+- Sky progression uses owner-scoped sky_players/sky_items and locked sky_action receipts; MVP encounters are per-player, not shared bosses. Why: deterministic ownership and no localStorage-minted rewards before party gameplay.

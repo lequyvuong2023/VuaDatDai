@@ -414,3 +414,32 @@ html:has(.game-shell), html:has(.game-shell) body { overscroll-behavior: none; o
 @keyframes title-flutter-right { 0%,100% { transform: scaleX(-1); } 50% { transform: scaleX(-1) rotateY(32deg) rotateZ(-7deg); } }
 @keyframes title-glint { 0%,65%,100% { opacity: 0; background-position: -180px 0; } 75% { opacity: 0.7; } 90% { opacity: 0; background-position: 180px 0; } }
 @media(prefers-reduced-motion: reduce) { [data-title-motion="on"] .character-title, [data-title-motion="on"] .character-title .title-wing, [data-title-motion="on"] .title-banner::after { animation: none; } }
+
+/* Sky RPG: moonstone paper, deep violet chrome and crystal-gold accents. */
+:root { --rpg-ink: #27263f; --rpg-paper: #fff8ee; --rpg-panel: #322d4ce8; --rpg-line: #b89adb; --rpg-crystal: #87e5ed; --rpg-gold: #ffd179; --rpg-hp: #f887a3; --rpg-xp: #99dbb7; }
+.sky-hud { position: absolute; inset: 0; z-index: 21; pointer-events: none; color: var(--rpg-paper); font-size: 12px; }
+.sky-hud button,.sky-hud select,.sky-monster-label { pointer-events: auto; touch-action: manipulation; color: var(--rpg-paper); background: var(--rpg-panel); border: 1px solid var(--rpg-line); border-radius: 10px; padding: 8px 10px; box-shadow: 0 3px 12px #0003; }
+.sky-hud button:active { transform: scale(.97); }
+.sky-hud button:disabled { opacity: .45; }
+.sky-player-card { position: absolute; top: 12px; left: 12px; width: 235px; display: grid; gap: 4px; background: var(--rpg-panel); border: 1px solid var(--rpg-line); border-radius: 16px; padding: 12px; backdrop-filter: blur(10px); }
+.sky-player-card strong { font-size: 18px; }
+.sky-eyebrow { color: var(--rpg-gold); font-size: 10px; font-weight: 800; letter-spacing: 2px; }
+.sky-hud progress,.sky-monster-label progress { display: block; width: 100%; height: 5px; margin-top: 3px; accent-color: var(--rpg-hp); }
+.sky-player-card label:last-of-type progress { accent-color: var(--rpg-xp); }
+.sky-toolbar { position: absolute; top: 12px; right: 12px; display: flex; gap: 5px; }
+.sky-quest { position: absolute; top: 60px; right: 12px; width: 255px; padding: 12px; background: var(--rpg-panel); border-radius: 12px; }
+.sky-quest strong { color: var(--rpg-gold); }.sky-quest p { margin: 5px 0; }.sky-quest span { opacity: .7; font-size: 10px; }
+.sky-destinations { position: absolute; top: 175px; left: 12px; display: grid; gap: 4px; }
+.sky-target-list { position: absolute; top: 182px; right: 12px; width: 235px; display: grid; gap: 6px; }.sky-target-list select { width: 100%; }
+.sky-event { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); padding: 8px 14px; background: var(--rpg-panel); border-radius: 10px; color: var(--rpg-gold); animation: sky-event-fade 3s both; }
+@keyframes sky-event-fade { 0%,75% { opacity: 1; } 100% { opacity: 0; } }
+.sky-flight-controls { position: absolute; bottom: 125px; right: 12px; display: flex; gap: 6px; }.sky-flight-controls button { min-height: 40px; min-width: 42px; touch-action: none; }
+.sky-skills { position: absolute; bottom: 18px; right: 12px; display: flex; gap: 6px; }.sky-skills button { width: 90px; min-height: 78px; display: grid; gap: 3px; background: linear-gradient(160deg,var(--rpg-panel),var(--rpg-ink)); }.sky-skills b { color: var(--rpg-gold); font-size: 22px; }.sky-skills small { opacity: .6; }
+.sky-modal-shade,.sky-loading { position: absolute; inset: 0; z-index: 40; display: grid; place-content: center; background: #17132980; pointer-events: auto; padding: 14px; backdrop-filter: blur(4px); }
+.sky-modal { position: relative; width: min(680px,calc(100vw - 28px)); max-height: calc(100dvh - 28px); overflow-y: auto; overscroll-behavior: contain; color: var(--rpg-ink); background: var(--rpg-paper); padding: 25px; border: 2px solid var(--rpg-line); border-radius: 20px; box-shadow: 0 18px 80px #0006; }.sky-modal h2 { font-size: 24px; font-weight: 900; margin: 5px 24px 10px 0; }.sky-modal p { margin: 8px 0; }.sky-modal .sky-eyebrow { color: var(--rpg-ink); }.sky-modal-close { position: absolute; top: 10px; right: 10px; }
+.sky-class-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin-top: 16px; }.sky-class-grid button { min-height: 205px; text-align: left; padding: 15px; }.sky-class-grid span { font-size: 36px; }.sky-class-grid h3 { font-size: 18px; font-weight: 800; }.sky-class-grid small { opacity: .75; }
+.sky-upgrade-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; align-items: center; border: 1px solid var(--rpg-line); padding: 14px; border-radius: 12px; margin-top: 12px; }.sky-upgrade-row h3 { font-weight: 900; }.sky-bag-item { display: grid; border-bottom: 1px solid var(--rpg-line); padding: 12px 0; }
+.sky-monster-label { font-size: 10px; white-space: nowrap; padding: 4px 7px; }.sky-damage { font-size: 28px; font-weight: 900; color: var(--rpg-paper); text-shadow: 0 2px 3px var(--rpg-ink); }.sky-critical { color: var(--rpg-gold); font-size: 36px; }
+@media(max-height:500px) { .sky-player-card { width: 180px; top: 7px; left: 7px; padding: 8px; gap: 2px; font-size: 10px; }.sky-player-card strong { font-size: 14px; }.sky-toolbar { top: 7px; right: 7px; }.sky-toolbar button { padding: 6px; font-size: 10px; }.sky-quest { top: 44px; right: 7px; width: 215px; padding: 7px; font-size: 10px; }.sky-destinations { top: 155px; left: 7px; }.sky-destinations button { font-size: 10px; padding: 5px; }.sky-target-list { top: 135px; right: 7px; width: 200px; font-size: 10px; gap: 3px; }.sky-target-list select,.sky-target-list button { padding: 4px 6px; }.sky-flight-controls { bottom: 85px; right: 320px; }.sky-skills { bottom: 7px; right: 7px; }.sky-skills button { width: 72px; min-height: 62px; padding: 5px; font-size: 10px; }.sky-skills b { font-size: 17px; }.sky-event { top: 12%; }.sky-modal { padding: 15px; }.sky-class-grid button { min-height: 145px; }.sky-class-grid span { font-size: 24px; } }
+@media(max-width:600px) and (min-height:501px) { .sky-player-card { width: 180px; }.sky-toolbar { top: 160px; left: 12px; right: 12px; flex-wrap: wrap; }.sky-quest { top: 215px; left: 12px; right: auto; width: 180px; }.sky-destinations { top: 365px; }.sky-target-list { top: 12px; right: 12px; width: 150px; }.sky-class-grid { grid-template-columns: 1fr; }.sky-class-grid button { min-height: 110px; }.sky-skills button { width: 67px; }.sky-flight-controls { bottom: 115px; }.sky-skills { bottom: 14px; } }
+@media(prefers-reduced-motion:reduce) { .sky-event { animation: none; } }

@@ -449,6 +449,13 @@
       "when": 1797227470109,
       "tag": "0063_score_farm_titles_only_on_completed_harvest",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1797241423604,
+      "tag": "0064_sky_rpg_core_progression",
+      "breakpoints": true
     }
   ]
 }
