@@ -1,5 +1,5 @@
 # Roadmap
-- [ ] Nông trại Điền viên Làng Việt giai đoạn 1: cảnh 3D, 9 luống/3 chuồng đúng dữ liệu cũ, trợ thủ nón lá, camera xoay/zoom; kiểm tra gieo/chăm/thu, kho/bếp/thăm bạn và màn hình ngang.
+- [x] Nông trại Điền viên Làng Việt giai đoạn 1: cảnh 3D nhà/tre/ao sen/cầu/chum/bếp, 9 luống và 3 chuồng giữ mã cũ; trợ thủ hoạt cảnh, camera xoay/zoom. 5 kiểm thử đạt; đã gieo bắp, tưới, bắt sâu, chặn thu sớm, tải lại giữ cây; kho/bếp/danh sách thăm bạn/đóng cửa và 844×390 đạt, không lỗi trang. Chưa thử thu khi cây chín, thăm vườn hai máy hoặc hiệu năng điện thoại thật.
 - [ ] Nông trại giai đoạn sau: cây Việt mới, chuỗi bếp quê mở rộng, trợ thủ tự làm việc, đơn hàng và giúp bạn — cần triển khai quy tắc giao dịch riêng, không giả lập thưởng.
 - [x] Đăng nhập chỉ tên + mật khẩu: đã thử đăng ký vào ngay, trùng tên, sai mật khẩu, tải lại giữ phiên, đăng nhập và đăng xuất trên điện thoại; không email/Google/admin duyệt. Giữ tài khoản cũ, quyền admin cũ; không khôi phục mật khẩu qua email cho tài khoản tên đăng nhập.
 - [ ] Nâng Bờ Hồ theo ảnh IMG_5443: hồ xanh có cầu gỗ/đèn/dây thừng, thuyền nan, lều, lửa trại, bàn picnic, rừng và đường mòn; giữ các luật câu và kiểm tra cảnh ngang máy tính/điện thoại.

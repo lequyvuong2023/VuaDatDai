@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -171,12 +171,22 @@ function Smoke({ colors, animate }: { colors: Palette; animate: boolean }) {
   useFrame(({ clock }) => { if (!animate || !ref.current) return; ref.current.children.forEach((child, i) => { child.position.y = 1 + ((clock.elapsedTime * 0.18 + i * 0.24) % 1.5); child.position.x = -3.4 + Math.sin(clock.elapsedTime * 0.5 + i) * 0.1; }); });
   return <group ref={ref}>{[0, 1, 2, 3].map(i => <mesh key={i} position={[-3.4, 1.2 + i * 0.28, -2.1]} scale={[0.13 + i * 0.035, 0.1, 0.12]}><sphereGeometry args={[1, 7, 5]} /><meshStandardMaterial color={colors.cream} transparent opacity={0.18} depthWrite={false} /></mesh>)}</group>;
 }
+function Framing() {
+  const { camera, size } = useThree();
+  useEffect(() => {
+    if (!(camera instanceof THREE.PerspectiveCamera)) return;
+    camera.fov = size.width / size.height > 1.7 ? 23 : 42;
+    camera.updateProjectionMatrix();
+  }, [camera, size.width, size.height]);
+  return null;
+}
 function Village({ beds, items, now, selected, onSelect, animate }: VillageProps & { animate: boolean }) {
   const { settings } = useGraphics();
   const colors = useMemo(readPalette, []), scenery = useMemo(buildFarmVillage, []);
   useEffect(() => () => scenery.forEach(s => s.geometry.dispose()), [scenery]);
   const hour = gameHour(now), night = hour < 5 || hour > 19;
   return <>
+    <Framing />
     <color attach="background" args={[colors.wall]} /><fog attach="fog" args={[colors.wall, 20, 42]} />
     <ambientLight intensity={night ? 0.65 : 1.25} /><hemisphereLight args={[colors.cream, colors.leaf, night ? 0.5 : 1.2]} />
     <directionalLight position={[-6, 12, 5]} intensity={night ? 0.7 : 2.5} castShadow={settings.shadows} shadow-mapSize={[settings.shadowSize, settings.shadowSize]} shadow-camera-left={-9} shadow-camera-right={9} shadow-camera-top={9} shadow-camera-bottom={-9} shadow-normalBias={0.035} />
