@@ -1,6 +1,6 @@
 # Roadmap
 - [x] Phần 1 nhập vai: đảo bay trong cùng thành phố, bay/chạm, ba nghề cấp 5, chiến đấu/quái bay/Boss, nâng +10, đồ siêu hiếm xác suất 0,001 (0,1%), tiến trình theo tài khoản.
-- [ ] Kiểm thử Phần 1: 33 kiểm thử luật/SQL đạt; bay/hạ quái/EXP/Penya/tải lại/lò rèn thiếu tiền/túi/đóng về thành phố đạt 844×390 và 1280×1800, không lỗi trang. Đang xác minh chuyển nghề/rèn/Boss bằng tài khoản thử; chưa đo hiệu năng máy thật.
+- [x] Kiểm thử Phần 1: 40 kiểm thử liên quan đạt; bay/hạ quái/EXP/Penya/tải lại/túi/đóng về thành phố đạt 844×390 và 1280×1800, không lỗi trang. Tài khoản thử cấp 5 chuyển Pháp sư, rèn vũ khí +3/ ván +1, hạ Boss từ mẫu 1 HP và nhận Đá Rèn Cự Nhân thật. Quái riêng từng người; chưa đo hiệu năng máy thật, chưa thử hai máy hoặc trọn trận Boss 1.800 HP.
 - [ ] Phần 2 nhập vai: giao dịch/chợ người chơi, chế tác cá/nông sản, tổ đội/Boss chung, kinh tế liên thông, cốt truyện mở rộng và endgame.
 - [x] Danh hiệu mới: 12 danh hiệu Top 1–3 Nông trại/Câu cá/Bida/Tài sản mỗi 5 phút thật, 12 thành tựu vĩnh viễn và giữ danh hiệu tuần cũ; chọn/tháo/đổi trong Hồ sơ, không nút sét. 26 kiểm thử đạt; lịch thật đã chạy, thử đeo/đổi/tháo/tải lại với tài khoản thử.
 - [x] Danh hiệu chuyển động: khung/cánh/lấp lánh và vương miện/ngọc 3D trong cảnh hiện có, nút dừng/bật và giảm chuyển động; kiểm tra 1280×1800/844×390 không lỗi trang. Vương miện Top 1 thử bằng mẫu hiển thị trong trình duyệt, không cấp Top giả; chưa đo độ mượt máy thật hoặc thử hai máy thật.
