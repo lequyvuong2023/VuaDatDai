@@ -407,6 +407,20 @@
       "when": 1796718305708,
       "tag": "0057_fishing_release_lost_catch",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797208512005,
+      "tag": "0058_username_only_game_login",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797208683328,
+      "tag": "0059_keep_admin_roles_independent_of_signup",
+      "breakpoints": true
     }
   ]
 }

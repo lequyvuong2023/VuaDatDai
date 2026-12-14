@@ -1373,6 +1373,7 @@ export type Database = {
           last_collect: string
           last_spin: string | null
           last_steal: string | null
+          login_name: string | null
           outfit: string | null
           pants: string | null
           pet: string | null
@@ -1422,6 +1423,7 @@ export type Database = {
           last_collect?: string
           last_spin?: string | null
           last_steal?: string | null
+          login_name?: string | null
           outfit?: string | null
           pants?: string | null
           pet?: string | null
@@ -1470,6 +1472,7 @@ export type Database = {
           last_collect?: string
           last_spin?: string | null
           last_steal?: string | null
+          login_name?: string | null
           outfit?: string | null
           pants?: string | null
           pet?: string | null
@@ -2268,6 +2271,10 @@ export type Database = {
       }
       g_school_tick: { Args: { uid: string }; Returns: undefined }
       g_share_price: { Args: { cid: string }; Returns: number }
+      g_signup_login_name: {
+        Args: { _email: string; _metadata: Json }
+        Returns: string
+      }
       g_stock_price: {
         Args: { _bucket: number; _ticker: string }
         Returns: number

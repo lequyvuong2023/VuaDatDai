@@ -47,7 +47,7 @@ function AuthPage() {
           options: { data: { username: username.normalize("NFKC").trim().replace(/\s+/gu, " "), login_name: loginName } },
         });
         if (error) {
-          toast.error(error.code === "user_already_exists" || error.status === 422
+          toast.error(error.code === "user_already_exists"
             ? "Tên đăng nhập đã được sử dụng. Hãy đăng nhập hoặc chọn tên khác."
             : "Chưa tạo được tài khoản. Vui lòng thử lại.");
           return;
