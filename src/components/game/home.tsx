@@ -11,6 +11,7 @@ import { Chibi } from "./chibi";
 import { useGraphics } from "@/hooks/use-graphics";
 import { SceneQuality } from "./scene-quality";
 import { Nameplate } from "./nameplate";
+import { TitleOrnament } from "./title-ornament";
 import { EMPTY_LOOK, type Look } from "@/lib/fashion";
 import { titleLabel } from "@/lib/achievements";
 import { SceneHtml as Html, SceneLabelPortal } from "./scene-label";
@@ -170,6 +171,7 @@ function Room({ items, editing, selected, onCell, onPick, people, me }: { items:
     <ContactShadows position={[0, 0.005, 0]} opacity={0.35} scale={N} blur={2.2} far={1.5} />
     {people.map((person, i) => <group key={person.id} position={[1.3 - i * 2, 0.02, 1.8]} rotation={[0, Math.PI / 4, 0]}>
       <group scale={2.4}><Chibi look={{ ...EMPTY_LOOK, ...person }} /></group>
+      <TitleOrnament title={titleLabel(person.title)} height={1.85} scale={1.8} />
       <Html position={[0, 1.3, 0]} center style={{ pointerEvents: "none" }}><Nameplate name={person.username} title={titleLabel(person.title)} mine={person.id === me} /></Html>
     </group>)}
   </>;

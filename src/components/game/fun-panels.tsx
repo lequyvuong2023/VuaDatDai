@@ -7,7 +7,9 @@ import { JOBS, plotValue, titleOf, vnd, type Job, type Plot } from "@/lib/game";
 import { PROVINCES } from "@/lib/provinces";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Btn, Card, MoneyInput, type Run } from "./ui";
-import { TITLE_CATEGORY } from "@/lib/weekly-titles";
+import { PERMANENT_TITLE_KEYS, LIVE_TITLES } from "@/lib/live-titles";
+import { LiveTitlePanel } from "./live-titles";
+import { TitleBadge } from "./nameplate";
 import { WeeklyTitlePanel } from "./weekly-titles";
 import { Button } from "@/components/ui/button";
 
@@ -17,7 +19,7 @@ const errMsg = (e: unknown) => (e as { message?: string })?.message ?? "Có lỗ
 export function useAchievements(uid: string | null) {
   return useQuery({ queryKey: ["achievements", uid], enabled: !!uid, refetchInterval: 30000, queryFn: async () => {
     if (!uid) return [];
-    const { data } = await supabase.rpc("g_achievements", { _user: uid }); return (data ?? []) as string[];
+    const { data, error } = await supabase.rpc("g_achievements", { _user: uid }); if (error) throw error; return (data ?? []) as string[];
   } });
 }
 
@@ -25,7 +27,6 @@ export function useAchievements(uid: string | null) {
 export function FunPanel({ me, title, lastSpin, run }: { me: string; title: string | null; lastSpin: string | null; run: Run }) {
   const qc = useQueryClient();
   const quests = useQuery({ queryKey: ["questBoard"], queryFn: async () => { const { data } = await supabase.rpc("quest_board"); return (data ?? []) as unknown as Quest[]; } });
-  const ach = useAchievements(me);
   const [spinning, setSpinning] = useState(false);
   const [slot, setSlot] = useState<number | null>(null);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
@@ -42,6 +43,7 @@ export function FunPanel({ me, title, lastSpin, run }: { me: string; title: stri
   }
   return (
     <>
+      <LiveTitlePanel me={me} />
       <WeeklyTitlePanel me={me} />
       <Card title="🎡 Vòng quay may mắn · mỗi ngày 1 lần">
         <div className="grid grid-cols-3 gap-2">
@@ -63,21 +65,29 @@ export function FunPanel({ me, title, lastSpin, run }: { me: string; title: stri
           </div>
         ))}
       </Card>
-      <Card title="🏅 Danh hiệu tuần · chọn để đeo">
+      <TitleCloset me={me} title={title} run={run} />
+    </>
+  );
+}
+
+export function TitleCloset({ me, title, run }: { me: string; title: string | null; run: Run }) {
+  const ach = useAchievements(me);
+  return (
+      <Card title="🏅 Tủ Danh hiệu · chọn để đeo">
         <p className="text-xs text-muted-foreground">Đang đeo: <b>{titleLabel(title) ?? "Không"}</b></p>
+        {ach.isError && <p role="alert" className="text-destructive">Chưa tải được quyền danh hiệu. Hãy mở lại tủ.</p>}
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {Object.entries(ACHIEVEMENTS).filter(([k]) => TITLE_CATEGORY[k]).map(([k, a]) => {
+          {Object.entries(ACHIEVEMENTS).filter(([k]) => LIVE_TITLES[k] || PERMANENT_TITLE_KEYS.has(k) || ["can_thu","can_thu_huyen_thoai","dai_gia","chu_nha_dinh_cao","cao_thu_sam"].includes(k)).map(([k, a]) => {
             const got = (ach.data ?? []).includes(k);
             return (
-              <button key={k} disabled={!got} onClick={() => run(() => supabase.rpc("equip_title", { _key: (title === k ? null : k) as string }), title === k ? "Đã tháo danh hiệu" : "Đã đeo danh hiệu")}
+              <button key={k} aria-label={a.name} disabled={!got} onClick={() => run(() => supabase.rpc("equip_title", { _key: (title === k ? null : k) as string }), title === k ? "Đã tháo danh hiệu" : "Đã đeo danh hiệu")}
                 className={`rounded-lg border-2 p-2 text-left text-xs ${title === k ? "border-primary bg-secondary" : "bg-card"} ${got ? "" : "opacity-50"}`}>
-                <p className="text-sm font-bold">{a.icon} {a.name}</p><p className="text-muted-foreground">{got ? (title === k ? "Đang đeo · bấm để tháo" : "Bấm để đeo") : `🔒 ${a.how}`}</p>
+                <div className="flex min-h-14 justify-center"><TitleBadge title={`${a.icon} ${a.name}`} /></div><p className="text-xs font-semibold">{LIVE_TITLES[k] ? "Top tạm thời" : PERMANENT_TITLE_KEYS.has(k) ? "Thành tựu · giữ vĩnh viễn" : "Danh hiệu tuần"}</p><p className="text-muted-foreground">{got ? (title === k ? "Đang đeo · bấm để tháo" : "Bấm để đeo") : `🔒 ${a.how}`}</p>
               </button>
             );
           })}
         </div>
       </Card>
-    </>
   );
 }
 

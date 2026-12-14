@@ -421,6 +421,34 @@
       "when": 1797208683328,
       "tag": "0059_keep_admin_roles_independent_of_signup",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797226822983,
+      "tag": "0060_live_title_awards_and_rankings",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797226979601,
+      "tag": "0061_fix_farm_title_score_catalog_reference",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797227100426,
+      "tag": "0062_unlock_live_title_milestones_on_activity",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797227470109,
+      "tag": "0063_score_farm_titles_only_on_completed_harvest",
+      "breakpoints": true
     }
   ]
 }

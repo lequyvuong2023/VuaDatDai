@@ -1,4 +1,6 @@
 import { useEffect, useRef } from "react";
+import { titleVisual } from "@/lib/live-titles";
+import { useTitleMotion } from "@/hooks/use-title-motion";
 import { characterDisplayName, nameplateOffset } from "@/lib/nameplate";
 
 const labels = new Set<{ node: HTMLDivElement; x: number; y: number }>();
@@ -23,6 +25,12 @@ function Wing({ right = false }: { right?: boolean }) {
   </svg>;
 }
 
+export function TitleBadge({ title }: { title: string }) {
+  useTitleMotion();
+  const visual = titleVisual(title);
+  return <div className={`character-title character-title-rank-${visual.rank} character-title-${visual.category}`}><Wing /><span className="title-banner">{title.replace(/^[^\p{L}\p{N}]+/u, "").toLocaleUpperCase("vi-VN")}</span><Wing right /></div>;
+}
+
 export function Nameplate({ name, title, mine = false, icon = "◆" }: { name: string; title?: string | null; mine?: boolean; icon?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -33,7 +41,7 @@ export function Nameplate({ name, title, mine = false, icon = "◆" }: { name: s
     return () => { labels.delete(entry); if (!labels.size) { clearInterval(timer); timer = undefined; } };
   }, []);
   return <div ref={ref} className={`character-nameplate ${mine ? "character-nameplate-mine" : ""}`} data-character-nameplate>
-    {title && <div className="character-title"><Wing /><span>{title.replace(/^[^\p{L}\p{N}]+/u, "").toLocaleUpperCase("vi-VN")}</span><Wing right /></div>}
-    <div className="character-name"><span aria-hidden="true" className="character-name-icon">{icon}</span><span>{characterDisplayName(name)}{mine ? " (bạn)" : ""}</span></div>
+    {title && <TitleBadge title={title} />}
+    {name && <div className="character-name"><span aria-hidden="true" className="character-name-icon">{icon}</span><span>{characterDisplayName(name)}{mine ? " (bạn)" : ""}</span></div>}
   </div>;
 }

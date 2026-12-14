@@ -14,6 +14,7 @@ import { nearestWater, cancelsFishing, FISHING_MOVE, SHOWCASE_CHANGED, type Worl
 import { Joystick } from "./joystick";
 import { Button } from "@/components/ui/button";
 import { Nameplate } from "./nameplate";
+import { TitleOrnament } from "./title-ornament";
 import { TownSquare } from "./town-square";
 import { SceneHtml as Html, SceneLabelPortal } from "./scene-label";
 import { CharacterCamera } from "./character-camera";
@@ -283,6 +284,7 @@ function Person({ a, me, moving, bubble, fish, fishing }: { a: Avatar; me?: bool
       {!car && <group position={[0, y0, 0]}><Chibi look={a.look} moving={!!moving && !a.vehicle} emote={a.emote ?? null} emoteAt={a.emoteAt ?? 0} holdingFish={!!fish || (fishing?.stage === "caught" && !!fishing?.session?.catch)} fishingStage={fishing?.stage ?? null} /></group>}
       {fish && <WorldFish fish={fish}/>}
       {fishing && !fish && <WorldRod fishing={fishing}/>}
+      <TitleOrnament title={a.title ?? null} height={fish ? 1.2 : 0.83} />
       <Html position={[0, fish ? 0.95 : 0.57, 0]} center style={{ pointerEvents: "none" }}>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
           {bubble && <Bubble text={bubble} />}

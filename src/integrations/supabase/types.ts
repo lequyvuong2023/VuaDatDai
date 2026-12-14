@@ -1147,6 +1147,85 @@ export type Database = {
           },
         ]
       }
+      live_title_rankings: {
+        Row: {
+          category: string
+          rank: number
+          score: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          rank: number
+          score: number
+          user_id: string
+        }
+        Update: {
+          category?: string
+          rank?: number
+          score?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_title_rankings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      live_title_state: {
+        Row: {
+          id: number
+          next_at: string
+          refreshed_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          next_at?: string
+          refreshed_at?: string
+        }
+        Update: {
+          id?: number
+          next_at?: string
+          refreshed_at?: string
+        }
+        Relationships: []
+      }
+      live_title_totals: {
+        Row: {
+          category: string
+          reached_at: string
+          score: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          reached_at?: string
+          score?: number
+          user_id: string
+        }
+        Update: {
+          category?: string
+          reached_at?: string
+          score?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_title_totals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       loans: {
         Row: {
           balance: number
@@ -2245,6 +2324,14 @@ export type Database = {
       }
       g_is_player: { Args: Record<PropertyKey, never>; Returns: boolean }
       g_land_price: { Args: { pid: number }; Returns: number }
+      g_live_title_key: {
+        Args: { _category: string; _rank: number }
+        Returns: string
+      }
+      g_live_title_refresh: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       g_market_index: { Args: Record<PropertyKey, never>; Returns: number }
       g_pay_from_treasury: {
         Args: { _amount: number; uid: string }
@@ -2292,6 +2379,7 @@ export type Database = {
       g_terrain_mult: { Args: { t: string }; Returns: number }
       g_title_category: { Args: { _key: string }; Returns: string }
       g_title_week: { Args: { _at?: string }; Returns: string }
+      g_unlock_live_milestones: { Args: { _user: string }; Returns: undefined }
       g_valid_job: { Args: { j: string }; Returns: boolean }
       g_weekly_asset_score: { Args: { _user: string }; Returns: undefined }
       g_weekly_title_refresh: {
@@ -2331,6 +2419,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      live_title_board: { Args: Record<PropertyKey, never>; Returns: Json }
       npc_stake: { Args: { _amount: number }; Returns: boolean }
       npc_win: { Args: { _pot: number }; Returns: undefined }
       offer_create: {

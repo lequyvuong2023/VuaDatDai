@@ -10,3 +10,5 @@
 - SizedFish normalizes the local nose-to-tail span to centimetres; only the local player's catch expands CharacterCamera framing. Why: small and giant fish keep true proportions without hiding the catch or zooming everyone else's view.
 
 - LakeScene composes a token-colored camping shoreline, merging static geometry by palette role; pier boards stay at character foot height and the existing cast position and water target stay unchanged. Why: richer scenery without asset downloads, extra draw calls per prop, or fishing-rule changes.
+
+- TitleBadge and TitleOrnament share live-titles visual metadata and use-title-motion; ornaments render inside existing canvases, with token colors and no frame-driven React updates. Why: animated titles remain readable, pausable and lightweight.

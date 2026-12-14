@@ -1,5 +1,7 @@
+import { LIVE_TITLES, MILESTONE_TITLES } from "./live-titles";
 // Labels for achievement keys; unlocking is decided by public.g_achievements() on the server.
 export const ACHIEVEMENTS: Record<string, { name: string; icon: string; how: string }> = {
+  ...LIVE_TITLES, ...MILESTONE_TITLES,
   can_thu: { name: "Cần Thủ", icon: "🎣", how: "Top 1 bảng Câu cá tuần đã chốt" },
   can_thu_huyen_thoai: { name: "Cần Thủ Huyền Thoại", icon: "🐉", how: "Top 1 bảng Câu cá tuần đã chốt" },
   dai_gia: { name: "Đại Gia", icon: "💎", how: "Top 1 bảng Đất/Doanh nghiệp tuần đã chốt" },

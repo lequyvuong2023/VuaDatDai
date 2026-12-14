@@ -48,7 +48,7 @@ use the editor.
 - Realized profit tax is centralized in g_income_tax with income_events and acquisition cost bases; investment principal and transfers never enter taxable income. Why: marginal daily taxation stays auditable and cannot consume capital.
 - Character renames use an owner-authenticated, row-locked RPC with expected-current-name checking; update the shared profiles cache from its receipt. Why: name and fee commit together, stale retries cannot double-charge, and every screen receives the saved name.
 - Scene labels share Nameplate, outline tokens, one edge-clamp timer and explicit SceneHtml portals. Why: labels stay readable without per-frame React renders and canvas transitions cannot reparent React-owned DOM.
-- Weekly title scores are server-triggered, results finalize at Vietnam Monday midnight, and equip/display require the prior week's category winner; cron and authenticated reads perform idempotent rollover. Why: top-1 ownership transfers each week and neither old achievements nor client edits bypass expiry.
+- Live title totals use server activity triggers; one five-minute SQL snapshot owns Top 1–3 eligibility, g_sync_titles unions permanent milestones and legacy weekly awards, and weekly cleanup only touches legacy keys. Why: temporary ranks transfer without confiscating permanent titles or trusting clients.
 - Economy AI runs only through the authenticated hourly /api/public/economy callback, with a database lease, next-run guard, bounded output and persistent pause state; client npcEconomy only settles deterministic work. Why: multiplayer polling cannot fan out AI charges or bypass denial recovery.
 - Shared-round bets use place_round_bet with expected-round and request-id guards; round_settle owns All-in forfeiture and redistribution. Why: stale or repeated taps cannot double-spend, and payouts remain server-authoritative.
 - Farm actions use one row-locked authenticated SQL transaction; crop growth is derived from timestamps and the sprite atlas is shared. Why: no growth polling jobs, duplicated harvests, client-minted produce, or per-sprite requests.
@@ -58,4 +58,3 @@ use the editor.
 - Social actions, gifts, gem quests and challenge acceptance use authenticated SQL transactions; province/zone-scoped broadcasts carry movement only. Why: keeps consent, fees and rewards authoritative while social animation stays lightweight.
 - Classic fishing resolves a valid hook directly to a stored catch; the gauge helpers remain for older sessions. Why: removes continuous step requests without changing inventory security.
 - Shared city jobs elect one viewer. Why: avoids per-player maintenance fan-out.
-

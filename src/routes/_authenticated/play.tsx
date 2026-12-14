@@ -15,6 +15,9 @@ import { RenameDialog } from "@/components/game/rename-dialog";
 import { WeeklyTitlePanel } from "@/components/game/weekly-titles";
 import { useWeeklyTitles } from "@/hooks/use-weekly-titles";
 import { canWearWeeklyTitle } from "@/lib/weekly-titles";
+import { useLiveTitles } from "@/hooks/use-live-titles";
+import { canWearLiveTitle, PERMANENT_TITLE_KEYS } from "@/lib/live-titles";
+import { LiveTitlePanel } from "@/components/game/live-titles";
 import { useTableDriver } from "@/hooks/use-table-driver";
 import { requestFeatureClose } from "@/lib/feature-close";
 import { Chat } from "@/components/game/chat";
@@ -26,7 +29,7 @@ import type { WorldFishing } from "@/lib/fishing/world";
 import { Fishing } from "@/components/game/fishing";
 import { Pool } from "@/components/game/pool";
 import { EMOTES, OUTFIT_COLOR, PANTS_COLOR, SHOES_COLOR, VEHICLE_SPEED, type Emote } from "@/lib/fashion";
-import { AuctionPanel, FunPanel, GambleRank, OffersCard, ProfileDialog, SellPlotTools, useAchievements } from "@/components/game/fun-panels";
+import { AuctionPanel, FunPanel, TitleCloset, GambleRank, OffersCard, ProfileDialog, SellPlotTools, useAchievements } from "@/components/game/fun-panels";
 import { titleLabel } from "@/lib/achievements";
 import { PROVINCES } from "@/lib/provinces";
 import song1 from "@/assets/songs/song1.mp3.asset.json";
@@ -81,7 +84,8 @@ function Play() {
   const qc = useQueryClient();
   const d = useGameData(me);
   const weeklyTitles = useWeeklyTitles();
-  const profiles = useMemo(() => (d.profiles.data ?? []).map(p => ({ ...p, title: canWearWeeklyTitle(weeklyTitles.data, p.id, p.title) ? p.title : null })), [d.profiles.data, weeklyTitles.data]);
+  const liveTitles = useLiveTitles();
+  const profiles = useMemo(() => (d.profiles.data ?? []).map(p => ({ ...p, title: (p.title && (PERMANENT_TITLE_KEYS.has(p.title) || canWearLiveTitle(liveTitles.data, p.id, p.title) || canWearWeeklyTitle(weeklyTitles.data, p.id, p.title))) ? p.title : null })), [d.profiles.data, weeklyTitles.data, liveTitles.data]);
   useTableDriver();
   useAchievements(me);
   const [worldFishing,setWorldFishing]=useState<WorldFishing | null>(null);
@@ -352,11 +356,11 @@ function Play() {
             {(active === "bank" || active === "donate" || active === "inbox") && <TransferCard myCode={meP.player_code} me={me} transfers={d.transfers.data ?? []} profiles={profiles} run={run} />}
             {active === "bank" && <BankPanel plots={owned} myPlots={myPlots} savings={Number(meP.savings)} loans={d.loans.data ?? []} run={run} />}
             {active === "admin" && isAdmin && <><Link to="/admin" className="text-sm font-bold text-primary underline">Mở trang quản trị đầy đủ</Link><AdminPanel plots={plots} profiles={profiles} market={d.market.data} run={run} /></>}
-            {(active === "stats" || active === "rank") && <><WeeklyTitlePanel me={me} /><RankPanel plots={owned} profiles={profiles} me={me} onView={setViewing} /></>}
+            {(active === "stats" || active === "rank") && <><LiveTitlePanel me={me} /><WeeklyTitlePanel me={me} /><RankPanel plots={owned} profiles={profiles} me={me} onView={setViewing} /></>}
             {(active === "stats" || active === "rank") && <GambleRank me={me} onView={setViewing} />}
             {active === "social" && <SocialPanel me={me} initialTarget={socialTarget} profiles={profiles.filter(p=>p.approved&&!p.banned)} onView={setViewing} onChallenge={(id,game)=>{requestFeatureClose(()=>{setChallengeTable(id);setActive(game==="sam"||game==="tienlen"?"cards":"boards");});}} onEmote={key=>setEmote({key,id:Date.now(),at:performance.now()})} />}
             {active === "family" && <p className="text-muted-foreground">👨‍👩‍👧 Tính năng Gia đình (kết hôn, con cái, thừa kế) đang được xây dựng.</p>}
-            {active === "profile" && <Card title="Tài khoản">
+            {active === "profile" && <><Card title="Tài khoản">
               <p>{meP.username} · ID #{meP.player_code} · {titleLabel(meP.title) ?? "Chưa đeo danh hiệu"}</p>
               <Button variant="outline" onClick={() => setRenaming(true)}><Pencil />Đổi tên</Button>
               <Button variant="outline" onClick={() => open("rewards")}>🏅 Chọn danh hiệu</Button>
@@ -364,7 +368,7 @@ function Play() {
               <Btn variant="soft" onClick={() => setViewing(me)}>Xem hồ sơ như người khác thấy</Btn>
               <Btn variant="soft" onClick={() => open("rewards")}>Thành tựu & danh hiệu</Btn>
               <Btn variant="danger" onClick={signOut}>Đăng xuất</Btn>
-            </Card>}
+            </Card><TitleCloset me={me} title={meP.title} run={run} /></>}
           </div>
         </div>
       </div>
