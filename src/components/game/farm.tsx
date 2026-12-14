@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { canHarvest, farmProgress, farmSprite, type FarmItem } from "@/lib/farm";
 import { vnd } from "@/lib/game";
 import { FarmArt as AvatarSprite } from "./farm-art";
-import ground from "@/assets/avatar/avatar-farm-meadow.png.asset.json";
+import { FarmVillage } from "./farm-village";
+
 
 type Props = { me: string; profiles: { id: string; username: string; coins: number }[]; onClose: () => void };
 type Tab = "garden" | "warehouse" | "kitchen" | "friends";
@@ -47,17 +48,14 @@ export function Farm({ me, profiles, onClose }: Props) {
         {!mine && <Button variant="secondary" size="sm" onClick={()=>{setOwner(me);setSlot(null);}}>Về vườn của tôi</Button>}
         {beds.isError && <p role="alert" className="text-destructive">Chưa tải được vườn. <Button variant="outline" onClick={()=>void beds.refetch()}>Thử lại</Button></p>}
         {beds.isPending && <p>Đang vào vườn…</p>}
-        <div className="farm-scene relative min-h-0 flex-1">
-          <img src={ground.url} alt="Vườn Avatar với lối đi, cây xanh, luống đất và chuồng gỗ" className="absolute inset-0 size-full [image-rendering:pixelated]" />
-          <div className="absolute inset-x-0 top-[16%] text-center"><span className="bg-card/95 px-3 py-1 font-display text-sm font-bold text-primary">Vườn của {ownerName}</span></div>
-          {Array.from({length:12},(_,i)=>{ const b=beds.data?.find(x=>x.slot===i); const item=items.find(x=>x.id===b?.item_id);const ready=b && item && canHarvest(b,item,now);const left=b?Math.max(0,Math.ceil((Date.parse(b.ready_at)-now)/1000)):0;
-            const position=i<9?{left:`${(95+(i%3)*180)/720*100}%`,top:`${(205+Math.floor(i/3)*125)/900*100}%`,width:"23.6%",height:"14%"}:{left:`${(80+(i-9)*210)/720*100}%`,top:"79%",width:"19.4%",height:"14%"};
-            return <Button variant="ghost" key={i} aria-label={b ? `${item?.name ?? "Cây"} ô ${i+1}` : `${i<9?"Luống":"Chuồng"} trống ${i+1}`} onClick={()=>setSlot(i)} style={position} className={`absolute flex h-auto min-h-0 flex-col justify-end gap-0 overflow-visible rounded-none p-0 hover:bg-primary/10 focus-visible:ring-gold ${slot===i?"ring-2 ring-gold":""}`}>
-              {item && b ? <><div className="absolute inset-x-[10%] bottom-5 top-0 flex items-end justify-center"><AvatarSprite id={item.kind==="animal"?item.id:farmSprite(b,item,now)} className="size-full"/></div><span className={`relative max-w-full whitespace-normal bg-card/95 px-1 text-[10px] font-bold leading-tight ${ready?"text-primary":"text-foreground"}`}>{ready?`✓ ${b.remaining} ${item.kind==="animal"?(item.id==="cow"?"sữa":"trứng"):item.name}`:left>0?`${Math.floor(left/60)}:${String(left%60).padStart(2,"0")} · ${!b.watered?"💧":!b.pests_cleared&&item.kind==="crop"?"🐛":"🌱"}`:"Cần chăm sóc"}</span></>:<><Sprout className="mb-1 size-5 text-primary"/><span className="relative max-w-full whitespace-normal bg-card/90 px-1 text-[10px] font-bold leading-tight text-foreground">{i<9?"Gieo hạt":"Vật nuôi"}</span></>}
-            </Button>;
+        <div className="relative min-h-0 w-full flex-1">
+          <FarmVillage beds={beds.data ?? []} items={items} now={now} selected={slot} onSelect={setSlot} />
+        </div>
+        <div className="grid w-full max-w-5xl shrink-0 grid-cols-6 gap-1 sm:grid-cols-12" aria-label="Chọn luống và chuồng">
+          {Array.from({length:12},(_,i)=>{const b=beds.data?.find(x=>x.slot===i);const item=items.find(x=>x.id===b?.item_id);const ready=!!b&&!!item&&canHarvest(b,item,now);
+            return <Button key={i} variant={slot===i?"default":"outline"} className="h-auto min-w-0 flex-col gap-0 px-1 py-1 text-[10px]" aria-label={b?`${item?.name??"Cây"} ô ${i+1}`:`${i<9?"Luống":"Chuồng"} trống ${i+1}`} onClick={()=>setSlot(i)}><span className="font-bold">{i<9?"Luống":"Chuồng"} {i+1}</span><span className="w-full truncate">{ready?"✓ ":""}{item?.name??(i<9?"Gieo hạt":"Vật nuôi")}</span></Button>;
           })}
         </div>
-        <div className="flex shrink-0 flex-wrap justify-center gap-3 text-[11px] font-bold text-primary"><span>9 luống · 3 chuồng</span><span>Thương lái Ba Lúa</span></div>
       </div>}
       {(tab==="warehouse" || tab==="kitchen") && <div className="mx-auto h-full max-w-2xl space-y-3 overflow-y-auto overscroll-contain p-4">
         <h2 className="text-lg font-bold">{tab==="warehouse"?"Kho nông sản":"Bếp nông trại"}</h2>

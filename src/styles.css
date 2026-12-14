@@ -118,6 +118,19 @@
 }
 
 :root {
+  --farm-grass: oklch(0.79 0.12 130);
+  --farm-leaf: oklch(0.56 0.11 145);
+  --farm-bamboo: oklch(0.68 0.12 118);
+  --farm-earth: oklch(0.55 0.075 48);
+  --farm-path: oklch(0.79 0.07 82);
+  --farm-wood: oklch(0.43 0.055 59);
+  --farm-roof: oklch(0.58 0.12 35);
+  --farm-wall: oklch(0.91 0.035 95);
+  --farm-water: oklch(0.73 0.08 190);
+  --farm-pink: oklch(0.82 0.085 355);
+  --farm-cream: oklch(0.94 0.055 90);
+  --farm-dark: oklch(0.27 0.03 60);
+
   --lake-wood: oklch(0.62 0.095 63);
   --lake-wood-light: oklch(0.73 0.095 70);
   --lake-wood-dark: oklch(0.40 0.065 55);

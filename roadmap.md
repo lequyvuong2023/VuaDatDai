@@ -1,4 +1,6 @@
 # Roadmap
+- [ ] Nông trại Điền viên Làng Việt giai đoạn 1: cảnh 3D, 9 luống/3 chuồng đúng dữ liệu cũ, trợ thủ nón lá, camera xoay/zoom; kiểm tra gieo/chăm/thu, kho/bếp/thăm bạn và màn hình ngang.
+- [ ] Nông trại giai đoạn sau: cây Việt mới, chuỗi bếp quê mở rộng, trợ thủ tự làm việc, đơn hàng và giúp bạn — cần triển khai quy tắc giao dịch riêng, không giả lập thưởng.
 - [x] Đăng nhập chỉ tên + mật khẩu: đã thử đăng ký vào ngay, trùng tên, sai mật khẩu, tải lại giữ phiên, đăng nhập và đăng xuất trên điện thoại; không email/Google/admin duyệt. Giữ tài khoản cũ, quyền admin cũ; không khôi phục mật khẩu qua email cho tài khoản tên đăng nhập.
 - [ ] Nâng Bờ Hồ theo ảnh IMG_5443: hồ xanh có cầu gỗ/đèn/dây thừng, thuyền nan, lều, lửa trại, bàn picnic, rừng và đường mòn; giữ các luật câu và kiểm tra cảnh ngang máy tính/điện thoại.
 - [x] Thêm sáu loài cá đã bàn: 22 loài hiện đại + 2 rác, giữ 10 loài cũ; sáu hình riêng 3D xem trong sổ, đã câu Cá Heo Hồng 259,2cm, thắng kéo giằng, cất và tải lại thấy trong túi; 69 kiểm thử đạt. Danh sách do người dùng chốt, không tuyên bố đầy đủ video.
