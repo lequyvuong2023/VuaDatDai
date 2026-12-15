@@ -452,6 +452,17 @@ html:has(.game-shell), html:has(.game-shell) body { overscroll-behavior: none; o
 .game-menu-tile:focus-visible,.sky-hud button:focus-visible,.sky-monster-label:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
 .sky-hud button { border-bottom-width: 3px; box-shadow: inset 0 1px 0 color-mix(in srgb,var(--rpg-paper) 25%,transparent),0 3px 0 var(--rpg-ink); background: linear-gradient(150deg,color-mix(in srgb,var(--rpg-line) 28%,var(--rpg-panel)),var(--rpg-panel)); transition: transform 100ms,box-shadow 100ms; }
 .sky-boss-warning { color: var(--rpg-paper); background: var(--rpg-ink); border: 2px solid var(--rpg-hp); border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 900; white-space: nowrap; }
+.sky-target-list.sky-boss-card { padding: 8px; border: 1px solid var(--rpg-gold); border-radius: 12px; background: var(--rpg-panel); pointer-events: auto; box-shadow: 0 4px 18px color-mix(in srgb,var(--rpg-ink) 60%,transparent); }
+.sky-boss-owner { padding: 5px 6px; border-left: 3px solid var(--rpg-gold); border-radius: 4px; color: var(--rpg-gold); background: color-mix(in srgb,var(--rpg-gold) 10%,var(--rpg-ink)); font-size: 10px; line-height: 1.35; }
+.sky-boss-shield-status { color: var(--rpg-line); font-weight: 900; font-size: 10px; animation: sky-shield-pulse .55s ease-in-out infinite alternate; }
+.sky-boss-enraged { color: var(--rpg-hp); font-weight: 900; font-size: 10px; }
+.sky-boss-top { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: 10px; }
+.sky-boss-top li { display: flex; justify-content: space-between; gap: 8px; padding-bottom: 2px; border-bottom: 1px solid color-mix(in srgb,var(--rpg-line) 25%,transparent); }
+.sky-boss-top li:first-child { color: var(--rpg-gold); }.sky-boss-top li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sky-reflected { position: absolute; z-index: 25; left: 50%; top: 37%; display: block; pointer-events: none; transform: translateX(-50%); padding: 2px 8px; border: 1px solid var(--rpg-line); border-radius: 8px; background: color-mix(in srgb,var(--rpg-ink) 78%,transparent); color: var(--rpg-line); font-size: 25px; font-weight: 900; white-space: nowrap; text-shadow: 0 2px 0 var(--rpg-ink),0 0 12px var(--rpg-line); animation: sky-reflect-rise 2.8s ease-out both; }
+@keyframes sky-shield-pulse { to { color: var(--rpg-gold); } }@keyframes sky-reflect-rise { 0%,70% { transform: translate(-50%,0); opacity: 1; } 100% { transform: translate(-50%,-14px); opacity: 0; } }
+@media(max-height:500px) { .sky-hud:has(.sky-boss-card) .sky-quest { display: none; }.sky-target-list.sky-boss-card { top: 58px; right: 7px; width: 242px; max-height: calc(100dvh - 148px); overflow-y: auto; gap: 3px; }.sky-boss-card select,.sky-boss-card button { min-height: 44px; }.sky-boss-owner { font-size: 9px; }.sky-boss-top { font-size: 9px; } }
+@media(prefers-reduced-motion:reduce) { .sky-boss-shield-status,.sky-reflected { animation: none; } }
 @media (max-height:500px) { .game-menu-tile { min-height: 43px; } .sky-flight-controls { right: 315px; bottom: 12px; } .sky-target-list { top: 145px; max-height: calc(100dvh - 240px); overflow-y: auto; pointer-events: auto; } }
 @media (prefers-reduced-motion: reduce) { .game-menu-tile,.sky-hud button { transition: none; } }
 

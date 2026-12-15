@@ -477,6 +477,13 @@
       "when": 1797302196424,
       "tag": "0067_player_market_and_private_sales",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1797308920152,
+      "tag": "0068_shared_boss_burst_and_damage_ownership",
+      "breakpoints": true
     }
   ]
 }

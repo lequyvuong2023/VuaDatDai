@@ -3,8 +3,8 @@ import { QueryClient,QueryClientProvider } from '@tanstack/react-query';
 import { vi,it,expect } from 'vitest';
 import { useSkyRpg } from '@/hooks/use-sky-rpg';
 import type { SkyState } from '@/lib/sky-rpg';
-const {rpc}=vi.hoisted(()=>({rpc:vi.fn()}));
-vi.mock('@/integrations/supabase/client',()=>({supabase:{rpc}}));
+const {rpc,channel,removeChannel}=vi.hoisted(()=>{const api={on:vi.fn(),subscribe:vi.fn()};api.on.mockReturnValue(api);return {rpc:vi.fn(),channel:vi.fn(()=>api),removeChannel:vi.fn()};});
+vi.mock('@/integrations/supabase/client',()=>({supabase:{rpc,channel,removeChannel}}));
 vi.mock('@/lib/sky-audio',()=>({SkyAudio:class {play(){}dispose(){}}}));
 const player:SkyState={user_id:'one',level:1,xp:0,class_id:'vagrant',hp:140,penya:0,weapon_plus:0,mount_plus:0,kills:0,boss_kills:0,monsters:[],revision:0};
 it('không bỏ mất đòn bấm trong khi đồng bộ đang bận',async()=>{

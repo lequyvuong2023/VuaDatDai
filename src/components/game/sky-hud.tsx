@@ -1,6 +1,6 @@
 import { useEffect,useState, type CSSProperties } from 'react';
 import { Button } from '@/components/ui/button';
-import { SKY_CLASSES,SKY_ISLANDS,SKY_SKILL_COOLDOWNS,skyMaxHp,xpForLevel } from '@/lib/sky-rpg';
+import { SKY_CLASSES,SKY_ISLANDS,SKY_SKILL_COOLDOWNS,skyMaxHp,xpForLevel,type SkyMob } from '@/lib/sky-rpg';
 import type { SkyController } from '@/hooks/use-sky-rpg';
 import { SkillArt } from './skill-art';
 import { SkyWorkbench } from './sky-workbench';
@@ -19,20 +19,34 @@ function SkillButton({sky,index,name}:{sky:SkyController;index:number;name:strin
   <span className="sky-skill-name">{name}</span>
  </div>;
 }
+function BossDetails({mob,sky}:{mob:SkyMob;sky:SkyController}){
+ const [now,setNow]=useState(Date.now());
+ useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),100);return()=>clearInterval(t);},[]);
+ const serverNow=now+sky.clockOffset,shield=mob.shield_until?Math.max(0,Date.parse(mob.shield_until)-serverNow):0;
+ return <>
+  <strong>♛ {mob.name}{mob.enraged?' · CUỒNG NỘ':''}</strong><progress value={mob.hp} max={mob.max_hp}/>
+  <span>{mob.hp.toLocaleString('vi-VN')}/{mob.max_hp.toLocaleString('vi-VN')} HP · {mob.participants??0} người/bot</span>
+  {shield>0?<div className="sky-boss-shield-status">◈ BẤT TỬ · PHẢN 55–85% · {(shield/1000).toFixed(1)}s</div>:mob.enraged?<div className="sky-boss-enraged">🔥 Nhanh và đau hơn · hồi chiêu ngắn</div>:null}
+  {mob.owner_name&&<div className="sky-boss-owner" aria-live="polite">👑 Đang sở hữu Boss: <b>{mob.owner_name}</b> ({(mob.owner_damage??0).toLocaleString('vi-VN')})</div>}
+  {!!mob.top_damage?.length&&<ol className="sky-boss-top">{mob.top_damage.map((d,i)=><li key={d.key}><span>{i+1}. {d.name}</span><b>{d.damage.toLocaleString('vi-VN')}</b></li>)}</ol>}
+  <button onClick={()=>sky.go(mob.x,mob.y,mob.z+2.4)}>Bay đến Boss</button>
+ </>;
+}
 export function SkyHUD({sky,look,onClose}:{sky:SkyController;look:Look;onClose:()=>void}){
  const p=sky.query.data;
 
  if(!sky.enabled)return null;
  if(!p)return <div className="sky-loading"><p>{sky.query.error?'Không tải được tiến trình':'Đang mở Thiên Mạch…'}</p><Button onClick={()=>void sky.query.refetch()}>Thử lại</Button><Button onClick={onClose}>Về đời thường</Button></div>;
  const cls=SKY_CLASSES.find(c=>c.id===p.class_id)??SKY_CLASSES[0]!;
- const selected=p.monsters.find(m=>m.id===sky.target);
+ const selected=sky.monsters.find(m=>m.id===sky.target);
  return <div className="sky-hud" data-testid="sky-hud">
   <div className="sky-player-card"><span className="sky-eyebrow">THIÊN MẠCH · PHIÊU LƯU</span><strong>Cấp {p.level} · {cls.name}</strong><label>HP {p.hp}/{skyMaxHp(p.level,p.class_id)}<progress value={p.hp} max={skyMaxHp(p.level,p.class_id)}/></label><label>EXP {p.xp}/{xpForLevel(p.level)}<progress value={p.xp} max={xpForLevel(p.level)}/></label><span>◈ {p.penya.toLocaleString('vi-VN')} Penya · Vũ khí +{p.weapon_plus}</span></div>
   <div className="sky-toolbar"><button onClick={()=>sky.setMuted(!sky.muted)} aria-label={sky.muted?'Bật âm thanh nhập vai':'Tắt âm thanh nhập vai'}>{sky.muted?'🔇':'🔊'}</button><button onClick={()=>sky.setPanel('bag')}>Túi đồ</button><button onClick={()=>sky.setPanel('upgrade')}>Lò rèn · U</button><button onClick={()=>sky.setPanel('class')}>Chuyển nghề</button><button onClick={onClose}>Về đời thường</button></div>
   <div className="sky-quest"><strong>Mầm cây giữa tầng mây</strong><p>{p.class_id==='vagrant'?`Hạ quái trên Đảo Mầm Sống, đạt cấp 5 để chọn nghề. Đã hạ ${p.kills} quái.`:p.boss_kills===0?'Bay qua Đảo Gió, luyện trang bị và tìm Giant Mushpang. Né vòng đỏ trước cú đập!':`Đã hạ ${p.boss_kills} Giant. Thu đá rèn và săn Thần Kiếm Thiên Mạch.`}</p><span data-testid="sky-location">{sky.flying?'Đang bay':'Đi bộ'} · Cao {sky.location.y.toFixed(1)}m · WASD / joystick · F bay · E↑ Q↓</span></div>
   <div className="sky-destinations">{SKY_ISLANDS.map(i=><button key={i.name} onClick={()=>sky.go(i.x,i.y,i.z)}>↗ {i.name}</button>)}</div>
-  <div className="sky-target-list"><label htmlFor="sky-target">Mục tiêu</label><select id="sky-target" value={sky.target??''} onChange={e=>sky.setTarget(e.target.value||null)}><option value="">Chọn quái</option>{p.monsters.map(m=><option key={m.id} value={m.id} disabled={m.hp<=0}>{m.name} · Lv{m.level}{m.hp<=0?' · hồi sinh':''}</option>)}</select>{selected&&<><strong>{selected.name}</strong><progress value={selected.hp} max={selected.max_hp}/><span>{selected.hp}/{selected.max_hp} HP{selected.airborne?' · Quái trên không':''}</span><button onClick={()=>sky.go(selected.x,selected.y,selected.z+1.4)}>Bay đến mục tiêu</button></>}</div>
+  <div className={`sky-target-list ${selected?.boss?'sky-boss-card':''}`}><label htmlFor="sky-target">Mục tiêu</label><select id="sky-target" value={sky.target??''} onChange={e=>sky.setTarget(e.target.value||null)}><option value="">Chọn quái</option>{sky.monsters.map(m=><option key={m.id} value={m.id} disabled={m.hp<=0}>{m.name} · Lv{m.level}{m.hp<=0?' · hồi sinh':''}</option>)}</select>{selected&&(selected.boss?<BossDetails mob={selected} sky={sky}/>:<><strong>{selected.name}</strong><progress value={selected.hp} max={selected.max_hp}/><span>{selected.hp}/{selected.max_hp} HP{selected.airborne?' · Quái trên không':''}</span><button onClick={()=>sky.go(selected.x,selected.y,selected.z+1.4)}>Bay đến mục tiêu</button></>)}</div>
   {sky.receipt?.event&&<div key={sky.receipt.at} className="sky-event" role="status">{sky.receipt.event}</div>}
+  {!!sky.receipt?.reflected&&<div key={`reflect-${sky.receipt.at}`} className="sky-reflected" role="status">-{sky.receipt.reflected} PHẢN{sky.receipt.reflect_ratio?` · ${sky.receipt.reflect_ratio}%`:''}</div>}
   <div className="sky-flight-controls"><button onClick={sky.fly}>{sky.flying?'Hạ ván · F':'Bay · F'}</button>{sky.flying&&<><button aria-label="Bay lên" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);sky.vertical.current=1;}} onPointerUp={()=>{sky.vertical.current=0;}} onPointerCancel={()=>{sky.vertical.current=0;}}>▲</button><button aria-label="Bay xuống" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);sky.vertical.current=-1;}} onPointerUp={()=>{sky.vertical.current=0;}} onPointerCancel={()=>{sky.vertical.current=0;}}>▼</button></>}</div>
   <div className="sky-skills">{cls.skills.map((s,i)=><SkillButton key={s} sky={sky} index={i} name={s}/>)}</div>
   {p.hp<=0&&<div className="sky-modal-shade"><div className="sky-modal" role="dialog" aria-label="Hồi sinh"><h2>Bạn đã gục ngã</h2><p>Giữ nguyên EXP, Penya và trang bị. Trở lại Quảng trường để hồi phục.</p><Button disabled={sky.busy} onClick={()=>void sky.act('revive')}>Hồi sinh tại Quảng trường</Button></div></div>}

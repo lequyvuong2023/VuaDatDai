@@ -1,5 +1,11 @@
 # Roadmap
 
+## Boss chung và tranh đoạt theo sát thương
+- [x] Boss chung 7.200 HP, thêm 65% HP nền cho mỗi người/bot tham gia sau người đầu; giữ nguyên kỹ năng, cấp và nhân vật.
+- [x] Bốn chiêu có báo trước; Bùng Nổ ở 70%/35%, bất tử và phản 55–85% trong 3,5–4,5 giây, sau đó Cuồng Nộ.
+- [x] Sát thương thực tế, đổi chủ thời gian thực, Top 3 và toàn bộ thưởng chỉ cho chủ sở hữu lúc Boss chết.
+- [x] 79 kiểm thử đạt, typecheck/build OK; tài khoản thử bay tới và gây sát thương thật, Top 3 cập nhật ở 740×360/844×390. Khiên/số phản/chùm đạn nghiệm thu hình bằng dữ liệu mô phỏng; chưa đánh một trận thật tới 70%/35% hoặc thử hai điện thoại thật.
+
 ## Tái cấu trúc giao diện theo mẫu game mobile
 - [x] Quy chuẩn mới: chỉ xét và thử màn hình ngang 740×360, 844×390; không làm kiểm thử riêng cho màn hình dọc.
 - [x] Khung cửa sổ dùng chung: nhân vật 3D đang mặc đồ luôn hiển thị, ô trang bị quanh người, nút bong bóng chuyển Nhân vật/Túi đồ/Lò rèn; không đổi giao dịch rèn/mặc đồ.

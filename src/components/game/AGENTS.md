@@ -14,7 +14,7 @@
 - TitleBadge and TitleOrnament share live-titles visual metadata and use-title-motion; ornaments render inside existing canvases, with token colors and no frame-driven React updates. Why: animated titles remain readable, pausable and lightweight.
 
 - SkyScene, Sky equipment and SkyHUD extend the existing City3D canvas and Player; flight adds height to ephemeral broadcasts, never another character or world_zone. Why: one identity and scene preserve all legacy assets.
-- Sky progression uses owner-scoped sky_players/sky_items and locked sky_action receipts; MVP encounters are per-player, not shared bosses. Why: deterministic ownership and no localStorage-minted rewards before party gameplay.
+- Sky progression uses owner-scoped sky_players/sky_items and locked sky_action receipts; Giant Mushpang alone shares sky_bosses/sky_boss_damage, server damage ownership and owner-only kill rewards. Why: ordinary progression stays private while real-time boss contests cannot mint damage or loot locally.
 - SkyWeapon/SkyShield render only inside Chibi hand sockets; SkyBoard stays at the feet, and Person owns both local and remote attachments. Why: gear follows limbs without duplicate root weapons.
 - Combat recoil and loot bursts use receipt target and reward only; warning radius matches sky_action and never resolves damage locally. Why: visual feedback cannot invent hits or items.
 - WorldBackdrop batches distant noninteractive silhouettes; paving/venue trims preserve movement planes, portal coordinates and owned plot keys. Why: art improvements must not change world navigation or assets.

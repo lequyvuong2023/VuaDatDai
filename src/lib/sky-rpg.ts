@@ -1,9 +1,11 @@
 /** Client-safe presentation and shared progression rules. Rewards live in sky_action. */
 export type SkyClass = 'vagrant' | 'mercenary' | 'acrobat' | 'magician';
 export type SkyPose = { x: number; y: number; z: number; flying: boolean };
-export type SkyMob = { id: string; name: string; kind: string; x: number; y: number; z: number; level: number; max_hp: number; hp: number; airborne: boolean; boss: boolean; respawn_at?: string; slam_at?: string | null; slam_x?: number; slam_z?: number };
+export type SkyBossAttack = { seq:number; kind:'leap'|'volley'|'zone'|'nova'; started_at:string; at:string; x:number; y:number; z:number; radius:number; resolved:boolean };
+export type SkyDamageRank = { key:string; user_id:string|null; name:string; damage:number; is_bot:boolean };
+export type SkyMob = { id: string; name: string; kind: string; x: number; y: number; z: number; level: number; max_hp: number; hp: number; airborne: boolean; boss: boolean; respawn_at?: string; slam_at?: string | null; slam_x?: number; slam_z?: number; base_hp?:number; cycle?:number; participants?:number; burst_stage?:number; shield_until?:string|null; enraged?:boolean; owner_key?:string|null; owner_name?:string|null; owner_damage?:number; owner_changed_at?:string|null; server_now?:string; attack?:SkyBossAttack|null; top_damage?:SkyDamageRank[] };
 export type SkyState = { user_id: string; level: number; xp: number; class_id: SkyClass; hp: number; penya: number; weapon_plus: number; mount_plus: number; kills: number; boss_kills: number; monsters: SkyMob[]; revision: number; equipped_weapon_id?:string|null; equipped_outfit_id?:string|null; equipped_weapon_key?:string|null; equipped_outfit_key?:string|null; equipment_attack?:number; starter_weapon_plus?:number };
-export type SkyReceipt = { player: SkyState; event?: string; damage?: number; critical?: boolean; target?: string; loot?: string; cost?: number };
+export type SkyReceipt = { player: SkyState; event?: string; damage?: number; reflected?:number; reflect_ratio?:number; critical?: boolean; target?: string; loot?: string; cost?: number; boss?:SkyMob; owner_change?:{changed:boolean;owner_name?:string|null} };
 export const SKY_CLASSES: { id: SkyClass; name: string; icon: string; identity: string; skills: readonly string[] }[] = [
  { id:'vagrant',name:'Tập sự',icon:'⚔',identity:'Khám phá và luyện tập tới cấp 5',skills:['Đánh thường','Trọng kích','Quét kiếm','Hồi phục'] },
  { id:'mercenary',name:'Kiếm sĩ',icon:'🛡',identity:'Kiếm & khiên · cận chiến · đỡ đòn',skills:['Chém kiếm','Trọng kiếm','Lốc kiếm','Khiên hồi phục'] },
@@ -25,6 +27,9 @@ export const weaponAura = (plus:number) => plus>=10?'gold':plus>=6?'purple':plus
 export function islandFloor(x:number,z:number,y:number) { let floor=0;for(const i of SKY_ISLANDS)if(Math.hypot(x-i.x,z-i.z)<i.radius && y>=i.y-0.25)floor=Math.max(floor,i.y);return floor; }
 export function canHit(classId:SkyClass,pose:SkyPose,mob:SkyMob) {return mob.hp>0 && (!mob.airborne||pose.flying) && Math.hypot(pose.x-mob.x,pose.y-mob.y,pose.z-mob.z)<=(classId==='magician'?9:classId==='acrobat'?8:2.8);}
 export function mythicRoll(roll:number) {return roll>=0 && roll<MYTHIC_DROP_CHANCE;}
+export function bossScaledHp(baseHp:number,participants:number) {return Math.round(baseHp*(1+0.65*Math.max(0,participants-1)));}
+export function bossAttackProgress(attack:SkyBossAttack,now:number) {const start=Date.parse(attack.started_at),end=Date.parse(attack.at);if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)return 0;return Math.max(0,Math.min(1,(end-now)/(end-start)));}
+export const SKY_BOSS_ATTACK_NAMES={leap:'NHẢY BỔ',volley:'CHÙM ĐẠN PHÉP',zone:'VÙNG ĐỎ',nova:'SÓNG XUNG KÍCH'} as const;
 
 /** Bound long pauses without making flight speed depend on frame rate. */
 export const skyFrameDelta = (seconds:number) => Math.max(0,Math.min(seconds,0.25));

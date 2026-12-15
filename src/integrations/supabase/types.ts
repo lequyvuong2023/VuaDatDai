@@ -1822,6 +1822,181 @@ export type Database = {
         }
         Relationships: []
       }
+      sky_boss_damage: {
+        Row: {
+          boss_id: string
+          cycle: number
+          damage: number
+          display_name: string
+          is_bot: boolean
+          last_attack_seq: number
+          last_hit_at: string
+          last_seen: string
+          participant_key: string
+          user_id: string | null
+          x: number
+          y: number
+          z: number
+        }
+        ComputedFields: never
+        Insert: {
+          boss_id: string
+          cycle: number
+          damage?: number
+          display_name: string
+          is_bot?: boolean
+          last_attack_seq?: number
+          last_hit_at?: string
+          last_seen?: string
+          participant_key: string
+          user_id?: string | null
+          x?: number
+          y?: number
+          z?: number
+        }
+        Update: {
+          boss_id?: string
+          cycle?: number
+          damage?: number
+          display_name?: string
+          is_bot?: boolean
+          last_attack_seq?: number
+          last_hit_at?: string
+          last_seen?: string
+          participant_key?: string
+          user_id?: string | null
+          x?: number
+          y?: number
+          z?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sky_boss_damage_boss_id_fkey"
+            columns: ["boss_id"]
+            isOneToOne: false
+            referencedRelation: "sky_bosses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sky_boss_damage_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sky_bosses: {
+        Row: {
+          attack_at: string | null
+          attack_kind: string | null
+          attack_radius: number | null
+          attack_resolved: boolean
+          attack_seq: number
+          attack_started_at: string | null
+          attack_x: number | null
+          attack_y: number | null
+          attack_z: number | null
+          base_hp: number
+          burst_stage: number
+          cycle: number
+          enraged: boolean
+          hp: number
+          id: string
+          last_bot_at: string
+          last_move_at: string
+          max_hp: number
+          next_attack_at: string
+          owner_changed_at: string | null
+          owner_damage: number
+          owner_key: string | null
+          owner_name: string | null
+          participants: number
+          respawn_at: string | null
+          revision: number
+          shield_until: string | null
+          updated_at: string
+          x: number
+          y: number
+          z: number
+        }
+        ComputedFields: never
+        Insert: {
+          attack_at?: string | null
+          attack_kind?: string | null
+          attack_radius?: number | null
+          attack_resolved?: boolean
+          attack_seq?: number
+          attack_started_at?: string | null
+          attack_x?: number | null
+          attack_y?: number | null
+          attack_z?: number | null
+          base_hp: number
+          burst_stage?: number
+          cycle?: number
+          enraged?: boolean
+          hp: number
+          id: string
+          last_bot_at?: string
+          last_move_at?: string
+          max_hp: number
+          next_attack_at?: string
+          owner_changed_at?: string | null
+          owner_damage?: number
+          owner_key?: string | null
+          owner_name?: string | null
+          participants?: number
+          respawn_at?: string | null
+          revision?: number
+          shield_until?: string | null
+          updated_at?: string
+          x: number
+          y: number
+          z: number
+        }
+        Update: {
+          attack_at?: string | null
+          attack_kind?: string | null
+          attack_radius?: number | null
+          attack_resolved?: boolean
+          attack_seq?: number
+          attack_started_at?: string | null
+          attack_x?: number | null
+          attack_y?: number | null
+          attack_z?: number | null
+          base_hp?: number
+          burst_stage?: number
+          cycle?: number
+          enraged?: boolean
+          hp?: number
+          id?: string
+          last_bot_at?: string
+          last_move_at?: string
+          max_hp?: number
+          next_attack_at?: string
+          owner_changed_at?: string | null
+          owner_damage?: number
+          owner_key?: string | null
+          owner_name?: string | null
+          participants?: number
+          respawn_at?: string | null
+          revision?: number
+          shield_until?: string | null
+          updated_at?: string
+          x?: number
+          y?: number
+          z?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sky_bosses_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "sky_monster_catalog"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sky_equipment_catalog: {
         Row: {
           attack: number
@@ -2812,6 +2987,24 @@ export type Database = {
         }
         Returns: Json
       }
+      sky_boss_check_burst: { Args: { _boss_id: string }; Returns: number }
+      sky_boss_grant: { Args: { _user: string }; Returns: Json }
+      sky_boss_player_hit: {
+        Args: { _attempt: number; _boss_id: string; _user: string }
+        Returns: Json
+      }
+      sky_boss_refresh_owner: { Args: { _boss_id: string }; Returns: Json }
+      sky_boss_tick: {
+        Args: {
+          _boss_id: string
+          _user: string
+          _x: number
+          _y: number
+          _z: number
+        }
+        Returns: Json
+      }
+      sky_boss_view: { Args: { _id: string }; Returns: Json }
       sky_equipment_action: {
         Args: { _action: string; _item?: string; _slot?: string }
         Returns: Json
