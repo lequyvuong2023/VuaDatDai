@@ -575,6 +575,20 @@
       "when": 1797322234826,
       "tag": "0081_boss_arena_leash_and_individual_damage_reset",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1797323053905,
+      "tag": "0082_fix_boss_damage_argument_types",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1797323069991,
+      "tag": "0083_dismantle_equipment_for_forge_stones",
+      "breakpoints": true
     }
   ]
 }

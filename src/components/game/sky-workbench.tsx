@@ -12,7 +12,9 @@ import {
   Shield,
   Check,
   ChevronRight,
+  Scissors,
 } from "lucide-react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { SkyController } from "@/hooks/use-sky-rpg";
 import { SKY_CLASSES, upgradeCost, flightSpeed, weaponAura } from "@/lib/sky-rpg";
@@ -22,6 +24,8 @@ import {
   equipmentStats,
   forgeChance,
   forgeStones,
+  dismantleStones,
+  type DismantleReceipt,
   rarityName,
   starterName,
   type ForgeReceipt,
@@ -52,6 +56,7 @@ export function SkyWorkbench({ sky, look }: { sky: SkyController; look: Look }) 
   const [running, setRunning] = useState(false),
     [animationDone, setAnimationDone] = useState(false),
     [result, setResult] = useState<ForgeReceipt | null>(null);
+  const [splitting, setSplitting] = useState<SkyItem | null>(null);
   const request = useRef<{ id: string; plus: number; item: string | null; target: string } | null>(null);
   const isAdmin = useQuery({queryKey:["equipmentAdmin",sky.user],queryFn:async()=>{const {data,error}=await supabase.rpc("has_role",{_user_id:sky.user,_role:"admin"});if(error)throw error;return data;}});
   const inventory = useInfiniteQuery({
@@ -124,7 +129,22 @@ export function SkyWorkbench({ sky, look }: { sky: SkyController; look: Look }) 
       void qc.invalidateQueries({ queryKey: ["skyInventory", sky.user] });
     },
   });
-  const pending = forge.isPending || equipment.isPending || running;
+  const dismantle = useMutation({
+    mutationFn: async (item: SkyItem) => {
+      const { data, error } = await supabase.rpc("sky_dismantle", { _item: item.id, _expected_plus: item.upgrade_plus });
+      if (error) throw error;
+      return data as unknown as DismantleReceipt;
+    },
+    onSuccess: (r) => {
+      // The receipt carries the recalculated player; the bag and stone count refetch from it.
+      sky.acceptReceipt(r);
+      setSelected(null);
+      setSplitting(null);
+      toast.success(r.stones > 0 ? `Đã tách ${r.name} +${r.plus} · Nhận ${r.stones} Đá Rèn Cự Nhân` : `Đã tách ${r.name} · Không hoàn đá`);
+    },
+    onError: () => setSplitting(null),
+  });
+  const pending = forge.isPending || equipment.isPending || dismantle.isPending || running;
   useEffect(() => {
     if (!running) return;
     // Some mobile browsers suppress SVG animation events; the receipt remains authoritative.
@@ -196,7 +216,7 @@ export function SkyWorkbench({ sky, look }: { sky: SkyController; look: Look }) 
       selected && choose?.slot === "weapon"
         ? equipmentStats(p, choose.attack, selected.upgrade_plus).cp - current.cp
         : 0;
-  const error = forge.error ?? equipment.error;
+  const error = forge.error ?? equipment.error ?? dismantle.error;
   const equippedSlots = [
     {
       slot: "weapon",
@@ -221,6 +241,7 @@ export function SkyWorkbench({ sky, look }: { sky: SkyController; look: Look }) 
     },
   ] as const;
   const wearingSelected = selected && (p.equipped_weapon_id === selected.id || p.equipped_outfit_id === selected.id || Object.values(worn).some(i => i?.id === selected.id));
+  const wearingSplit = !!splitting && (p.equipped_weapon_id === splitting.id || p.equipped_outfit_id === splitting.id || Object.values(worn).some(i => i?.id === splitting.id));
   const selectedSlot = choose?.slot === "ring" ? "ring1" : choose?.slot;
   const comparison = Object.entries(worn).find(([slot]) => slot === selectedSlot)?.[1];
   const [showSets, setShowSets] = useState(false);
@@ -425,6 +446,11 @@ export function SkyWorkbench({ sky, look }: { sky: SkyController; look: Look }) 
                         <button disabled={pending || !!selected.listing_id} onClick={() => equipment.mutate({ action: selected.locked ? "unlock" : "lock", item: selected.id })}>
                           {selected.locked ? <UnlockKeyhole size={17} /> : <LockKeyhole size={17} />} {selected.locked ? "Mở khóa đồ" : "Khóa đồ"}
                         </button>
+                        {choose && choose.slot !== "material" && (
+                          <button className="sky-split-button" disabled={pending || !!selected.listing_id || selected.locked} onClick={() => setSplitting(selected)}>
+                            <Scissors size={17} /> {selected.locked ? "Mở khóa để tách" : "Tách trang bị"}
+                          </button>
+                        )}
                       </div>
                     </>
                   ) : <div className="sky-bag-empty"><Backpack size={28} /><p>Chạm một món để so sánh và trang bị.</p></div>}
@@ -459,6 +485,24 @@ export function SkyWorkbench({ sky, look }: { sky: SkyController; look: Look }) 
               </section>
             )}
           </main>
+
+          {splitting && (
+            <div className="sky-split-shade" onClick={() => { if (!dismantle.isPending) setSplitting(null); }} onKeyDown={(e) => { if (e.key === "Escape" && !dismantle.isPending) { e.stopPropagation(); setSplitting(null); } }}>
+              <div className="sky-split-confirm" role="alertdialog" aria-modal="true" aria-label="Xác nhận tách trang bị" onClick={(e) => e.stopPropagation()}>
+                <SkyItemArt itemKey={splitting.item_key} classId={p.class_id} />
+                <div>
+                  <h3>Xác nhận tách {splitting.name}{splitting.upgrade_plus ? ` +${splitting.upgrade_plus}` : ""} để nhận lại {dismantleStones(splitting.upgrade_plus)} Đá Rèn Cự Nhân?</h3>
+                  <p>{dismantleStones(splitting.upgrade_plus) > 0 ? "Mỗi cấp hiện tại hoàn 1 viên. Đá đã mất do rèn thất bại không được hoàn." : "Trang bị +0 không hoàn đá."} Món đồ sẽ biến mất vĩnh viễn{wearingSplit ? " và được tháo khỏi nhân vật" : ""}.</p>
+                </div>
+                <footer>
+                  <button autoFocus disabled={dismantle.isPending} onClick={() => setSplitting(null)}>Hủy</button>
+                  <button className="sky-split-accept" disabled={dismantle.isPending} onClick={() => dismantle.mutate(splitting)}>
+                    <Scissors size={17} /> {dismantle.isPending ? "Đang tách…" : `Tách · Nhận ${dismantleStones(splitting.upgrade_plus)} đá`}
+                  </button>
+                </footer>
+              </div>
+            </div>
+          )}
 
           <nav className="sky-workbench-tabs" aria-label="Xưởng trang bị">
             {([

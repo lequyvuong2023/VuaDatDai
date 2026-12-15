@@ -64,3 +64,4 @@ use the editor.
 
 - Equipment stats use immutable typed arrays and equipment-stats.ts arithmetic: sum flats, then multiply additive percentages. SQL sky_calculate_total_stats mirrors it; authoritative receipts are read after recalculation triggers. Why: previews and combat stay consistent without mutating items or stale equip/forge totals.
 - Sky armor/jewelry uses owner-scoped sky_gear, legacy item IDs remain valid, and only authenticated admins can edit their own unlisted/unlocked attributes. Why: dynamic gear and set bonuses must not bypass market reservations or mint player-controlled combat strength.
+- Dismantling uses sky_dismantle with an expected level; the refund rule lives only in sky_dismantle_stones (mirrored by dismantleStones) and the item is unequipped before it is consumed. Why: ownership guards refuse consuming worn items, and one rule keeps the confirmation and the refund identical.

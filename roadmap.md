@@ -171,3 +171,8 @@
 - [x] Gục ngã / rời vùng / về sảnh chỉ xóa sát thương của người đó; đấu trường trống hoặc 10 giây không ai đánh thì đặt lại toàn bộ.
 - [x] 13 kiểm thử SQL + 4 kiểm thử phía người chơi; nghiệm thu 844×390 bằng tài khoản thử (ngoài vùng, bị chặn, vào vùng).
 - [ ] Nghiệm thu nhiều người thật cùng lúc (gục ngã và đổi chủ trên hai điện thoại) — cần thiết bị. Bán kính 12m và 10 giây là giá trị tạm.
+
+## Sửa lỗi và Tách trang bị
+- [x] Sửa lỗi "function sky_gear_damage(...) does not exist" khiến không đánh được Boss/quái tại đảo; thử thật bằng tài khoản thử: gây 28 sát thương và nhận đòn Boss, không còn lỗi.
+- [x] Tách trang bị: hoàn đá 1 cấp = 1 viên (người dùng đã chốt, kể cả +1 đến +3), tự tháo đồ đang mặc, hộp xác nhận, thông báo nhận đá; 8 kiểm thử SQL, giao diện thử ở 844×390 và 740×360 bằng món mẫu (không đụng đồ thật).
+- [ ] Tách một món thật đang mặc trên điện thoại thật — luật đã qua kiểm thử tự động, chưa thao tác bằng món thật trong game.

@@ -3181,6 +3181,11 @@ export type Database = {
         Args: { _resist: number; _roll: number }
         Returns: boolean
       }
+      sky_dismantle: {
+        Args: { _expected_plus: number; _item: string }
+        Returns: Json
+      }
+      sky_dismantle_stones: { Args: { _plus: number }; Returns: number }
       sky_edit_attributes: {
         Args: { _item: string; _stats: Json }
         Returns: Json
@@ -3204,16 +3209,27 @@ export type Database = {
         Args: { _action: string; _item?: string; _slot?: string }
         Returns: Json
       }
-      sky_gear_damage: {
-        Args: {
-          _defense: number
-          _dodge: number
-          _penetration: number
-          _raw: number
-          _roll: number
-        }
-        Returns: number
-      }
+      sky_gear_damage:
+        | {
+            Args: {
+              _defense: number
+              _dodge: number
+              _penetration: number
+              _raw: number
+              _roll: number
+            }
+            Returns: number
+          }
+        | {
+            Args: {
+              _defense: number
+              _dodge: number
+              _penetration: number
+              _raw: number
+              _roll: number
+            }
+            Returns: number
+          }
       sky_gear_drop: {
         Args: { _boss: boolean; _user: string }
         Returns: string

@@ -61,6 +61,19 @@ export function forgeChance(plus: number) {
 export function forgeStones(plus: number) {
   return plus < 3 ? 0 : plus < 6 ? 1 : plus < 9 ? 2 : 3;
 }
+/** Stones returned when an item is dismantled: one per current level, never the stones lost to failures. */
+export function dismantleStones(plus: number) {
+  return Math.max(0, Math.min(10, Math.trunc(plus) || 0));
+}
+export type DismantleReceipt = {
+  player: SkyState;
+  event: string;
+  item_id: string;
+  name: string;
+  plus: number;
+  stones: number;
+  unequipped: boolean;
+};
 export function forgeNext(plus: number, success: boolean) {
   return Math.max(0, Math.min(10, plus + (success ? 1 : -1)));
 }
