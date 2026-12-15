@@ -92,6 +92,13 @@ function BossShield({scale}:{scale:number}){
   <mesh rotation={[0,Math.PI/2,0]}><torusGeometry args={[scale*0.74,0.025,8,48]}/><meshBasicMaterial color={C.purple}/></mesh>
  </group>;
 }
+function BossArenaRing({mob,inside}:{mob:SkyMob;inside:boolean}){
+ const arena=mob.arena!;
+ return <group position={[arena.x,arena.y+0.03,arena.z]}>
+  <mesh rotation={[-Math.PI/2,0,0]}><ringGeometry args={[arena.radius-0.14,arena.radius,96]}/><meshBasicMaterial color={inside?C.gold:C.red} transparent opacity={0.85} depthWrite={false}/></mesh>
+  <mesh rotation={[-Math.PI/2,0,0]}><ringGeometry args={[arena.radius-0.9,arena.radius-0.14,96]}/><meshBasicMaterial color={inside?C.gold:C.red} transparent opacity={0.14} depthWrite={false}/></mesh>
+ </group>;
+}
 function BossTelegraph({mob,sky}:{mob:SkyMob;sky:SkyController}){
  const fill=useRef<THREE.MeshBasicMaterial>(null),sweep=useRef<THREE.Mesh>(null),label=useRef<HTMLSpanElement>(null),projectiles=useRef<THREE.Group>(null);
  const attack=mob.attack!;
@@ -132,6 +139,7 @@ export function SkyScene({sky,onEnter}:{sky:SkyController;onEnter:()=>void}){
  return <>
   {SKY_ISLANDS.map(i=><Island key={i.name} i={i}/>)}
   {sky.enabled&&sky.monsters.map(m=><Monster key={m.id} mob={m} sky={sky}/>)}
+  {sky.enabled&&sky.boss?.arena&&<BossArenaRing mob={sky.boss} inside={sky.inArena}/>}
   {sky.enabled&&sky.monsters.filter(m=>m.boss&&m.hp>0&&m.attack&&Date.parse(m.attack.at)>Date.now()+sky.clockOffset).map(m=><BossTelegraph key={`${m.id}-${m.attack?.seq}`} mob={m} sky={sky}/>) }
   <group position={[-3,0,0]}><mesh position={[0,0.17,0]}><cylinderGeometry args={[0.65,0.8,0.34,8]}/><meshStandardMaterial color={C.rock}/></mesh><mesh position={[0,0.8,0]}><octahedronGeometry args={[0.4,0]}/><meshStandardMaterial color={C.crystal} emissive={C.crystal} emissiveIntensity={0.8}/></mesh><Sparkles count={14} scale={[1.5,2,1.5]} color={C.crystal} size={2} speed={0.4}/>{!sky.enabled&&<Html position={[0,1.3,0]} center><button className="sky-monster-label" onClick={onEnter}>✦ Phiêu lưu Thiên Mạch</button></Html>}</group>
   {sky.enabled&&<><DamageNumber sky={sky}/><PkDamageNumber sky={sky}/><LootBurst sky={sky}/></>}

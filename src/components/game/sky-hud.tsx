@@ -1,6 +1,6 @@
 import { useEffect,useState, type CSSProperties } from 'react';
 import { Button } from '@/components/ui/button';
-import { SKY_CLASSES,SKY_ISLANDS,SKY_SKILL_COOLDOWNS,skyMaxHp,skyPlayerMaxHp,skyControl,skyRespawnRemaining,xpForLevel,type SkyMob } from '@/lib/sky-rpg';
+import { SKY_CLASSES,SKY_ISLANDS,SKY_SKILL_COOLDOWNS,skyMaxHp,skyPlayerMaxHp,skyControl,skyRespawnRemaining,xpForLevel,arenaEntryPoint,bossResetRemaining,type SkyMob } from '@/lib/sky-rpg';
 import type { SkyController } from '@/hooks/use-sky-rpg';
 import { SkillArt } from './skill-art';
 import { SkyWorkbench } from './sky-workbench';
@@ -24,15 +24,16 @@ function BossDetails({mob,sky}:{mob:SkyMob;sky:SkyController}){
  const [now,setNow]=useState(Date.now());
  useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),100);return()=>clearInterval(t);},[]);
  const serverNow=now+sky.clockOffset,shield=mob.shield_until?Math.max(0,Date.parse(mob.shield_until)-serverNow):0;
- const bossDistance=Math.hypot(sky.location.x-mob.x,sky.location.y-mob.y,sky.location.z-mob.z);
+ const resetIn=mob.hp>0?bossResetRemaining(mob,serverNow):null;
  return <>
   <strong>♛ {mob.name}{mob.enraged?' · CUỒNG NỘ':''}</strong><progress value={mob.hp} max={mob.max_hp}/>
   <span>{mob.hp.toLocaleString('vi-VN')}/{mob.max_hp.toLocaleString('vi-VN')} HP · {mob.participants??0} người/bot</span>
   {shield>0?<div className="sky-boss-shield-status">◈ BẤT TỬ · PHẢN 55–85% · {(shield/1000).toFixed(1)}s</div>:mob.enraged?<div className="sky-boss-enraged">🔥 Nhanh và đau hơn · hồi chiêu ngắn</div>:null}
+  {mob.hp>0&&<div className="sky-boss-arena" data-inside={sky.inArena} role="status">{sky.inArena?<>◎ Trong Đấu trường · Sát thương của bạn: <b>{sky.myBossDamage.toLocaleString('vi-VN')}</b></>:<>⛔ Ngoài Đấu trường — vào để gây sát thương</>}{resetIn!==null&&resetIn<=5&&<small> · Boss hồi đầy sau {resetIn}s nếu không ai đánh</small>}</div>}
   {mob.owner_name&&<div className="sky-boss-owner" aria-live="polite">👑 Đang sở hữu Boss: <b>{mob.owner_name}</b> ({(mob.owner_damage??0).toLocaleString('vi-VN')})</div>}
   {!!mob.top_damage?.length&&<ol className="sky-boss-top">{mob.top_damage.map((d,i)=><li key={d.key}><span>{i+1}. {d.name}</span><b>{d.damage.toLocaleString('vi-VN')}</b></li>)}</ol>}
   <div className="sky-boss-pk"><strong>⚔ PK TỰ ĐỘNG</strong><div className="sky-boss-hunters">{(mob.hunters??[]).filter(h=>h.user_id!==sky.user).map(h=><button key={h.user_id} disabled={h.hp<=0} aria-pressed={sky.pkTarget===h.user_id} onClick={()=>{sky.setTarget(mob.id);sky.setPkTarget(sky.pkTarget===h.user_id?null:h.user_id);}}><span>⚔ {h.name} · Cấp {h.level}</span><b>{h.hp>0?`${h.hp} HP`:'Đã gục'}</b></button>)}</div>{sky.pkTarget&&<small>Đang khóa mục tiêu PK — chạm lại tên để chỉ đánh Boss</small>}</div>
-  {bossDistance>16&&<button onClick={()=>sky.go(mob.x,mob.y,mob.z+2.4)}>Bay đến Boss</button>}
+  {!sky.inArena&&mob.arena&&<button onClick={()=>{const p=arenaEntryPoint(mob.arena!,mob);sky.go(p.x,p.y,p.z);}}>Vào Đấu trường Boss</button>}
  </>;
 }
 function RespawnDialog({sky}:{sky:SkyController}){

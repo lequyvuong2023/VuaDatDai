@@ -568,6 +568,13 @@
       "when": 1797321256776,
       "tag": "0080_refresh_equipment_stats_in_receipts",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1797322234826,
+      "tag": "0081_boss_arena_leash_and_individual_damage_reset",
+      "breakpoints": true
     }
   ]
 }

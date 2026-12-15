@@ -454,6 +454,9 @@ html:has(.game-shell), html:has(.game-shell) body { overscroll-behavior: none; o
 .sky-boss-warning { color: var(--rpg-paper); background: var(--rpg-ink); border: 2px solid var(--rpg-hp); border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 900; white-space: nowrap; }
 .sky-target-list.sky-boss-card { padding: 8px; border: 1px solid var(--rpg-gold); border-radius: 12px; background: var(--rpg-panel); pointer-events: auto; box-shadow: 0 4px 18px color-mix(in srgb,var(--rpg-ink) 60%,transparent); }
 .sky-boss-owner { padding: 5px 6px; border-left: 3px solid var(--rpg-gold); border-radius: 4px; color: var(--rpg-gold); background: color-mix(in srgb,var(--rpg-gold) 10%,var(--rpg-ink)); font-size: 10px; line-height: 1.35; }
+.sky-boss-arena { padding: 4px 6px; border-left: 3px solid var(--rpg-gold); border-radius: 4px; color: var(--rpg-paper); background: color-mix(in srgb,var(--rpg-gold) 8%,var(--rpg-ink)); font-size: 10px; line-height: 1.35; }
+.sky-boss-arena[data-inside=false] { border-left-color: var(--rpg-hp); color: var(--rpg-hp); font-weight: 900; }
+.sky-boss-arena b { color: var(--rpg-gold); }.sky-boss-arena small { color: var(--rpg-hp); font-size: 9px; }
 .sky-boss-shield-status { color: var(--rpg-line); font-weight: 900; font-size: 10px; animation: sky-shield-pulse .55s ease-in-out infinite alternate; }
 .sky-boss-enraged { color: var(--rpg-hp); font-weight: 900; font-size: 10px; }
 .sky-boss-top { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: 10px; }

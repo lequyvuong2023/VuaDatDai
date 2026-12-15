@@ -164,3 +164,10 @@
 - [x] Kiểm thử SQL cô lập và mẫu giao diện 740×360, 844×390, 1280×1800: mua/xác nhận/đăng/hủy/đề nghị riêng/lịch sử; mở chợ công khai/riêng bằng phiên thật, không tiêu tài sản người chơi.
 - [x] Người dùng chốt Penya và đồ đổi tiền; không đổi vật phẩm hai chiều trong đợt này.
 - [ ] Nghiệm thu giao dịch đồng thời giữa hai điện thoại thật và bàn phím/độ mượt trên thiết bị thật — cần thiết bị, chưa khẳng định đã đạt.
+
+## Đấu trường Boss và bảng sát thương cá nhân
+- [x] Đấu trường bán kính 12m quanh điểm xuất hiện; Boss ra ngoài thì về chỗ, đầy máu, xóa bảng.
+- [x] Chỉ người trong đấu trường gây sát thương; ngoài vùng có thông báo và nút "Vào Đấu trường Boss".
+- [x] Gục ngã / rời vùng / về sảnh chỉ xóa sát thương của người đó; đấu trường trống hoặc 10 giây không ai đánh thì đặt lại toàn bộ.
+- [x] 13 kiểm thử SQL + 4 kiểm thử phía người chơi; nghiệm thu 844×390 bằng tài khoản thử (ngoài vùng, bị chặn, vào vùng).
+- [ ] Nghiệm thu nhiều người thật cùng lúc (gục ngã và đổi chủ trên hai điện thoại) — cần thiết bị. Bán kính 12m và 10 giây là giá trị tạm.

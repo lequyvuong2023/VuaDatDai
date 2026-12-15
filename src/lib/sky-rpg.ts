@@ -3,8 +3,9 @@ export type SkyClass = 'vagrant' | 'mercenary' | 'acrobat' | 'magician';
 export type SkyPose = { x: number; y: number; z: number; flying: boolean };
 export type SkyBossAttack = { seq:number; kind:'leap'|'volley'|'zone'|'nova'; started_at:string; at:string; x:number; y:number; z:number; radius:number; resolved:boolean };
 export type SkyDamageRank = { key:string; user_id:string|null; name:string; damage:number; is_bot:boolean };
+export type SkyArena = { x:number; y:number; z:number; radius:number; height:number };
 export type SkyHunter = { user_id:string; name:string; x:number; y:number; z:number; hp:number; level:number; class_id:SkyClass };
-export type SkyMob = { id: string; name: string; kind: string; x: number; y: number; z: number; level: number; max_hp: number; hp: number; airborne: boolean; boss: boolean; respawn_at?: string; slam_at?: string | null; slam_x?: number; slam_z?: number; base_hp?:number; cycle?:number; participants?:number; burst_stage?:number; shield_until?:string|null; enraged?:boolean; owner_key?:string|null; owner_name?:string|null; owner_damage?:number; owner_changed_at?:string|null; server_now?:string; attack?:SkyBossAttack|null; top_damage?:SkyDamageRank[]; hunters?:SkyHunter[] };
+export type SkyMob = { id: string; name: string; kind: string; x: number; y: number; z: number; level: number; max_hp: number; hp: number; airborne: boolean; boss: boolean; respawn_at?: string; slam_at?: string | null; slam_x?: number; slam_z?: number; base_hp?:number; cycle?:number; participants?:number; burst_stage?:number; shield_until?:string|null; enraged?:boolean; owner_key?:string|null; owner_name?:string|null; owner_damage?:number; owner_changed_at?:string|null; server_now?:string; attack?:SkyBossAttack|null; top_damage?:SkyDamageRank[]; hunters?:SkyHunter[]; arena?:SkyArena; last_damage_at?:string|null; combat_timeout_ms?:number; damage_by_player?:Record<string,number> };
 export type SkyState = { user_id: string; level: number; xp: number; class_id: SkyClass; hp: number; penya: number; weapon_plus: number; mount_plus: number; kills: number; boss_kills: number; monsters: SkyMob[]; revision: number; equipped_weapon_id?:string|null; equipped_outfit_id?:string|null; equipped_weapon_key?:string|null; equipped_outfit_key?:string|null; equipment_attack?:number; starter_weapon_plus?:number; downed_at?:string|null; gear_stats?: import('./sky-equipment').GearStats; total_stats?: Partial<import('./equipment-stats').CharacterStats>; control_kind?: string|null; control_until?: string|null };
 export type SkyReceipt = { player: SkyState; event?: string; damage?: number; reflected?:number; reflect_ratio?:number; critical?: boolean; target?: string; loot?: string; cost?: number; boss?:SkyMob; owner_change?:{changed:boolean;owner_name?:string|null}; pk_damage?:number; pk_target?:string; pk_target_name?:string; pk_victim_hp?:number; pk_taken?:number };
 export const SKY_CLASSES: { id: SkyClass; name: string; icon: string; identity: string; skills: readonly string[] }[] = [
@@ -30,6 +31,14 @@ export function canHit(classId:SkyClass,pose:SkyPose,mob:SkyMob) {return mob.hp>
 export function mythicRoll(roll:number) {return roll>=0 && roll<MYTHIC_DROP_CHANCE;}
 export function bossScaledHp(baseHp:number,participants:number) {return Math.round(baseHp*(1+0.65*Math.max(0,participants-1)));}
 export function bossAttackProgress(attack:SkyBossAttack,now:number) {const start=Date.parse(attack.started_at),end=Date.parse(attack.at);if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)return 0;return Math.max(0,Math.min(1,(end-now)/(end-start)));}
+export const BOSS_ARENA_BLOCKED='Hãy vào Đấu trường Boss để gây sát thương';
+/** Mirrors sky_boss_in_arena: a cylinder around the Boss spawn point. The server stays authoritative. */
+export function inBossArena(arena:SkyArena|null|undefined,pose:Pick<SkyPose,'x'|'y'|'z'>) {return !!arena&&Math.hypot(pose.x-arena.x,pose.z-arena.z)<=arena.radius&&Math.abs(pose.y-arena.y)<=arena.height;}
+/** Seconds left before an untouched Boss resets, or null when no fight is running. */
+export function bossResetRemaining(mob:Pick<SkyMob,'last_damage_at'|'combat_timeout_ms'|'shield_until'>,now:number) {if(!mob.last_damage_at||mob.shield_until)return null;const end=Date.parse(mob.last_damage_at)+(mob.combat_timeout_ms??10000);return Number.isFinite(end)?Math.max(0,Math.ceil((end-now)/1000)):null;}
+export const bossDamageOf=(mob:Pick<SkyMob,'damage_by_player'>|null|undefined,user:string)=>mob?.damage_by_player?.[`user:${user}`]??0;
+/** A point just inside the arena next to the Boss, for the "enter arena" shortcut. */
+export function arenaEntryPoint(arena:SkyArena,mob:Pick<SkyMob,'x'|'z'>) {const dx=arena.x-mob.x,dz=arena.z-mob.z,len=Math.hypot(dx,dz);return len<0.1?{x:arena.x,y:arena.y,z:arena.z+2.4}:{x:mob.x+dx/len*Math.min(2.4,len),y:arena.y,z:mob.z+dz/len*Math.min(2.4,len)};}
 export const SKY_BOSS_ATTACK_NAMES={leap:'NHẢY BỔ',volley:'CHÙM ĐẠN PHÉP',zone:'VÙNG ĐỎ',nova:'SÓNG XUNG KÍCH'} as const;
 
 /** Bound long pauses without making flight speed depend on frame rate. */

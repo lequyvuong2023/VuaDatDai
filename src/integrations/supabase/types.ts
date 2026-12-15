@@ -1888,6 +1888,8 @@ export type Database = {
       }
       sky_bosses: {
         Row: {
+          arena_height: number
+          arena_radius: number
           attack_at: string | null
           attack_kind: string | null
           attack_radius: number | null
@@ -1904,6 +1906,7 @@ export type Database = {
           hp: number
           id: string
           last_bot_at: string
+          last_damage_at: string | null
           last_move_at: string
           max_hp: number
           next_attack_at: string
@@ -1922,6 +1925,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          arena_height?: number
+          arena_radius?: number
           attack_at?: string | null
           attack_kind?: string | null
           attack_radius?: number | null
@@ -1938,6 +1943,7 @@ export type Database = {
           hp: number
           id: string
           last_bot_at?: string
+          last_damage_at?: string | null
           last_move_at?: string
           max_hp: number
           next_attack_at?: string
@@ -1955,6 +1961,8 @@ export type Database = {
           z: number
         }
         Update: {
+          arena_height?: number
+          arena_radius?: number
           attack_at?: string | null
           attack_kind?: string | null
           attack_radius?: number | null
@@ -1971,6 +1979,7 @@ export type Database = {
           hp?: number
           id?: string
           last_bot_at?: string
+          last_damage_at?: string | null
           last_move_at?: string
           max_hp?: number
           next_attack_at?: string
@@ -3136,12 +3145,23 @@ export type Database = {
         Returns: boolean
       }
       sky_boss_check_burst: { Args: { _boss_id: string }; Returns: number }
+      sky_boss_drop_player: {
+        Args: { _boss_id: string; _user: string }
+        Returns: boolean
+      }
       sky_boss_grant: { Args: { _user: string }; Returns: Json }
+      sky_boss_in_arena: {
+        Args: { _boss_id: string; _x: number; _y: number; _z: number }
+        Returns: boolean
+      }
+      sky_boss_leash: { Args: { _boss_id: string }; Returns: string }
+      sky_boss_leave: { Args: Record<PropertyKey, never>; Returns: Json }
       sky_boss_player_hit: {
         Args: { _attempt: number; _boss_id: string; _user: string }
         Returns: Json
       }
       sky_boss_refresh_owner: { Args: { _boss_id: string }; Returns: Json }
+      sky_boss_reset: { Args: { _boss_id: string }; Returns: undefined }
       sky_boss_tick: {
         Args: {
           _boss_id: string
