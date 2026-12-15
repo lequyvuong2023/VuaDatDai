@@ -1918,6 +1918,7 @@ export type Database = {
           respawn_at: string | null
           revision: number
           shield_until: string | null
+          target_key: string | null
           updated_at: string
           x: number
           y: number
@@ -1955,6 +1956,7 @@ export type Database = {
           respawn_at?: string | null
           revision?: number
           shield_until?: string | null
+          target_key?: string | null
           updated_at?: string
           x: number
           y: number
@@ -1991,6 +1993,7 @@ export type Database = {
           respawn_at?: string | null
           revision?: number
           shield_until?: string | null
+          target_key?: string | null
           updated_at?: string
           x?: number
           y?: number
@@ -2270,14 +2273,17 @@ export type Database = {
       }
       sky_monster_catalog: {
         Row: {
+          aggro: number
           airborne: boolean
           boss: boolean
           id: string
           kind: string
+          leash: number
           level: number
           max_hp: number
           name: string
           penya: number
+          speed: number
           x: number
           xp: number
           y: number
@@ -2285,28 +2291,34 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          aggro?: number
           airborne?: boolean
           boss?: boolean
           id: string
           kind: string
+          leash?: number
           level: number
           max_hp: number
           name: string
           penya: number
+          speed?: number
           x: number
           xp: number
           y: number
           z: number
         }
         Update: {
+          aggro?: number
           airborne?: boolean
           boss?: boolean
           id?: string
           kind?: string
+          leash?: number
           level?: number
           max_hp?: number
           name?: string
           penya?: number
+          speed?: number
           x?: number
           xp?: number
           y?: number
@@ -3149,6 +3161,7 @@ export type Database = {
         Args: { _boss_id: string; _user: string }
         Returns: boolean
       }
+      sky_boss_frenzy: { Args: { _hp: number; _max: number }; Returns: boolean }
       sky_boss_grant: { Args: { _user: string }; Returns: Json }
       sky_boss_in_arena: {
         Args: { _boss_id: string; _x: number; _y: number; _z: number }
@@ -3156,12 +3169,21 @@ export type Database = {
       }
       sky_boss_leash: { Args: { _boss_id: string }; Returns: string }
       sky_boss_leave: { Args: Record<PropertyKey, never>; Returns: Json }
+      sky_boss_pick_attack: {
+        Args: { _boss_id: string; _tx: number; _tz: number }
+        Returns: string
+      }
+      sky_boss_pick_target: { Args: { _boss_id: string }; Returns: string }
       sky_boss_player_hit: {
         Args: { _attempt: number; _boss_id: string; _user: string }
         Returns: Json
       }
       sky_boss_refresh_owner: { Args: { _boss_id: string }; Returns: Json }
       sky_boss_reset: { Args: { _boss_id: string }; Returns: undefined }
+      sky_boss_speed: {
+        Args: { _enraged: boolean; _hp: number; _max: number }
+        Returns: number
+      }
       sky_boss_tick: {
         Args: {
           _boss_id: string
@@ -3275,6 +3297,11 @@ export type Database = {
       }
       sky_market_respond: {
         Args: { _action: string; _expected_price: number; _listing: string }
+        Returns: Json
+      }
+      sky_mob_home: { Args: { _m: Json }; Returns: Json }
+      sky_mob_step: {
+        Args: { _dt: number; _m: Json; _px: number; _py: number; _pz: number }
         Returns: Json
       }
       sky_mythic_roll: { Args: { _roll: number }; Returns: boolean }

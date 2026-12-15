@@ -589,6 +589,13 @@
       "when": 1797323069991,
       "tag": "0083_dismantle_equipment_for_forge_stones",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1797325219521,
+      "tag": "0084_monster_and_boss_behaviour",
+      "breakpoints": true
     }
   ]
 }
