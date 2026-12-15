@@ -4,6 +4,7 @@ import { SKY_CLASSES,SKY_ISLANDS,SKY_SKILL_COOLDOWNS,skyMaxHp,xpForLevel } from 
 import type { SkyController } from '@/hooks/use-sky-rpg';
 import { SkillArt } from './skill-art';
 import { SkyWorkbench } from './sky-workbench';
+import type { Look } from '@/lib/fashion';
 function SkillButton({sky,index,name}:{sky:SkyController;index:number;name:string}){
  const [now,setNow]=useState(0);
  useEffect(()=>{const t=setInterval(()=>setNow(performance.now()),100);return()=>clearInterval(t);},[]);
@@ -18,7 +19,7 @@ function SkillButton({sky,index,name}:{sky:SkyController;index:number;name:strin
   <span className="sky-skill-name">{name}</span>
  </div>;
 }
-export function SkyHUD({sky,onClose}:{sky:SkyController;onClose:()=>void}){
+export function SkyHUD({sky,look,onClose}:{sky:SkyController;look:Look;onClose:()=>void}){
  const p=sky.query.data;
 
  if(!sky.enabled)return null;
@@ -35,7 +36,7 @@ export function SkyHUD({sky,onClose}:{sky:SkyController;onClose:()=>void}){
   <div className="sky-flight-controls"><button onClick={sky.fly}>{sky.flying?'Hạ ván · F':'Bay · F'}</button>{sky.flying&&<><button aria-label="Bay lên" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);sky.vertical.current=1;}} onPointerUp={()=>{sky.vertical.current=0;}} onPointerCancel={()=>{sky.vertical.current=0;}}>▲</button><button aria-label="Bay xuống" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);sky.vertical.current=-1;}} onPointerUp={()=>{sky.vertical.current=0;}} onPointerCancel={()=>{sky.vertical.current=0;}}>▼</button></>}</div>
   <div className="sky-skills">{cls.skills.map((s,i)=><SkillButton key={s} sky={sky} index={i} name={s}/>)}</div>
   {p.hp<=0&&<div className="sky-modal-shade"><div className="sky-modal" role="dialog" aria-label="Hồi sinh"><h2>Bạn đã gục ngã</h2><p>Giữ nguyên EXP, Penya và trang bị. Trở lại Quảng trường để hồi phục.</p><Button disabled={sky.busy} onClick={()=>void sky.act('revive')}>Hồi sinh tại Quảng trường</Button></div></div>}
-  {(sky.panel==='bag'||sky.panel==='upgrade')&&<SkyWorkbench sky={sky}/>}
+  {(sky.panel==='bag'||sky.panel==='upgrade')&&<SkyWorkbench sky={sky} look={look}/>}
   {sky.panel==='class'&&<div className="sky-modal-shade" onClick={()=>sky.setPanel(null)}><div className="sky-modal" role="dialog" aria-label="Chuyển nghề" onClick={e=>e.stopPropagation()}><button className="sky-modal-close" aria-label="Đóng bảng phiêu lưu" onClick={()=>sky.setPanel(null)}>✕</button>
    {sky.panel==='class'&&<><span className="sky-eyebrow">BẢN SẮC NGHỀ NGHIỆP</span><h2>Chọn con đường của bạn</h2><p>{p.level<5?'Đạt cấp 5 để chọn nghề.':p.class_id!=='vagrant'?`Bạn đã là ${cls.name}.`:'Chọn một nghề; vũ khí và bốn kỹ năng đổi ngay.'}</p><div className="sky-class-grid">{SKY_CLASSES.filter(c=>c.id!=='vagrant').map(c=><button key={c.id} disabled={p.level<5||p.class_id!=='vagrant'||sky.busy} onClick={()=>void sky.act('class',c.id)}><span>{c.icon}</span><h3>{c.name}</h3><p>{c.identity}</p><small>{c.skills.join(' · ')}</small></button>)}</div></>}
 

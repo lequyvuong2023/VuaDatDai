@@ -559,7 +559,7 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
         </SceneLabelPortal.Provider>
       </Canvas>
       {controlsEnabled && !sky.panel && <Joystick />}
-      <SkyHUD sky={sky} onClose={()=>onAdventureClose?.()} />
+      <SkyHUD sky={sky} look={avatar.look} onClose={()=>onAdventureClose?.()} />
     </div>
   );
 }

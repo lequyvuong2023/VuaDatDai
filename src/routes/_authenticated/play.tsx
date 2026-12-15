@@ -63,14 +63,17 @@ export const Route = createFileRoute("/_authenticated/play")({
   component: Play,
 });
 
-type Feature = "market" | "sky" | "arcade" | "farm" | "map" | "land" | "bank" | "job" | "company" | "stock" | "cards" | "boards" | "school" | "family" | "tax" | "stats" | "chat" | "profile" | "corp" | "newbie" | "shop" | "social" | "baucua" | "taixiu" | "horse" | "wardrobe" | "home" | "fishing" | "pool" | "admin" | "donate" | "inbox" | "rewards" | "rank";
-const FEATURES: [Feature, string, string][] = [["market","🛒","Chợ người chơi"],["sky","✦","Phiêu lưu"],["map", "🗺️", "Bản đồ"], ["land", "🏘️", "Bất động sản"], ["bank", "🏦", "Ngân hàng"], ["job", "💼", "Việc làm"],
-  ["company", "🏢", "Doanh nghiệp"], ["stock", "📈", "Chứng khoán"], ["cards", "🃏", "Bài"], ["boards", "♟️", "Cờ"],
-  ["farm", "🌾", "Nông trại"], ["school", "🎓", "Giáo dục"], ["family", "👨‍👩‍👧", "Gia đình"], ["tax", "🏛️", "Thuế"], ["stats", "📊", "Thống kê"],
-  ["chat", "💬", "Chat"], ["profile", "🪪", "Hồ sơ"], ["corp", "🤝", "Tập đoàn & cổ phần"], ["newbie", "🎁", "Ưu đãi người mới"],
-  ["shop", "🛍️", "Cửa hàng nạp tiền"], ["social", "👥", "Xã hội"], ["baucua", "🦀", "Bầu cua"], ["taixiu", "🎲", "Tài xỉu"], ["horse", "🐎", "Đua ngựa"], ["wardrobe", "👗", "Tủ đồ"], ["home", "🏠", "Nhà riêng"], ["fishing", "🎣", "Câu cá"], ["pool", "🎱", "Bida 8 Pool"]];
+type Feature = "market" | "sky" | "arcade" | "minigame" | "finance" | "farm" | "map" | "land" | "bank" | "job" | "company" | "stock" | "cards" | "boards" | "school" | "family" | "tax" | "stats" | "chat" | "profile" | "corp" | "newbie" | "shop" | "social" | "baucua" | "taixiu" | "horse" | "wardrobe" | "home" | "fishing" | "pool" | "admin" | "donate" | "inbox" | "rewards" | "rank";
+type MiniTab = "taixiu" | "horse" | "baucua" | "cards" | "boards";
+type FinanceTab = "bank" | "stock" | "land";
+const MINIGAME_FEATURES: [Feature, string, string][] = [["taixiu","🎲","Tài xỉu"],["horse","🐎","Đua ngựa"],["baucua","🦀","Bầu cua"],["cards","🃏","Bài"],["boards","♟️","Cờ"],["pool","🎱","Bida 8 Pool"]];
+const FINANCE_FEATURES: [Feature, string, string][] = [["bank","🏦","Ngân hàng"],["stock","📈","Đầu tư"],["land","🏘️","Đất đai"]];
+const FEATURES: [Feature, string, string][] = [["sky","✦","Phiêu lưu"],["market","🛒","Chợ"],["minigame","🎮","Minigame"],["finance","💰","Tài chính"],["map", "🗺️", "Bản đồ"], ["job", "💼", "Việc làm"],
+  ["company", "🏢", "Doanh nghiệp"], ["farm", "🌾", "Nông trại"], ["fishing", "🎣", "Câu cá"], ["home", "🏠", "Nhà riêng"], ["wardrobe", "👗", "Tủ đồ"], ["profile", "🪪", "Hồ sơ"],
+  ["school", "🎓", "Giáo dục"], ["family", "👨‍👩‍👧", "Gia đình"], ["tax", "🏛️", "Thuế"], ["stats", "📊", "Thống kê"], ["chat", "💬", "Chat"], ["corp", "🤝", "Tập đoàn"], ["newbie", "🎁", "Ưu đãi"], ["shop", "🛍️", "Cửa hàng"], ["social", "👥", "Xã hội"]];
+const ALL_FEATURES = [...FEATURES, ...MINIGAME_FEATURES, ...FINANCE_FEATURES];
 const EXTRA: [Feature, string, string][] = [["donate", "❤️", "Donate"], ["inbox", "📬", "Hộp thư"], ["rewards", "🎟️", "Đổi thưởng"], ["rank", "🏆", "Xếp hạng"]];
-const QUICK: Feature[] = ["map", "land", "bank", "job"];
+const QUICK: Feature[] = ["map", "finance", "minigame", "job"];
 const SONGS = [song1.url, song2.url];
 const WEATHER = { sun: "☀️ Nắng", cloud: "☁️ Nhiều mây", rain: "🌧️ Mưa" } as const;
 
@@ -95,6 +98,9 @@ function Play() {
   const [challengeTable,setChallengeTable]=useState<string|null>(null);
   const [socialTarget,setSocialTarget]=useState<string|null>(null);
   const [menu, setMenu] = useState(true);
+  const [minigameTab, setMinigameTab] = useState<MiniTab>("taixiu");
+  const [financeTab, setFinanceTab] = useState<FinanceTab>("bank");
+  const [menuMore, setMenuMore] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [noticeOff, setNoticeOff] = useState<string | null>(null);
   const [personal, setPersonal] = useState<string | null>(null);
@@ -159,7 +165,7 @@ function Play() {
     look: { outfit: meRow.outfit, pants: meRow.pants, shoes: meRow.shoes, jewelry: meRow.jewelry, hat: meRow.hat, glasses: meRow.glasses, wings: meRow.wings, backpack: meRow.backpack, pet: meRow.pet },
     emote: emote?.key ?? null, emoteId: emote?.id ?? 0, emoteAt: emote?.at ?? 0 } : null,
     [me, meRow?.username, meRow?.title, meRow?.outfit, meRow?.pants, meRow?.shoes, meRow?.jewelry, meRow?.vehicle, meRow?.hat, meRow?.glasses, meRow?.wings, meRow?.backpack, meRow?.pet, emote]); // eslint-disable-line react-hooks/exhaustive-deps
-  const onSelect = useCallback((id: number) => requestFeatureClose(() => { setSel(id); setActive("land"); }), []);
+  const onSelect = useCallback((id: number) => requestFeatureClose(() => { setSel(id); setFinanceTab("land"); setActive("finance"); }), []);
   const plots = d.plots.data ?? [];
   const owned = d.ownedPlots.data ?? [];
   const meP = profiles.find((p) => p.id === me);
@@ -220,10 +226,17 @@ function Play() {
   const open = (k: Feature) => requestFeatureClose(() => {
     if(k==='sky'){setActive(null);setMenu(false);if(zone!=='plaza')void moveZone('plaza').then(ok=>{if(ok)setAdventure(true);});else setAdventure(true);}
     else if(k==='fishing'&&zone!=='lake')void moveZone('lake').then(ok=>{if(ok){setActive(k);setMenu(false);}});
+    else if(k==='land'||k==='bank'||k==='stock'){setFinanceTab(k);setActive('finance');}
     else setActive(k);
   });
+  const chooseMini = (k: Feature) => {
+    if(k==='pool'){open('pool');return;}
+    requestFeatureClose(()=>setMinigameTab(k as MiniTab));
+  };
   const tiles = [...FEATURES, ...(isAdmin ? [["admin", "🛡️", "Quản trị"] as [Feature, string, string]] : [])];
-  const featureTitle = [...tiles, ...EXTRA, ["arcade","🎮","Game Center"] as [Feature,string,string]].find((f) => f[0] === active);
+  const primaryMenu: Feature[] = ["sky","market","minigame","finance","farm","fishing","home","profile"];
+  const visibleTiles = menuMore ? [...tiles,...EXTRA] : tiles.filter(([k])=>primaryMenu.includes(k));
+  const featureTitle = [...ALL_FEATURES, ...EXTRA, ...(isAdmin ? [["admin", "🛡️", "Quản trị"] as [Feature, string, string]] : []), ["arcade","🎮","Game Center"] as [Feature,string,string]].find((f) => f[0] === active);
   return (
     <main className="game-shell relative h-dvh w-full overflow-hidden">
       <LandscapeGuard fishing={active === "fishing"} />
@@ -238,15 +251,18 @@ function Play() {
 
       {changingZone && <div className="absolute inset-0 z-50 grid place-items-center bg-background/90 text-lg font-bold">Đang chuyển khu…</div>}
       {!adventure && !menu && active !== "fishing" && (
-        <div className="pointer-events-none absolute inset-x-2 top-2 flex items-start justify-between gap-2">
+        <div className="pointer-events-none absolute inset-x-2 top-2 z-30 flex items-start justify-between gap-2">
           <div className="flex flex-wrap gap-1.5"><Stat label="Tiền mặt" value={vnd(Number(meP.coins))} hl /><ClockStat place={zoneName(zone)} /></div>
-          <button onClick={() => setMenu(true)} className="pointer-events-auto rounded-xl border bg-card px-3 py-2 text-sm font-bold shadow-card">☰ Menu</button>
+          <nav className="world-quick-bubbles" aria-label="Lối tắt thế giới">
+            {(["sky","minigame","finance"] as const).map(k=>{const f=ALL_FEATURES.find(item=>item[0]===k);return f?<button key={k} aria-label={`Mở ${f[2]}`} title={f[2]} onClick={()=>open(k)}>{f[1]}</button>:null;})}
+            <button aria-label="Mở menu" title="Menu" onClick={() => setMenu(true)}>☰</button>
+          </nav>
         </div>
       )}
 
       {menu && active !== "fishing" && (
-        <div className="absolute inset-0 z-20 flex justify-end bg-foreground/10 p-2 sm:p-3">
-          <div className="game-menu-frame flex h-full w-full flex-col justify-between gap-2 overflow-hidden rounded-2xl [&>*]:shrink-0 border bg-card/95 p-3 shadow-card backdrop-blur-sm sm:max-w-[440px] [@media(max-height:500px)]:gap-1 [@media(max-height:500px)]:p-2">
+        <div className="game-menu-overlay absolute inset-0 z-20 flex justify-end bg-foreground/10 p-2 sm:p-3">
+          <div className="game-menu-frame game-menu-modern flex h-full w-full flex-col justify-between gap-2 overflow-hidden rounded-2xl [&>*]:shrink-0 border bg-card/95 p-3 shadow-card backdrop-blur-sm sm:max-w-[440px] [@media(max-height:500px)]:gap-1 [@media(max-height:500px)]:p-2">
             {/* user card */}
             <div className="space-y-2 [@media(max-height:500px)]:space-y-1">
               <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-xl border bg-background/70 p-2">
@@ -280,17 +296,18 @@ function Play() {
             </div>
 
             {/* 4-column feature grid */}
-            <nav aria-label="Chức năng" className="!shrink !flex-1 grid min-h-0 grid-cols-4 content-center gap-1.5 overflow-y-auto overscroll-contain [@media(max-height:700px)]:content-start">
-              {tiles.map(([k, icon, label]) => (
+            <nav aria-label="Chức năng" className="game-menu-bubbles !shrink !flex-1 grid min-h-0 grid-cols-4 content-center gap-1.5 overflow-y-auto overscroll-contain [@media(max-height:700px)]:content-start">
+              {visibleTiles.map(([k, icon, label]) => (
                 <button key={k} onClick={() => open(k)} className="game-menu-tile flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border bg-background/70 px-0.5 py-1.5 transition">
                   <span className="text-xl leading-none">{icon}</span>
                   <span className={`w-full text-center font-bold leading-tight ${label.length > 12 ? "text-[9px]" : "text-[10px]"}`}>{label}</span>
                 </button>
               ))}
+              <button onClick={()=>setMenuMore(value=>!value)} aria-expanded={menuMore} className="game-menu-tile flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border bg-background/70 px-0.5 py-1.5 transition"><span className="text-xl leading-none">{menuMore?"↙":"•••"}</span><span className="w-full text-center text-[10px] font-bold leading-tight">{menuMore?"Thu gọn":"Tất cả"}</span></button>
             </nav>
 
             {/* action row */}
-            <div className="flex items-center justify-between gap-2">
+            <div className="game-menu-extras flex items-center justify-between gap-2">
               <button onClick={() => open("donate")} className="rounded-xl bg-destructive px-3 py-2 text-xs font-bold text-destructive-foreground">❤️ Donate</button>
               <div className="flex gap-1.5">
                 {EXTRA.filter((e) => e[0] !== "donate").map(([k, icon, label]) => (
@@ -331,13 +348,31 @@ function Play() {
       {active === "market" && <Suspense fallback={<div className="fixed inset-0 z-50 grid place-items-center bg-card">Đang mở chợ…</div>}><PlayerMarket me={me} onClose={closeFeature} /></Suspense>}
       {active === "farm" && <Suspense fallback={<div className="fixed inset-0 z-50 grid place-items-center bg-terrain-plain">Đang vào nông trại…</div>}><Farm me={me} profiles={profiles} onClose={() => setActive(null)} /></Suspense>}
       <div className={active && active !== "fishing" && active !== "farm" && active !== "pool" && active !== "market" ? "fixed inset-0 z-40 flex items-center justify-center bg-foreground/30 p-2 backdrop-blur-[2px] sm:p-6" : "hidden"} onClick={closeFeature}>
-        <div role="dialog" aria-label={featureTitle?.[2] ?? ""} onClick={(e) => e.stopPropagation()} className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-2xl border bg-card shadow-card">
+        <div role="dialog" aria-label={featureTitle?.[2] ?? ""} onClick={(e) => e.stopPropagation()} className="game-feature-window flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-2xl border bg-card shadow-card">
           <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2.5">
             <h2 className="truncate text-base font-extrabold">{featureTitle ? `${featureTitle[1]} ${featureTitle[2]}` : ""}</h2>
             <Button onClick={closeFeature} aria-label="Đóng cửa sổ" size="icon" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-teal text-teal-foreground">✕</Button>
           </div>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
-            {active === 'arcade' && <div className="grid grid-cols-3 gap-2">{FEATURES.filter(f=>['pool','cards','boards','taixiu','baucua','horse'].includes(f[0])).map(([k,icon,label])=><Button key={k} variant="secondary" className="h-20 flex-col border" onClick={()=>open(k)}><span className="text-2xl">{icon}</span>{label}</Button>)}</div>}
+            {active === 'arcade' && <div className="grid grid-cols-3 gap-2">{MINIGAME_FEATURES.map(([k,icon,label])=><Button key={k} variant="secondary" className="h-20 flex-col border" onClick={()=>open(k)}><span className="text-2xl">{icon}</span>{label}</Button>)}</div>}
+            {active === 'minigame' && <div className="game-feature-hub">
+              <nav className="game-feature-bubbles" aria-label="Chọn minigame">{MINIGAME_FEATURES.map(([k,icon,label])=><button key={k} aria-pressed={minigameTab===k} onClick={()=>chooseMini(k)}><span>{icon}</span><small>{label}</small></button>)}</nav>
+              <div className="game-feature-stage">
+                {minigameTab==='taixiu'&&<MiniGames game="taixiu" profiles={profiles} />}
+                {minigameTab==='horse'&&<MiniGames game="horse" profiles={profiles} />}
+                {minigameTab==='baucua'&&<MiniGames game="baucua" profiles={profiles} />}
+                {minigameTab==='cards'&&<CardsPanel me={me} profiles={profiles} initialTableId={challengeTable} />}
+                {minigameTab==='boards'&&<BoardsPanel me={me} profiles={profiles} initialTableId={challengeTable} />}
+              </div>
+            </div>}
+            {active === 'finance' && <div className="game-feature-hub">
+              <nav className="game-feature-bubbles" aria-label="Chọn mục tài chính">{FINANCE_FEATURES.map(([k,icon,label])=><button key={k} aria-pressed={financeTab===k} onClick={()=>setFinanceTab(k as FinanceTab)}><span>{icon}</span><small>{label}</small></button>)}</nav>
+              <div className="game-feature-stage">
+                {financeTab==='bank'&&<><TransferCard myCode={meP.player_code} me={me} transfers={d.transfers.data ?? []} profiles={profiles} run={run} /><BankPanel plots={owned} myPlots={myPlots} savings={Number(meP.savings)} loans={d.loans.data ?? []} run={run} /></>}
+                {financeTab==='stock'&&<MiniGames game="stock" profiles={profiles} />}
+                {financeTab==='land'&&<><OffersCard me={me} profiles={profiles} run={run} /><LandPanel owned={owned} plots={plots} sel={sel} me={me} coins={Number(meP.coins)} profiles={profiles} rentals={d.rentals.data ?? []} run={run} /><AuctionPanel me={me} profiles={profiles} run={run} /></>}
+              </div>
+            </div>}
             {active === "map" && <MapPanel zone={zone} plots={owned} me={me} profiles={profiles} onLocate={locate} />}
             {(active === "company" || active === "corp") && <CompanyPanel me={me} towers={towers} profiles={profiles} demand={(d.market.data?.demand ?? {}) as Record<string, number>} note={d.market.data?.npc_note ?? null} run={run} />}
             {active === "shop" && <><p className="rounded-lg bg-secondary p-2 text-xs">Cửa hàng dùng tiền ảo trong game. Game không nhận nạp tiền thật.</p><ShopPanel me={meP} myPlots={myPlots} shopIndex={Number(d.market.data?.shop_index ?? 1)} run={run} /></>}

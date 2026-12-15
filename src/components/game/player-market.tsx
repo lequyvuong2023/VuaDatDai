@@ -51,6 +51,7 @@ export function PlayerMarket({me,onClose}:{me:string;onClose:()=>void}) {
   </div>
   {notice&&<p className="market-notice" role="status">{notice}</p>}
   {mutate.error&&<p className="market-error" role="alert">{mutate.error.message}</p>}
+  <div className="player-market-frame">
   <main className="player-market-main" data-selling={selling}>
    <div className={`market-feed ${selling||selected?'market-feed-covered':''}`}>
     {!first?.has_player&&!market.isPending&&<p className="market-help">Mở Phiêu lưu để kích hoạt ví Penya trước khi mua bán.</p>}
@@ -97,5 +98,6 @@ export function PlayerMarket({me,onClose}:{me:string;onClose:()=>void}) {
    </aside>
   </main>
   <nav aria-label="Các mục chợ">{tabs.map(t=><button key={t.id} disabled={pending} aria-pressed={scope===t.id&&!selling} onClick={()=>{setScope(t.id);reset();setNotice('');}}><t.Icon size={20}/><span>{t.name}</span></button>)}</nav>
+  </div>
  </section></div>;
 }

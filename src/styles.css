@@ -516,6 +516,108 @@ body:has(.sky-workbench) button[aria-label="Toàn màn hình"] { display: none; 
 @media(max-width:600px) { .sky-forge-scroll,.sky-item-detail-scroll { display: flex; flex-direction: column; gap: 10px; } }
 @media(max-height:500px) and (min-width:601px) { .sky-forge-display { justify-content: flex-start; }.sky-forge-details>.sky-forge-risk { flex-shrink: 0; } }
 
+/* Unified game window: a live paper-doll, compact content and a thumb-side bubble rail. */
+.sky-workbench { width: min(780px,100%); height: min(520px,100%); grid-template-rows: auto minmax(0,1fr); border-radius: 18px; }
+.sky-workbench-header { padding: 7px 12px; gap: 10px; }
+.sky-workbench-header h2 { font-size: 20px; }
+.sky-workbench-header .sky-eyebrow { font-size: 8px; letter-spacing: 1px; }
+.sky-workbench-shell { display: grid; grid-template-columns: minmax(180px,.72fr) minmax(0,1.35fr) 64px; min-height: 0; overflow: hidden; }
+.sky-paper-doll { position: relative; min-width: 0; min-height: 0; overflow: hidden; border-right: 1px solid var(--rpg-line); background: radial-gradient(circle at 50% 38%,var(--rpg-paper),var(--forge-warm)); }
+.sky-paper-doll-heading { position: absolute; inset: 8px 8px auto; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 4px; color: var(--forge-edge); font-size: 10px; }
+.sky-paper-doll-heading strong { color: var(--rpg-ink); }
+.sky-character-preview { position: absolute; inset: 25px 0 20px; touch-action: none; }
+.sky-character-preview canvas { display: block; }
+.sky-preview-rotate { position: absolute; right: 4px; bottom: 2px; z-index: 3; display: flex; gap: 3px; }
+.sky-hud .sky-preview-rotate button { display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; color: var(--rpg-ink); background: color-mix(in srgb,var(--rpg-paper) 88%,transparent); box-shadow: 0 2px 0 var(--forge-edge); }
+.sky-hud .sky-equipment-slot { position: absolute; z-index: 2; display: grid; place-items: center; width: 50px; min-width: 50px; height: 50px; min-height: 50px; padding: 2px; border-radius: 50%; color: var(--rpg-gold); background: linear-gradient(145deg,var(--forge-edge),var(--rpg-ink)); box-shadow: inset 0 1px var(--rpg-paper),0 3px 0 var(--rpg-ink); }
+.sky-equipment-slot .sky-item-art { width: 42px; height: 42px; }
+.sky-equipment-slot>span { position: absolute; right: -3px; bottom: -2px; min-width: 20px; padding: 1px 3px; border-radius: 8px; color: var(--rpg-ink); background: var(--rpg-gold); font-size: 9px; }
+.sky-equipment-slot[data-empty=true] { filter: saturate(.45); }
+.sky-equipment-slot-weapon { left: 7px; top: 29%; }
+.sky-equipment-slot-outfit { right: 7px; top: 29%; }
+.sky-equipment-slot-mount { left: 9px; bottom: 24px; }
+.sky-paper-doll-caption { position: absolute; left: 7px; bottom: 5px; max-width: 90px; color: var(--forge-muted); font-size: 8px !important; line-height: 1.2 !important; }
+.sky-workbench-body { min-width: 0; min-height: 0; background: var(--rpg-paper); }
+.sky-compact-panel { height: 100%; min-height: 0; }
+.sky-forge-details { gap: 7px; padding: 10px 12px; overflow: hidden; }
+.sky-forge-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.sky-forge-risk,.sky-forge-submit { flex-shrink: 0; }
+.sky-forge-compact-hero { display: grid; grid-template-columns: 96px minmax(0,1fr); align-items: center; gap: 8px; }
+.sky-forge-compact-hero .sky-forge-art { width: 96px; }
+.sky-forge-compact-hero .sky-forge-caption { display: none; }
+.sky-forge-compact-hero h3 { margin-top: 5px; font-size: 14px; }
+.sky-forge-compact-hero p { margin: 3px 0 0; font-size: 11px; }
+.sky-workbench-segment { width: 100%; }
+.sky-hud .sky-workbench-segment button { min-height: 44px; padding: 4px; color: var(--rpg-ink); background: var(--forge-warm); box-shadow: none; }
+.sky-hud .sky-workbench-segment button[aria-pressed=true] { color: var(--rpg-ink); background: var(--rpg-gold); }
+.sky-forge-chance>strong { font-size: 28px; }
+.sky-forge-materials { padding: 2px 8px; }
+.sky-forge-materials>div { grid-template-columns: 34px minmax(0,1fr) auto; padding: 3px 0; }
+.sky-forge-materials .sky-item-art { width: 34px; }
+.sky-forge-table summary,.sky-drop-guide summary { min-height: 44px; }
+.sky-workbench-tabs { display: flex; flex-direction: column; justify-content: center; gap: 7px; padding: 6px; border-top: 0; border-left: 1px solid var(--rpg-line); }
+.sky-hud .sky-workbench-tabs button { min-width: 44px; min-height: 68px; flex-direction: column; gap: 3px; padding: 3px 0; font-size: 9px; }
+.sky-tab-bubble { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--rpg-line); border-radius: 50%; background: var(--rpg-panel); }
+.sky-hud .sky-workbench-tabs button[aria-pressed=true] .sky-tab-bubble { color: var(--rpg-ink); background: var(--rpg-gold); box-shadow: 0 0 12px color-mix(in srgb,var(--rpg-gold) 35%,transparent); }
+.sky-bag-layout { height: 100%; min-height: 0; grid-template-columns: minmax(0,1.05fr) minmax(0,.95fr); }
+.sky-bag-grid-section { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 9px; }
+.sky-bag-heading { margin-bottom: 6px; }
+.sky-bag-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+.sky-hud .sky-item-tile { min-height: 76px; padding: 3px 2px; border-radius: 9px; }
+.sky-item-tile>.sky-item-art { width: 52px; height: 52px; }
+.sky-item-detail { min-height: 0; overflow: hidden; padding: 9px 10px; gap: 5px; }
+.sky-item-detail-scroll { min-height: 0; }
+.sky-detail-art { width: 70px; }
+.sky-equipped-list { height: 100%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px 12px; }
+.sky-equipped-list article { grid-template-columns: 48px minmax(0,1fr) auto; gap: 7px; padding: 5px 0; }
+.sky-equipped-list article>.sky-item-art { width: 48px; }
+.sky-equipped-list article small { font-size: 9px; }
+.sky-stat-cells { gap: 5px; }
+.sky-stat-cells>div { padding: 6px 2px; }
+.sky-character-note { margin: 7px 0; color: var(--forge-muted); font-size: 10px; }
+@media(max-height:500px) and (min-width:601px) {
+ .sky-workbench-shell { grid-template-columns: minmax(170px,.65fr) minmax(0,1.45fr) 58px; }
+ .sky-workbench-header { padding: 4px 10px; }
+ .sky-workbench-header h2 { font-size: 17px; }
+ .sky-paper-doll-heading { inset: 5px 5px auto; }
+ .sky-character-preview { inset: 18px 0 13px; }
+ .sky-hud .sky-equipment-slot { width: 46px; min-width: 46px; height: 46px; min-height: 46px; }
+ .sky-equipment-slot .sky-item-art { width: 38px; height: 38px; }
+ .sky-forge-details { padding: 7px 9px; gap: 5px; }
+ .sky-forge-scroll { gap: 5px !important; }
+ .sky-forge-compact-hero { grid-template-columns: 76px minmax(0,1fr); }
+ .sky-forge-compact-hero .sky-forge-art { width: 76px; }
+ .sky-forge-materials>div { padding: 1px 0; }
+ .sky-workbench-tabs { gap: 3px; padding: 4px; }
+ .sky-hud .sky-workbench-tabs button { min-height: 62px; }
+ .sky-tab-bubble { width: 38px; height: 38px; }
+ .sky-bag-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+ .sky-hud .sky-item-tile { min-height: 70px; }
+ .sky-item-tile>.sky-item-art { width: 44px; height: 44px; }
+}
+@media(max-width:600px) {
+ .sky-workbench { width: 100%; height: min(620px,100%); }
+ .sky-workbench-shell { grid-template-columns: minmax(0,1fr); grid-template-rows: 176px minmax(0,1fr) 58px; }
+ .sky-paper-doll { border-right: 0; border-bottom: 1px solid var(--rpg-line); }
+ .sky-character-preview { inset: 18px 0 8px; }
+ .sky-equipment-slot-weapon { left: 15%; top: 35%; }
+ .sky-equipment-slot-outfit { right: 15%; top: 35%; }
+ .sky-equipment-slot-mount { left: 15%; bottom: 10px; }
+ .sky-paper-doll-caption { display: none; }
+ .sky-workbench-tabs { flex-direction: row; gap: 5px; padding: 4px 8px max(4px,env(safe-area-inset-bottom)); border-left: 0; border-top: 1px solid var(--rpg-line); }
+ .sky-hud .sky-workbench-tabs button { flex: 1; min-height: 50px; flex-direction: row; gap: 5px; }
+ .sky-tab-bubble { width: 36px; height: 36px; }
+ .sky-bag-layout { grid-template-columns: minmax(0,1.05fr) minmax(0,.95fr); }
+ .sky-bag-layout:not(:has(.sky-item-detail-active)) { grid-template-columns: minmax(0,1fr); }
+ .sky-bag-layout:not(:has(.sky-item-detail-active)) .sky-bag-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+ .sky-bag-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+ .sky-item-detail { display: flex; padding: 7px; }
+ .sky-item-detail:not(.sky-item-detail-active) { display: none; }
+ .sky-item-detail-scroll>.sky-detail-art { width: 58px; }
+ .sky-forge-compact-hero { grid-template-columns: 78px minmax(0,1fr); }
+ .sky-forge-compact-hero .sky-forge-art { width: 78px; }
+}
+
 /* Player-owned market: fixed mobile window, two thumb-reachable panes. */
 .player-market-shade { position: fixed; inset: 0; z-index: 55; display: grid; place-items: center; padding: max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left)); background: color-mix(in srgb,var(--rpg-ink) 78%,transparent); }
 .player-market { width: min(960px,100%); height: min(720px,100%); display: flex; flex-direction: column; overflow: hidden; border: 2px solid var(--forge-edge); border-radius: 18px; background: var(--rpg-paper); color: var(--rpg-ink); box-shadow: 0 0 0 2px var(--rpg-ink),0 15px 60px var(--rpg-ink); font-size: 12px; }
@@ -533,3 +635,83 @@ body:has(.sky-workbench) button[aria-label="Toàn màn hình"] { display: none; 
 .market-submit-summary { display: grid; gap: 2px; font-size: 11px; line-height: 1.3; color: var(--forge-edge); overflow-wrap: anywhere; }
 .market-buy-actions { display: flex; gap: 6px; }
 @media(max-width:600px) { .player-market-main[data-selling=true] .market-inventory { grid-template-columns: repeat(4,minmax(0,1fr)); } }
+
+/* Market shares the compact game-window proportions and a persistent thumb-side rail. */
+.player-market { position: relative; width: min(780px,100%); height: min(520px,100%); border-radius: 18px; }
+.player-market>header { padding: 6px 10px; }
+.player-market>header h2 { font-size: 18px; }
+.player-market-frame { display: grid; grid-template-columns: minmax(0,1fr) 64px; flex: 1; min-height: 0; overflow: hidden; }
+.player-market-frame>.player-market-main { min-height: 0; }
+.player-market-frame>nav { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 5px; border-left: 1px solid var(--rpg-line); }
+.player-market-frame>nav button { min-width: 44px; min-height: 64px; flex-direction: column; gap: 3px; padding: 4px 1px; border-radius: 14px; font-size: 9px; }
+.player-market-frame>nav button>svg { width: 38px; height: 38px; padding: 9px; border: 1px solid var(--rpg-line); border-radius: 50%; background: var(--rpg-panel); }
+.player-market-frame>nav button[aria-pressed=true]>svg { color: var(--rpg-ink); background: var(--rpg-gold); }
+.player-market-toolbar { padding: 5px 8px; gap: 5px; }
+.market-feed { padding: 7px; }
+.market-list { gap: 5px; }
+.player-market .market-card { grid-template-columns: 52px minmax(0,1fr); gap: 7px; padding: 5px; }
+.market-card .sky-item-art { width: 52px; height: 52px; }
+.market-detail { padding: 7px 9px; gap: 5px; }
+.market-feature-art { width: 72px; }
+.market-detail-scroll { gap: 5px; }
+.market-detail footer { padding-top: 3px; }
+.market-inventory .sky-item-art { width: 44px; }
+@media(max-height:500px) {
+ .player-market-frame { grid-template-columns: minmax(0,1fr) 58px; }
+ .player-market-frame>nav { gap: 2px; padding: 2px; }
+ .player-market-frame>nav button { height: 52px; min-height: 44px; gap: 1px; padding: 0; font-size: 8px; }
+ .player-market-frame>nav button>svg { width: 30px; height: 30px; padding: 7px; }
+ .player-market>header { padding: 3px 9px; }
+ .player-market-toolbar { padding: 3px 7px; }
+ .player-market .market-card { grid-template-columns: 44px minmax(0,1fr); }
+ .market-card .sky-item-art { width: 44px; height: 44px; }
+}
+@media(max-width:600px) {
+ .player-market { height: min(620px,100%); }
+ .player-market-frame { grid-template-columns: minmax(0,1fr) 56px; }
+ .player-market-frame>nav button { font-size: 8px; }
+ .player-market-toolbar { grid-template-columns: minmax(70px,1fr) 44px 44px; }
+ .player-market-toolbar>.market-primary { width: 44px; padding: 0; font-size: 0; }
+ .player-market-toolbar>.market-primary svg { width: 20px; height: 20px; }
+ .player-market-main[data-selling=true] .market-inventory { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+
+/* Compact world menu and grouped game/finance hubs. */
+.game-menu-overlay { justify-content: center; align-items: flex-start; background: color-mix(in oklab,var(--foreground) 18%,transparent); backdrop-filter: blur(3px); }
+.game-menu-modern { width: min(700px,100%); max-width: 700px; height: auto; max-height: calc(100dvh - 16px); flex: 0 1 auto; border-radius: 22px; background: linear-gradient(155deg,color-mix(in oklab,var(--card) 94%,var(--gold)),var(--card)); }
+.game-menu-modern>.game-menu-bubbles { flex: none !important; min-height: 148px; max-height: 180px; grid-template-columns: repeat(5,minmax(0,1fr)); align-content: start; gap: 7px; padding: 4px; }
+.game-menu-modern .game-menu-tile { min-height: 70px; border: 0; background: transparent; box-shadow: none; gap: 4px; }
+.game-menu-modern .game-menu-tile>span:first-child { width: 50px; min-width: 50px; height: 50px; min-height: 50px; border: 2px solid color-mix(in oklab,var(--teal) 55%,var(--border)); border-radius: 50%; color: var(--foreground); background: radial-gradient(circle at 35% 20%,var(--background),color-mix(in oklab,var(--teal) 22%,var(--card))); box-shadow: inset 0 2px 0 var(--background),0 3px 0 color-mix(in oklab,var(--teal) 48%,var(--border)); font-size: 23px; }
+.game-menu-modern .game-menu-tile:active { transform: translateY(2px); }
+.game-menu-modern .game-menu-tile>span:last-child { line-height: 1.15; }
+.game-feature-hub { display: grid; grid-template-columns: minmax(0,1fr) 64px; gap: 8px; min-width: 0; }
+.game-feature-bubbles { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; gap: 5px; max-height: calc(100dvh - 120px); overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+.game-feature-bubbles button { display: flex; min-width: 54px; min-height: 54px; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 2px; border: 0; border-radius: 14px; color: var(--muted-foreground); background: transparent; touch-action: manipulation; }
+.game-feature-bubbles button>span { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--border); border-radius: 50%; background: var(--secondary); font-size: 20px; }
+.game-feature-bubbles button>small { font-size: 9px; font-weight: 800; line-height: 1.1; }
+.game-feature-bubbles button[aria-pressed=true] { color: var(--primary); background: var(--accent); }
+.game-feature-bubbles button[aria-pressed=true]>span { border-color: var(--primary); background: var(--gold); }
+.game-feature-stage { grid-column: 1; grid-row: 1; min-width: 0; }
+.game-feature-window button { min-width: 44px; min-height: 44px; touch-action: manipulation; }
+.game-feature-window [role="dialog"] button { min-width: 44px; min-height: 44px; }
+@media(min-width:900px) { .game-menu-modern>.game-menu-bubbles { grid-template-columns: repeat(6,minmax(0,1fr)); } }
+@media(max-height:500px) {
+ .game-menu-modern { padding: 7px; }
+ .game-menu-modern>.game-menu-bubbles { grid-template-columns: repeat(9,minmax(0,1fr)); min-height: 64px; max-height: 126px; gap: 4px; }
+ .game-menu-modern .game-menu-tile { min-height: 58px; }
+ .game-menu-modern .game-menu-tile>span:first-child { width: 42px; min-width: 42px; height: 42px; min-height: 42px; font-size: 19px; }
+ .game-menu-extras { display: none; }
+ .game-feature-bubbles { max-height: calc(100dvh - 100px); }
+}
+@media(max-width:600px) {
+ .game-menu-modern>.game-menu-bubbles { grid-template-columns: repeat(4,minmax(0,1fr)); min-height: 148px; }
+ .game-feature-hub { grid-template-columns: minmax(0,1fr) 56px; gap: 4px; }
+ .game-feature-bubbles button { min-width: 50px; }
+}
+.world-quick-bubbles { display: flex; gap: 6px; pointer-events: auto; }
+.world-quick-bubbles button { display: grid; place-items: center; width: 46px; min-width: 46px; height: 46px; min-height: 46px; padding: 0; border: 2px solid color-mix(in oklab,var(--teal) 55%,var(--border)); border-radius: 50%; color: var(--foreground); background: radial-gradient(circle at 35% 20%,var(--background),color-mix(in oklab,var(--teal) 24%,var(--card))); box-shadow: inset 0 1px var(--background),0 3px 0 color-mix(in oklab,var(--teal) 45%,var(--border)); font-size: 20px; touch-action: manipulation; }
+.world-quick-bubbles button:active { transform: translateY(2px); box-shadow: inset 0 2px 4px color-mix(in oklab,var(--foreground) 18%,transparent); }
+.world-quick-bubbles button:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+@media(max-width:600px) { .world-quick-bubbles { gap: 4px; } .world-quick-bubbles button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; font-size: 18px; } }
+body:has(.game-menu-modern) button[aria-label="Toàn màn hình"] { display: none; }
+@media(prefers-reduced-motion:reduce) { .game-menu-modern .game-menu-tile { transition: none; } }

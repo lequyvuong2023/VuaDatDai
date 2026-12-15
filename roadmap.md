@@ -1,5 +1,12 @@
 # Roadmap
 
+## Tái cấu trúc giao diện theo mẫu game mobile
+- [x] Quy chuẩn mới: chỉ xét và thử màn hình ngang 740×360, 844×390; không làm kiểm thử riêng cho màn hình dọc.
+- [x] Khung cửa sổ dùng chung: nhân vật 3D đang mặc đồ luôn hiển thị, ô trang bị quanh người, nút bong bóng chuyển Nhân vật/Túi đồ/Lò rèn; không đổi giao dịch rèn/mặc đồ.
+- [x] Thu gọn Chợ người chơi cùng khung và thanh mục cạnh ngón tay; giữ nguyên giao dịch Penya.
+- [x] Gom Minigame và Tài chính; dải nút bong bóng trên HUD, không thay đổi luật từng trò.
+- [x] 58 kiểm thử đạt, build OK; nghiệm thu bằng tài khoản thử ở 740×360 và 844×390: chuyển hub/tab, nhân vật/túi/rèn, nút cược ≥44px, bốn mục Chợ trọn khung, lối tắt HUD bấm được, không lỗi trang. Chưa đo trên điện thoại thật.
+
 ## Nhánh 1 — ưu tiên điện thoại
 - [x] Lò rèn riêng: đe búa, tỷ lệ, vật liệu, kết quả thật và chặn lặp thao tác; từ +4 xịt mất nguyên liệu và tụt một cấp.
 - [x] Túi đồ, so sánh chỉ số, mặc/khóa trang bị Boss và hiển thị ngoài nhân vật.
