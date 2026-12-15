@@ -10,13 +10,13 @@ async function user(uid:string){await db.query("select set_config('request.jwt.c
 async function create(price=300,code:number|null=null){return q('select sky_market_create($1,$2,$3,$4) r',[item,price,code,request]);}
 async function respond(id:string,action='buy',price=300){return q('select sky_market_respond($1,$2,$3) r',[id,action,price]);}
 beforeAll(async()=>{
- db=new PGlite();await db.exec(`CREATE ROLE authenticated;CREATE ROLE anon;CREATE ROLE service_role;CREATE SCHEMA auth;CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;CREATE TABLE profiles(id uuid PRIMARY KEY,username text,player_code integer,approved boolean default true,banned boolean default false);CREATE FUNCTION g_is_player() RETURNS bool LANGUAGE sql AS $$SELECT auth.uid() IS NOT NULL$$;CREATE FUNCTION g_assert_active(uuid) RETURNS void LANGUAGE plpgsql AS $$BEGIN IF $1 IS NULL THEN RAISE EXCEPTION 'Inactive'; END IF;END$$;INSERT INTO profiles(id,username,player_code) VALUES('${seller}','Seller',11),('${buyer}','Buyer',22),('${other}','Other',33);`);
+ db=new PGlite();await db.exec(`CREATE ROLE authenticated;CREATE ROLE anon;CREATE ROLE service_role;CREATE SCHEMA auth;GRANT USAGE ON SCHEMA auth TO authenticated;CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;CREATE TABLE profiles(id uuid PRIMARY KEY,username text,player_code integer,approved boolean default true,banned boolean default false);CREATE FUNCTION g_is_player() RETURNS bool LANGUAGE sql AS $$SELECT auth.uid() IS NOT NULL$$;CREATE FUNCTION g_assert_active(uuid) RETURNS void LANGUAGE plpgsql AS $$BEGIN IF $1 IS NULL THEN RAISE EXCEPTION 'Inactive'; END IF;END$$;INSERT INTO profiles(id,username,player_code) VALUES('${seller}','Seller',11),('${buyer}','Buyer',22),('${other}','Other',33);`);
  await db.exec(readFileSync('db/sky-rpg.sql','utf8'));await db.exec(readFileSync('db/sky-forge.sql','utf8'));await db.exec(readFileSync('db/sky-market.sql','utf8'));
  for(const uid of [seller,buyer,other]){await user(uid);await q("select sky_action('load') r");}
 },30000);
 afterAll(async()=>{await db.close();});
 beforeEach(async()=>{
- await db.exec('BEGIN');await user(seller);await db.exec(`update sky_players set penya=1000,equipped_weapon_id=null,equipped_outfit_id=null,equipped_weapon_key=null;insert into sky_items(id,owner_id,item_key,name,rarity,source,upgrade_plus) values('${item}','${seller}','giant-blade','Kiếm Vương Nấm','epic','boss',6);`);
+ await db.exec('BEGIN');await user(seller);await db.exec(`update sky_players set class_id='mercenary',penya=1000,equipped_weapon_id=null,equipped_outfit_id=null,equipped_weapon_key=null;insert into sky_items(id,owner_id,item_key,name,rarity,source,upgrade_plus) values('${item}','${seller}','giant-blade','Kiếm Vương Nấm','epic','boss',6);`);
 });
 import { afterEach } from 'vitest';
 afterEach(async()=>{await db.exec('ROLLBACK');});
@@ -38,6 +38,11 @@ describe('Giao dịch thật trong SQL cô lập',()=>{
  it('đồ đang bán không được mặc hoặc khóa',async()=>{await create();await expect(q("select sky_equipment_action('equip',$1) r",[item])).rejects.toThrow('đang bán');});
  it('trigger chặn tiêu hao vật phẩm đang bán',async()=>{await create();await expect(db.exec(`update sky_items set consumed_at=now() where id='${item}'`)).rejects.toThrow('giữ cho giao dịch');});
  it('đá đang bán bị loại khỏi nguyên liệu rèn',async()=>{await db.exec(`update sky_items set item_key='giant-stone' where id='${item}'`);await create();expect((await q('select sky_inventory() r')).stones).toBe(0);await db.exec(`update sky_players set weapon_plus=3,penya=5000 where user_id='${seller}'`);await expect(q('select sky_forge($1,$2,$3,$4) r',['weapon',3,null,request])).rejects.toThrow('Không đủ Đá');});
+ it('đồ đã tiêu hao không được đăng',async()=>{await db.exec(`update sky_items set consumed_at=now() where id='${item}'`);await expect(create()).rejects.toThrow('Không sở hữu');});
+ it('không đăng trùng món bằng mã khác',async()=>{await create();await expect(q('select sky_market_create($1,$2,$3,$4) r',[item,300,null,'20000000-0000-0000-0000-000000000002'])).rejects.toThrow('đã được đăng');});
+ it('mua lỗi hoàn tác toàn bộ số dư và giữ món',async()=>{const l=await create(2000);await user(buyer);await db.exec('SAVEPOINT purchase');await expect(respond(l.id,'buy',2000)).rejects.toThrow('Không đủ');await db.exec('ROLLBACK TO SAVEPOINT purchase');expect(await q(`select penya r from sky_players where user_id='${buyer}'`)).toBe(1000);expect(await q(`select owner_id r from sky_items where id='${item}'`)).toBe(seller);expect(await q(`select status r from sky_listings where id='${l.id}'`)).toBe('open');});
+ it('hủy xong không thể mua',async()=>{const l=await create();await respond(l.id,'cancel');await user(buyer);await expect(respond(l.id)).rejects.toThrow('kết thúc');});
+ it('RLS không cho người thứ ba đọc đề nghị riêng',async()=>{await create(300,22);await user(other);await db.exec('SET LOCAL ROLE authenticated');expect(await q('select count(*)::int r from sky_listings')).toBe(0);});
  it('giá âm bị từ chối',async()=>{await expect(create(-1)).rejects.toThrow('Giá phải');});
  it('ID người nhận phải tồn tại',async()=>{await expect(create(300,99)).rejects.toThrow('ID người nhận');});
  it('không được bán đồ người khác',async()=>{await user(buyer);await expect(create()).rejects.toThrow('Không sở hữu');});
