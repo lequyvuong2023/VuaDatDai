@@ -19,3 +19,5 @@
 - Combat recoil and loot bursts use receipt target and reward only; warning radius matches sky_action and never resolves damage locally. Why: visual feedback cannot invent hits or items.
 - WorldBackdrop batches distant noninteractive silhouettes; paving/venue trims preserve movement planes, portal coordinates and owned plot keys. Why: art improvements must not change world navigation or assets.
 - SkillArt provides original class-specific vector emblems in circular cooldown buttons. Why: clear skills at small sizes without asset requests or changed combat rules.
+
+- SkyWorkbench contains the mobile forge/bag/stats experience with thumb tabs and internal scrolling. Why: no workshop panels crowd the world HUD.

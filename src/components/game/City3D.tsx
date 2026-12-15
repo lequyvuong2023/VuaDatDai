@@ -259,7 +259,7 @@ function Walkers({ off }: { off: number }) {
     </group>))}</group>;
 }
 
-export interface Avatar { id: string; name: string; title?: string | null; color: string; pants: string; shoes: string; jewelry: string | null; vehicle: string | null; speed: number; look: Look; emote?: Emote | null; emoteId?: number; emoteAt?: number; skyClass?: SkyClass; skyPlus?: number; flying?: boolean }
+export interface Avatar { id: string; name: string; title?: string | null; color: string; pants: string; shoes: string; jewelry: string | null; vehicle: string | null; speed: number; look: Look; emote?: Emote | null; emoteId?: number; emoteAt?: number; skyClass?: SkyClass; skyPlus?: number; skyWeaponKey?: string | null; skyOutfitKey?: string | null; skyMountPlus?: number; flying?: boolean }
 type Remote = Avatar & { x: number; y?: number; z: number; ry: number; t: number; moving?: boolean; heldCatch?: string | null };
 const VEH_COLOR: Record<string, string> = { xe_dap: "#2f6fb0", xe_may: "#c0392b", xe_ga: "#f1f1f1", o_to: "#d4a017", sieu_xe: "#e8491d" };
 export const keys: Record<string, boolean> = {};
@@ -273,8 +273,12 @@ function Bubble({ text }: { text: string }) {
 function Person({ a, me, moving, bubble, fish, fishing, sky }: { sky?: SkyController; a: Avatar; me?: boolean; moving?: boolean; bubble?: string | undefined; fish?: ShowcaseFish | null; fishing?: WorldFishing | null }) {
   const car = a.vehicle === "o_to" || a.vehicle === "sieu_xe";
   const y0 = a.vehicle ? 0.08 : 0;
-  const gearClass = sky?.enabled ? sky.query.data?.class_id : a.skyClass;
-  const gearPlus = sky?.enabled ? sky.query.data?.weapon_plus ?? 0 : a.skyPlus ?? 0;
+  const ownGear = sky?.query.data ?? sky?.worn.data;
+  const showOwnGear = !!sky && (!!sky.enabled || !!ownGear?.equipped_weapon_key || !!ownGear?.equipped_outfit_key);
+  const gearClass = showOwnGear ? ownGear?.class_id : a.skyClass;
+  const gearPlus = showOwnGear ? ownGear?.weapon_plus ?? 0 : a.skyPlus ?? 0;
+  const gearKey = showOwnGear ? ownGear?.equipped_weapon_key ?? null : a.skyWeaponKey ?? null;
+  const outfitKey = showOwnGear ? ownGear?.equipped_outfit_key ?? null : a.skyOutfitKey ?? null;
   const isFlying = sky?.enabled ? sky.flying : !!a.flying;
   const phase = Array.from(a.id).reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 47 / 10;
   return (
@@ -292,8 +296,8 @@ function Person({ a, me, moving, bubble, fish, fishing, sky }: { sky?: SkyContro
           {[0.12, -0.12].map((z) => <mesh key={z} position={[0, -0.02, z]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.045, 0.012, 6, 16]} /><meshStandardMaterial color="#111" /></mesh>)}
         </group>
       ))}
-      {!car && <group position={[0, y0, 0]}><Chibi look={a.look} motionPhase={phase} rightHand={gearClass ? <SkyWeapon classId={gearClass} plus={gearPlus}/> : null} leftHand={gearClass === "mercenary" ? <SkyShield/> : null} moving={!!moving && !a.vehicle} emote={a.emote ?? null} emoteAt={a.emoteAt ?? 0} holdingFish={!!fish || (fishing?.stage === "caught" && !!fishing?.session?.catch)} fishingStage={fishing?.stage ?? null} flying={sky?.enabled?sky.flying:!!a.flying} {...(sky?.enabled&&sky.receipt&&sky.query.data?{combat:{at:sky.receipt.at,damage:sky.receipt.damage??0,classId:sky.query.data.class_id}}:{})} /></group>}
-      {gearClass && isFlying && <SkyBoard plus={sky?.query.data?.mount_plus ?? 0}/>}
+      {!car && <group position={[0, y0, 0]}><Chibi look={a.look} bossOutfit={outfitKey==="giant-regalia"} motionPhase={phase} rightHand={gearClass ? <SkyWeapon classId={gearClass as SkyClass} plus={gearPlus} itemKey={gearKey}/> : null} leftHand={gearClass === "mercenary" ? <SkyShield/> : null} moving={!!moving && !a.vehicle} emote={a.emote ?? null} emoteAt={a.emoteAt ?? 0} holdingFish={!!fish || (fishing?.stage === "caught" && !!fishing?.session?.catch)} fishingStage={fishing?.stage ?? null} flying={sky?.enabled?sky.flying:!!a.flying} {...(sky?.enabled&&sky.receipt&&sky.query.data?{combat:{at:sky.receipt.at,damage:sky.receipt.damage??0,classId:sky.query.data.class_id}}:{})} /></group>}
+      {gearClass && isFlying && <SkyBoard plus={ownGear?.mount_plus ?? a.skyMountPlus ?? 0}/>}
       {fish && <WorldFish fish={fish}/>}
       {fishing && !fish && <WorldRod fishing={fishing}/>}
       <TitleOrnament title={a.title ?? null} height={fish ? 1.2 : 0.83} />
@@ -429,7 +433,7 @@ function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water, 
     if (!venue) featurePending.current=null;
     if (chan.current && !document.hidden && now - last.current > (movingRef.current?250:1500)) {
       last.current = now;
-      chan.current.send({ type: "broadcast", event: "pos", payload: { ...meRef.current, heldCatch: fs && cancelsFishing(fs.stage) ? null : showcaseRef.current.find(s=>s.player_id===meRef.current.id)?.fish.id ?? null, x: g.position.x, y: g.position.y, ...(adventure.enabled&&adventure.player.current?{skyClass:adventure.player.current.class_id,skyPlus:adventure.player.current.weapon_plus,flying:adventure.flying}:{}), z: g.position.z, ry: g.rotation.y, moving: movingRef.current } });
+      chan.current.send({ type: "broadcast", event: "pos", payload: { ...meRef.current, heldCatch: fs && cancelsFishing(fs.stage) ? null : showcaseRef.current.find(s=>s.player_id===meRef.current.id)?.fish.id ?? null, x: g.position.x, y: g.position.y, ...((adventure.player.current ?? adventure.worn.data) ? {skyClass:adventure.enabled || (adventure.player.current ?? adventure.worn.data)?.equipped_weapon_key || (adventure.player.current ?? adventure.worn.data)?.equipped_outfit_key ? (adventure.player.current ?? adventure.worn.data)?.class_id : undefined,skyPlus:(adventure.player.current ?? adventure.worn.data)?.weapon_plus,skyMountPlus:(adventure.player.current ?? adventure.worn.data)?.mount_plus,skyWeaponKey:(adventure.player.current ?? adventure.worn.data)?.equipped_weapon_key??null,skyOutfitKey:(adventure.player.current ?? adventure.worn.data)?.equipped_outfit_key??null,flying:adventure.enabled&&adventure.flying}:{}), z: g.position.z, ry: g.rotation.y, moving: movingRef.current } });
     }
   }, -2);
   const mine=showcases.data?.find(s=>s.player_id===me.id)?.fish ?? null;

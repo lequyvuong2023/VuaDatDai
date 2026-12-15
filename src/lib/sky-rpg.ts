@@ -2,7 +2,7 @@
 export type SkyClass = 'vagrant' | 'mercenary' | 'acrobat' | 'magician';
 export type SkyPose = { x: number; y: number; z: number; flying: boolean };
 export type SkyMob = { id: string; name: string; kind: string; x: number; y: number; z: number; level: number; max_hp: number; hp: number; airborne: boolean; boss: boolean; respawn_at?: string; slam_at?: string | null; slam_x?: number; slam_z?: number };
-export type SkyState = { user_id: string; level: number; xp: number; class_id: SkyClass; hp: number; penya: number; weapon_plus: number; mount_plus: number; kills: number; boss_kills: number; monsters: SkyMob[]; revision: number };
+export type SkyState = { user_id: string; level: number; xp: number; class_id: SkyClass; hp: number; penya: number; weapon_plus: number; mount_plus: number; kills: number; boss_kills: number; monsters: SkyMob[]; revision: number; equipped_weapon_id?:string|null; equipped_outfit_id?:string|null; equipped_weapon_key?:string|null; equipped_outfit_key?:string|null; equipment_attack?:number; starter_weapon_plus?:number };
 export type SkyReceipt = { player: SkyState; event?: string; damage?: number; critical?: boolean; target?: string; loot?: string; cost?: number };
 export const SKY_CLASSES: { id: SkyClass; name: string; icon: string; identity: string; skills: readonly string[] }[] = [
  { id:'vagrant',name:'Tập sự',icon:'⚔',identity:'Khám phá và luyện tập tới cấp 5',skills:['Đánh thường','Trọng kích','Quét kiếm','Hồi phục'] },

@@ -16,6 +16,7 @@ import { garmentToken, artColors } from "@/lib/fishing/art";
 import { itemPattern, itemShape, itemVariant } from "@/lib/fashion-procedural";
 import { CHARACTER_FEEL, damping, jumpPose, blinkScale } from "@/lib/character-motion";
 import { diamondCollection } from "@/lib/diamond-fashion";
+import { SkyRegalia } from "./sky-equipment";
 import { DiamondWearable } from "./diamond-wearable";
 
 // Three-step toon ramp so shapes read as soft-shaded volumes instead of flat fills.
@@ -311,6 +312,7 @@ export function Chibi({
   rightHand,
   leftHand,
   motionPhase = 0,
+  bossOutfit = false,
 }: {
   look: Look;
   moving?: boolean;
@@ -324,6 +326,7 @@ export function Chibi({
   rightHand?: ReactNode;
   leftHand?: ReactNode;
   motionPhase?: number;
+  bossOutfit?: boolean;
 }) {
   const body = useRef<THREE.Group>(null),
     legL = useRef<THREE.Group>(null),
@@ -469,6 +472,7 @@ export function Chibi({
       </group>
       {look.pet && (diamondCollection(look.pet) ? <DiamondWearable id={look.pet}/> : <Pet id={look.pet} color={accessory("pet")} />)}
       <group ref={body}>
+        {bossOutfit && <SkyRegalia part="body"/>}
         {(
           [
             [-0.026, legL],
@@ -627,6 +631,7 @@ export function Chibi({
         ))}
         {/* head */}
         <group ref={face} position={[0, 0.255, 0]}>
+          {bossOutfit && <SkyRegalia part="head"/>}
           <mesh scale={[1.05, 0.95, 1]}>
             <sphereGeometry args={[0.09, 28, 22]} />
             <Toon color={SKIN} />
@@ -679,7 +684,7 @@ export function Chibi({
             <meshBasicMaterial color="#8a3a3a" />
           </mesh>
         </group>
-        {look.hat && (diamondCollection(look.hat) ? <DiamondWearable id={look.hat}/> : <Hat id={look.hat} color={accessory("hat")} />)}
+        {!bossOutfit && look.hat && (diamondCollection(look.hat) ? <DiamondWearable id={look.hat}/> : <Hat id={look.hat} color={accessory("hat")} />)}
         {look.glasses && (diamondFace ? <DiamondWearable id={look.glasses}/> : <Glasses id={look.glasses} color={accessory("glasses")} />)}
         {diamondHair && look.jewelry && <DiamondWearable id={look.jewelry}/>}
         {(look.jewelry === "day_chuyen_vang" || avatarById.has(look.jewelry ?? "")) && (

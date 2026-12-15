@@ -22,3 +22,16 @@ it('không bỏ mất đòn bấm trong khi đồng bộ đang bận',async()=>{
  expect(rpc.mock.calls.find(c=>c[1]._action==='attack')?.[1]._target).toBe('aibatt-1');
  unmount();client.clear();
 });
+it('kết quả đồng bộ cũ không ghi đè trang bị vừa rèn',async()=>{
+ let finish:((v:unknown)=>void)|undefined;
+ rpc.mockImplementation((_name:string,args:{_action:string})=>args._action==='tick'?new Promise(r=>{finish=r;}):Promise.resolve({data:{player},error:null}));
+ const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
+ const {result,unmount}=renderHook(()=>useSkyRpg('one',true),{wrapper:({children})=><QueryClientProvider client={client}>{children}</QueryClientProvider>});
+ await waitFor(()=>expect(result.current.query.data?.level).toBe(1));
+ let tick:Promise<unknown>;act(()=>{tick=result.current.act('tick');});
+ act(()=>result.current.acceptReceipt({player:{...player,weapon_plus:4,revision:10}}));
+ await act(async()=>{finish?.({data:{player:{...player,revision:1}},error:null});await tick!;});
+ expect(result.current.query.data?.weapon_plus).toBe(4);
+ expect(result.current.query.data?.revision).toBe(10);
+ unmount();client.clear();
+});

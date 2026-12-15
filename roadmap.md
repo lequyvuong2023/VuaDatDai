@@ -1,5 +1,11 @@
 # Roadmap
 
+## Nhánh 1 — ưu tiên điện thoại
+- [x] Lò rèn riêng: đe búa, tỷ lệ, vật liệu, kết quả thật và chặn lặp thao tác; từ +4 xịt mất nguyên liệu và tụt một cấp.
+- [x] Túi đồ, so sánh chỉ số, mặc/khóa trang bị Boss và hiển thị ngoài nhân vật.
+- [x] Kiểm thử: 44 kiểm thử đạt, biên dịch đạt; phiên thật mở rèn/túi/chỉ số ở 844×390 không tiêu tiền thật của tài khoản; mẫu giao diện thử nhịp búa, xịt -1, một lượt gửi, so sánh/mặc/khóa đồ, 740×360 và 1280×1800.
+- [ ] Đo độ mượt/âm thanh trên điện thoại thật và đồng bộ hai điện thoại — cần thiết bị thật, chưa coi là đã nghiệm thu; giao dịch rèn thử trong SQL cô lập và giao diện mẫu, không cấp đồ hay tiêu Penya của người chơi để thử.
+
 ## Đợt nghiệm thu mỹ thuật hiện tại
 - [x] Bốn phần rà soát và phản biện chéo; duyệt phạm vi trình bày, không giả Boss chung hay phần thưởng.
 - [x] Nhân vật: vũ khí/khiên gắn tay, ván riêng ở chân, chớp mắt và cử động nghỉ; bỏ đường hiển thị trang bị trùng. Ba nghề thử bằng mẫu hiển thị, chưa kiểm tra hai máy.

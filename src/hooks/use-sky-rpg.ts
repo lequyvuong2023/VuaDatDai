@@ -7,6 +7,7 @@ import { SkyAudio } from '@/lib/sky-audio';
 export function useSkyRpg(user:string,enabled:boolean) {
  const qc=useQueryClient();const key=['skyPlayer',user];
  const query=useQuery({queryKey:key,enabled,queryFn:async()=>{const {data,error}=await supabase.rpc('sky_action',{_action:'load'});if(error)throw error;return (data as unknown as SkyReceipt).player;},staleTime:30000});
+ const worn=useQuery({queryKey:['skyWear',user],enabled:!!user,queryFn:async()=>{const {data,error}=await supabase.from('sky_players').select('class_id,weapon_plus,mount_plus,equipped_weapon_key,equipped_outfit_key').eq('user_id',user).maybeSingle();if(error)throw error;return data;},staleTime:30000});
  const player=useRef<SkyState|null>(null);player.current=query.data??null;
  const pose=useRef<SkyPose>({x:0.8,y:0,z:-1.8,flying:false});
  const navigation=useRef<SkyPose|null>(null),vertical=useRef(0);
@@ -16,18 +17,20 @@ export function useSkyRpg(user:string,enabled:boolean) {
  const nextSkill=useRef([0,0,0,0]);const busyRef=useRef(false),audio=useRef<SkyAudio|null>(null);
  const blocked=!!panel||!enabled||!query.data||query.data.hp<=0;
  const pendingAttack=useRef<{target?:string;skill:number}|null>(null);
+ const acceptReceipt=useCallback((r:SkyReceipt)=>{qc.setQueryData<SkyState>(['skyPlayer',user],old=>old&&old.revision>r.player.revision?old:r.player);setReceipt({...r,at:performance.now()});void qc.invalidateQueries({queryKey:['skyInventory',user]});void qc.invalidateQueries({queryKey:['skyWear',user]});},[qc,user]);
  const act=useCallback(async(action:string,to?:string,skill=1)=>{
   if(busyRef.current){if(action==='attack')pendingAttack.current={...(to?{target:to}:{}),skill};return;}busyRef.current=true;if(action!=='tick')setBusy(true);
   try {
    const p=pose.current;
    const {data,error}=await supabase.rpc('sky_action',{_action:action,...(to?{_target:to}:{}),_skill:skill,_x:p.x,_y:p.y,_z:p.z,_flying:p.flying});
    if(error)throw error;
-   const r=data as unknown as SkyReceipt;qc.setQueryData(['skyPlayer',user],r.player);
+   const r=data as unknown as SkyReceipt;qc.setQueryData<SkyState>(['skyPlayer',user],old=>old&&old.revision>r.player.revision?old:r.player);
    if(action!=='tick'||r.event){setReceipt({...r,at:performance.now()});}
    audio.current??=new SkyAudio();
    if(!muted){if(r.event?.startsWith('Lên cấp'))audio.current.play('level');else if(action==='attack')audio.current.play(skill===4?'cast':r.player.class_id==='magician'?'cast':'slash');if(r.loot)audio.current.play('coin');}
    if(action==='class')setPanel(null);
    if(action==='revive'){navigation.current={x:0.8,y:0,z:-1.8,flying:false};setFlying(false);}
+   if(action==='attack'&&r.damage)void qc.invalidateQueries({queryKey:['skyInventory',user]});
    if(r.loot)toast.success(`Nhặt được ${r.loot}!`);
    if(action==='upgrade'||action==='class')toast.success(r.event??'Thành công');
    return r;
@@ -41,6 +44,6 @@ export function useSkyRpg(user:string,enabled:boolean) {
  useEffect(()=>{if(!enabled)return;const t=setInterval(()=>{setLocation({...pose.current});if(!blocked)void act('tick');},1200);return()=>clearInterval(t);},[enabled,act,blocked]);
  useEffect(()=>{if(!enabled)return;const dn=(e:KeyboardEvent)=>{const tag=(e.target as HTMLElement)?.tagName;if(['INPUT','TEXTAREA','SELECT'].includes(tag))return;if(e.repeat)return;if(e.code==='Escape'){e.preventDefault();setPanel(null);}else if(e.code==='KeyU'){e.preventDefault();setPanel(v=>v==='upgrade'?null:'upgrade');}else if(e.code==='KeyF'){e.preventDefault();fly();}else if(/^Digit[1-4]$/.test(e.code)){e.preventDefault();attack(Number(e.code.slice(-1)));}else if(e.code==='KeyE')vertical.current=1;else if(e.code==='KeyQ')vertical.current=-1;};const up=(e:KeyboardEvent)=>{if(e.code==='KeyE'||e.code==='KeyQ')vertical.current=0;};const reset=()=>{vertical.current=0;};window.addEventListener('keydown',dn);window.addEventListener('keyup',up);window.addEventListener('blur',reset);return()=>{window.removeEventListener('keydown',dn);window.removeEventListener('keyup',up);window.removeEventListener('blur',reset);reset();};},[enabled,fly,attack]);
  useEffect(()=>()=>{audio.current?.dispose();},[]);
- return {enabled,query,player,pose,navigation,vertical,flying,blocked,panel,setPanel,target,setTarget,busy,act,attack,fly,go,receipt,muted,setMuted,location,nextSkill};
+ return {user,worn,acceptReceipt,enabled,query,player,pose,navigation,vertical,flying,blocked,panel,setPanel,target,setTarget,busy,act,attack,fly,go,receipt,muted,setMuted,location,nextSkill};
 }
 export type SkyController=ReturnType<typeof useSkyRpg>;

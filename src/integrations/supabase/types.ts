@@ -1822,34 +1822,104 @@ export type Database = {
         }
         Relationships: []
       }
+      sky_equipment_catalog: {
+        Row: {
+          attack: number
+          class_id: string
+          description: string
+          item_key: string
+          name: string
+          rarity: string
+          slot: string
+        }
+        ComputedFields: never
+        Insert: {
+          attack?: number
+          class_id: string
+          description: string
+          item_key: string
+          name: string
+          rarity: string
+          slot: string
+        }
+        Update: {
+          attack?: number
+          class_id?: string
+          description?: string
+          item_key?: string
+          name?: string
+          rarity?: string
+          slot?: string
+        }
+        Relationships: []
+      }
+      sky_forge_receipts: {
+        Row: {
+          fingerprint: NonNullable<Json>
+          request_id: string
+          result: NonNullable<Json>
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          fingerprint: NonNullable<Json>
+          request_id: string
+          result: NonNullable<Json>
+          user_id: string
+        }
+        Update: {
+          fingerprint?: NonNullable<Json>
+          request_id?: string
+          result?: NonNullable<Json>
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sky_forge_receipts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sky_items: {
         Row: {
           acquired_at: string
+          consumed_at: string | null
           id: string
           item_key: string
+          locked: boolean
           name: string
           owner_id: string
           rarity: string
           source: string
+          upgrade_plus: number
         }
         ComputedFields: never
         Insert: {
           acquired_at?: string
+          consumed_at?: string | null
           id?: string
           item_key: string
+          locked?: boolean
           name: string
           owner_id: string
           rarity: string
           source: string
+          upgrade_plus?: number
         }
         Update: {
           acquired_at?: string
+          consumed_at?: string | null
           id?: string
           item_key?: string
+          locked?: boolean
           name?: string
           owner_id?: string
           rarity?: string
           source?: string
+          upgrade_plus?: number
         }
         Relationships: [
           {
@@ -1912,6 +1982,11 @@ export type Database = {
           boss_kills: number
           class_id: string
           cooldowns: NonNullable<Json>
+          equipment_attack: number
+          equipped_outfit_id: string | null
+          equipped_outfit_key: string | null
+          equipped_weapon_id: string | null
+          equipped_weapon_key: string | null
           flying: boolean
           hp: number
           kills: number
@@ -1921,6 +1996,7 @@ export type Database = {
           mount_plus: number
           penya: number
           revision: number
+          starter_weapon_plus: number
           user_id: string
           weapon_plus: number
           x: number
@@ -1933,6 +2009,11 @@ export type Database = {
           boss_kills?: number
           class_id?: string
           cooldowns?: NonNullable<Json>
+          equipment_attack?: number
+          equipped_outfit_id?: string | null
+          equipped_outfit_key?: string | null
+          equipped_weapon_id?: string | null
+          equipped_weapon_key?: string | null
           flying?: boolean
           hp?: number
           kills?: number
@@ -1942,6 +2023,7 @@ export type Database = {
           mount_plus?: number
           penya?: number
           revision?: number
+          starter_weapon_plus?: number
           user_id: string
           weapon_plus?: number
           x?: number
@@ -1953,6 +2035,11 @@ export type Database = {
           boss_kills?: number
           class_id?: string
           cooldowns?: NonNullable<Json>
+          equipment_attack?: number
+          equipped_outfit_id?: string | null
+          equipped_outfit_key?: string | null
+          equipped_weapon_id?: string | null
+          equipped_weapon_key?: string | null
           flying?: boolean
           hp?: number
           kills?: number
@@ -1962,6 +2049,7 @@ export type Database = {
           mount_plus?: number
           penya?: number
           revision?: number
+          starter_weapon_plus?: number
           user_id?: string
           weapon_plus?: number
           x?: number
@@ -1970,6 +2058,20 @@ export type Database = {
           z?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "sky_players_equipped_outfit_id_fkey"
+            columns: ["equipped_outfit_id"]
+            isOneToOne: false
+            referencedRelation: "sky_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sky_players_equipped_weapon_id_fkey"
+            columns: ["equipped_weapon_id"]
+            isOneToOne: false
+            referencedRelation: "sky_items"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "sky_players_user_id_fkey"
             columns: ["user_id"]
@@ -2628,6 +2730,22 @@ export type Database = {
         }
         Returns: Json
       }
+      sky_equipment_action: {
+        Args: { _action: string; _item?: string; _slot?: string }
+        Returns: Json
+      }
+      sky_forge: {
+        Args: {
+          _expected_item: string
+          _expected_plus: number
+          _request_id: string
+          _target: string
+        }
+        Returns: Json
+      }
+      sky_forge_chance: { Args: { _plus: number }; Returns: number }
+      sky_forge_stones: { Args: { _plus: number }; Returns: number }
+      sky_inventory: { Args: { _cursor?: string }; Returns: Json }
       sky_mythic_roll: { Args: { _roll: number }; Returns: boolean }
       sky_upgrade_cost: { Args: { _plus: number }; Returns: number }
       social_action: {
