@@ -13,5 +13,9 @@
 
 - TitleBadge and TitleOrnament share live-titles visual metadata and use-title-motion; ornaments render inside existing canvases, with token colors and no frame-driven React updates. Why: animated titles remain readable, pausable and lightweight.
 
-- SkyScene, SkyGear and SkyHUD extend the existing City3D canvas and Player; flight adds height to ephemeral broadcasts, never another character or world_zone. Why: one identity and scene preserve all legacy assets.
+- SkyScene, Sky equipment and SkyHUD extend the existing City3D canvas and Player; flight adds height to ephemeral broadcasts, never another character or world_zone. Why: one identity and scene preserve all legacy assets.
 - Sky progression uses owner-scoped sky_players/sky_items and locked sky_action receipts; MVP encounters are per-player, not shared bosses. Why: deterministic ownership and no localStorage-minted rewards before party gameplay.
+- SkyWeapon/SkyShield render only inside Chibi hand sockets; SkyBoard stays at the feet, and Person owns both local and remote attachments. Why: gear follows limbs without duplicate root weapons.
+- Combat recoil and loot bursts use receipt target and reward only; warning radius matches sky_action and never resolves damage locally. Why: visual feedback cannot invent hits or items.
+- WorldBackdrop batches distant noninteractive silhouettes; paving/venue trims preserve movement planes, portal coordinates and owned plot keys. Why: art improvements must not change world navigation or assets.
+- SkillArt provides original class-specific vector emblems in circular cooldown buttons. Why: clear skills at small sizes without asset requests or changed combat rules.

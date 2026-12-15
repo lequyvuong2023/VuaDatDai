@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html, Outlines, Sparkles } from "@react-three/drei";
 import * as THREE from "three";
@@ -14,7 +14,7 @@ import {
 import { avatarColor, avatarById } from "@/lib/avatar/catalog";
 import { garmentToken, artColors } from "@/lib/fishing/art";
 import { itemPattern, itemShape, itemVariant } from "@/lib/fashion-procedural";
-import { CHARACTER_FEEL, damping, jumpPose } from "@/lib/character-motion";
+import { CHARACTER_FEEL, damping, jumpPose, blinkScale } from "@/lib/character-motion";
 import { diamondCollection } from "@/lib/diamond-fashion";
 import { DiamondWearable } from "./diamond-wearable";
 
@@ -308,6 +308,9 @@ export function Chibi({
   fishingStage = null,
   flying = false,
   combat = null,
+  rightHand,
+  leftHand,
+  motionPhase = 0,
 }: {
   look: Look;
   moving?: boolean;
@@ -318,6 +321,9 @@ export function Chibi({
   fishingStage?: string | null;
   flying?: boolean;
   combat?: { at:number; damage?:number; classId:string } | null;
+  rightHand?: ReactNode;
+  leftHand?: ReactNode;
+  motionPhase?: number;
 }) {
   const body = useRef<THREE.Group>(null),
     legL = useRef<THREE.Group>(null),
@@ -325,6 +331,7 @@ export function Chibi({
     armL = useRef<THREE.Group>(null),
     armR = useRef<THREE.Group>(null);
   const trail = useRef<THREE.Group>(null);
+  const face = useRef<THREE.Group>(null), eyes = useRef<THREE.Group>(null);
   const locomotion = useRef(0);
   const stageAt = useRef(0), lastStage = useRef<string | null>(null);
   if (lastStage.current !== fishingStage) { lastStage.current = fishingStage; stageAt.current = typeof performance === "undefined" ? 0 : performance.now(); }
@@ -374,6 +381,12 @@ export function Chibi({
     const waving = emote === "wave" && since < 2;
     locomotion.current += ((moving ? 1 : 0) - locomotion.current) * damping(14, dt);
     const run = locomotion.current;
+    const idle = (1 - run) * (!fishingStage && !flying && !holdingFish ? 1 : 0);
+    if (eyes.current) eyes.current.scale.y = blinkScale(t, motionPhase);
+    if (face.current) {
+      face.current.rotation.y = Math.sin(t * 0.7 + motionPhase) * 0.045 * idle;
+      face.current.rotation.z = Math.sin(t * 1.1 + motionPhase) * 0.025 * idle;
+    }
     const sw = Math.sin(t * CHARACTER_FEEL.runRate) * 0.85 * run;
     const hop = jumping
       ? jump.height
@@ -396,9 +409,9 @@ export function Chibi({
       : fs && fs !== "idle" && fs !== "missed" ? { arm: -1.1, lean: 0.08, hop: 0 } : null;
     if (pose && body.current) { body.current.rotation.x = pose.lean; body.current.position.y = moving ? hop : pose.hop; body.current.rotation.z = fs === "reeling" ? Math.sin(t * 6) * 0.08 : 0; }
     else if (body.current) body.current.rotation.x = run * 0.12;
-    if (armL.current) { armL.current.rotation.x = pose ? pose.arm : jumping ? -0.8 : -sw * 0.8; armL.current.rotation.z = pose && fs !== "caught" && !holdingFish ? -0.45 : jumping ? -0.65 : 0; }
+    if (armL.current) { armL.current.rotation.x = pose ? pose.arm : jumping ? -0.8 : -sw * 0.8 + Math.sin(t * 1.8 + motionPhase) * 0.035 * idle; armL.current.rotation.z = pose && fs !== "caught" && !holdingFish ? -0.45 : jumping ? -0.65 : -0.06 * idle; }
     if (armR.current) {
-      armR.current.rotation.x = pose ? pose.arm : waving ? -2.6 : jumping ? -0.8 : sw * 0.8;
+      armR.current.rotation.x = pose ? pose.arm : waving ? -2.6 : jumping ? -0.8 : sw * 0.8 + Math.sin(t * 1.8 + motionPhase + 1) * 0.035 * idle;
       armR.current.rotation.z = pose && fs !== "caught" && !holdingFish ? 0.45 : waving ? Math.sin(t * 12) * 0.5 : jumping ? 0.65 : 0;
     }
     const attackAge=combat?(performance.now()-combat.at)/1000:10;
@@ -414,6 +427,14 @@ export function Chibi({
       if(armR.current)armR.current.rotation.x=-1.5*swing;
       if(armL.current)armL.current.rotation.x=combat.classId==='acrobat'?-1.3:-0.5*swing;
       if(body.current)body.current.rotation.z=-0.15*swing;
+    }
+    else if(!pose&&!jumping&&!waving&&!moving&&!flying){
+      if(rightHand&&armR.current)armR.current.rotation.x=-0.45+Math.sin(t*1.8+motionPhase)*0.025;
+      if(leftHand&&armL.current)armL.current.rotation.x=-0.3;
+    }
+    if(leftHand&&!pose&&!jumping&&!(combat?.damage&&attackAge>=0&&attackAge<0.4)&&armL.current){
+      armL.current.rotation.x=-0.3;
+      armL.current.rotation.z=-0.12;
     }
     if (trail.current)
       trail.current.children.forEach((m, i) => {
@@ -599,10 +620,13 @@ export function Chibi({
               <sphereGeometry args={[0.017, 10, 10]} />
               <Toon color={SKIN} />
             </mesh>
+            <group name={x > 0 ? "right-hand-socket" : "left-hand-socket"} position={[0, -0.06, 0]}>
+              {x > 0 ? rightHand : leftHand}
+            </group>
           </group>
         ))}
         {/* head */}
-        <group position={[0, 0.255, 0]}>
+        <group ref={face} position={[0, 0.255, 0]}>
           <mesh scale={[1.05, 0.95, 1]}>
             <sphereGeometry args={[0.09, 28, 22]} />
             <Toon color={SKIN} />
@@ -617,8 +641,9 @@ export function Chibi({
             <sphereGeometry args={[0.035, 10, 8]} />
             <Toon color={HAIR} />
           </mesh>}
+          <group ref={eyes} position={[0, -0.005, 0.08]}>
           {[-0.032, 0.032].map((x) => (
-            <group key={x} position={[x, -0.005, 0.08]}>
+            <group key={x} position={[x, 0, 0]}>
               <mesh scale={[0.75, 1, 0.4]}>
                 <sphereGeometry args={[0.02, 14, 12]} />
                 <meshBasicMaterial color="#2b1d3a" />
@@ -637,6 +662,7 @@ export function Chibi({
               </mesh>
             </group>
           ))}
+          </group>
           {[-0.055, 0.055].map((x) => (
             <mesh
               key={x}

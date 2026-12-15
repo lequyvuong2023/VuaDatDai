@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { CHARACTER_FEEL, damping, jumpPose, turnTowards } from "@/lib/character-motion";
+import { CHARACTER_FEEL, damping, jumpPose, turnTowards, blinkScale } from "@/lib/character-motion";
 
 describe("character motion", () => {
+  it("closes briefly then reopens, without leaving eyes shut", () => {
+    expect(blinkScale(0.1)).toBeCloseTo(0.06);
+    expect(blinkScale(0.3)).toBe(1);
+    expect(blinkScale(4.8)).toBeCloseTo(0.06);
+    expect(blinkScale(0.1, 1)).toBe(1);
+  });
   it("turns across the angle seam by the shortest path", () => {
     const current = Math.PI - 0.05;
     const next = turnTowards(current, -Math.PI + 0.05, 0.016);

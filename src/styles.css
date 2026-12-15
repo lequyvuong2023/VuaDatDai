@@ -419,7 +419,7 @@ html:has(.game-shell), html:has(.game-shell) body { overscroll-behavior: none; o
 :root { --rpg-ink: #27263f; --rpg-paper: #fff8ee; --rpg-panel: #322d4ce8; --rpg-line: #b89adb; --rpg-crystal: #87e5ed; --rpg-gold: #ffd179; --rpg-hp: #f887a3; --rpg-xp: #99dbb7; }
 .sky-hud { position: absolute; inset: 0; z-index: 21; pointer-events: none; color: var(--rpg-paper); font-size: 12px; }
 .sky-hud button,.sky-hud select,.sky-monster-label { pointer-events: auto; touch-action: manipulation; color: var(--rpg-paper); background: var(--rpg-panel); border: 1px solid var(--rpg-line); border-radius: 10px; padding: 8px 10px; box-shadow: 0 3px 12px #0003; }
-.sky-hud button:active { transform: scale(.97); }
+.sky-hud button:active { transform: translateY(3px); box-shadow: inset 0 2px 6px color-mix(in srgb,var(--rpg-ink) 70%,transparent); }
 .sky-hud button:disabled { opacity: .45; }
 .sky-player-card { position: absolute; top: 12px; left: 12px; width: 235px; display: grid; gap: 4px; background: var(--rpg-panel); border: 1px solid var(--rpg-line); border-radius: 16px; padding: 12px; backdrop-filter: blur(10px); }
 .sky-player-card strong { font-size: 18px; }
@@ -443,3 +443,29 @@ html:has(.game-shell), html:has(.game-shell) body { overscroll-behavior: none; o
 @media(max-height:500px) { .sky-player-card { width: 180px; top: 7px; left: 7px; padding: 8px; gap: 2px; font-size: 10px; }.sky-player-card strong { font-size: 14px; }.sky-toolbar { top: 7px; right: 7px; }.sky-toolbar button { padding: 6px; font-size: 10px; }.sky-quest { top: 44px; right: 7px; width: 215px; padding: 7px; font-size: 10px; }.sky-destinations { top: 155px; left: 7px; }.sky-destinations button { font-size: 10px; padding: 5px; }.sky-target-list { top: 135px; right: 7px; width: 200px; font-size: 10px; gap: 3px; }.sky-target-list select,.sky-target-list button { padding: 4px 6px; }.sky-flight-controls { bottom: 85px; right: 320px; }.sky-skills { bottom: 7px; right: 7px; }.sky-skills button { width: 72px; min-height: 62px; padding: 5px; font-size: 10px; }.sky-skills b { font-size: 17px; }.sky-event { top: 12%; }.sky-modal { padding: 15px; }.sky-class-grid button { min-height: 145px; }.sky-class-grid span { font-size: 24px; } }
 @media(max-width:600px) and (min-height:501px) { .sky-player-card { width: 180px; }.sky-toolbar { top: 160px; left: 12px; right: 12px; flex-wrap: wrap; }.sky-quest { top: 215px; left: 12px; right: auto; width: 180px; }.sky-destinations { top: 365px; }.sky-target-list { top: 12px; right: 12px; width: 150px; }.sky-class-grid { grid-template-columns: 1fr; }.sky-class-grid button { min-height: 110px; }.sky-skills button { width: 67px; }.sky-flight-controls { bottom: 115px; }.sky-skills { bottom: 14px; } }
 @media(prefers-reduced-motion:reduce) { .sky-event { animation: none; } }
+
+/* Tactile controls: presentation only, keeping the approved menu order and grid. */
+.game-menu-frame { border: 2px solid var(--border); box-shadow: inset 0 2px 0 var(--background), 0 12px 40px color-mix(in oklch,var(--foreground) 22%,transparent); background: linear-gradient(160deg,var(--card),color-mix(in oklch,var(--card) 90%,var(--gold))); }
+.game-menu-tile { position: relative; min-height: 52px; border-color: color-mix(in oklch,var(--teal) 30%,var(--border)); border-bottom-width: 3px; background: linear-gradient(155deg,var(--background),var(--card)); box-shadow: inset 0 1px 0 var(--background),0 2px 0 color-mix(in oklch,var(--border) 70%,var(--foreground)); transition: transform 100ms,box-shadow 100ms; }
+.game-menu-tile > span:first-child { display: grid; place-items: center; min-width: 32px; min-height: 27px; filter: drop-shadow(0 2px 1px color-mix(in oklch,var(--foreground) 20%,transparent)); }
+.game-menu-tile:active { transform: translateY(3px); box-shadow: inset 0 2px 5px color-mix(in oklch,var(--foreground) 15%,transparent); }
+.game-menu-tile:focus-visible,.sky-hud button:focus-visible,.sky-monster-label:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+.sky-hud button { border-bottom-width: 3px; box-shadow: inset 0 1px 0 color-mix(in srgb,var(--rpg-paper) 25%,transparent),0 3px 0 var(--rpg-ink); background: linear-gradient(150deg,color-mix(in srgb,var(--rpg-line) 28%,var(--rpg-panel)),var(--rpg-panel)); transition: transform 100ms,box-shadow 100ms; }
+.sky-boss-warning { color: var(--rpg-paper); background: var(--rpg-ink); border: 2px solid var(--rpg-hp); border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 900; white-space: nowrap; }
+@media (max-height:500px) { .game-menu-tile { min-height: 43px; } .sky-flight-controls { right: 315px; bottom: 12px; } .sky-target-list { top: 145px; max-height: calc(100dvh - 240px); overflow-y: auto; pointer-events: auto; } }
+@media (prefers-reduced-motion: reduce) { .game-menu-tile,.sky-hud button { transition: none; } }
+
+.sky-skills { align-items: end; gap: 12px; }
+.sky-skill-slot { --skill-color: var(--rpg-crystal); display: grid; justify-items: center; gap: 5px; width: 76px; }
+.sky-skill-slot[data-skill="1"] { --skill-color: var(--rpg-gold); }
+.sky-skill-slot[data-skill="2"] { --skill-color: var(--rpg-line); }
+.sky-skill-slot[data-skill="3"] { --skill-color: var(--rpg-xp); }
+.sky-skills .sky-skill-button { display: grid; place-items: center; position: relative; width: 72px; height: 72px; min-height: 0; padding: 9px; border-radius: 50%; color: var(--skill-color); border: 2px solid var(--skill-color); background: radial-gradient(circle at 35% 20%,color-mix(in srgb,var(--skill-color) 30%,var(--rpg-panel)),var(--rpg-ink) 78%); box-shadow: inset 0 2px 2px color-mix(in srgb,var(--rpg-paper) 35%,transparent),inset 0 -4px 6px var(--rpg-ink),0 4px 0 var(--rpg-ink),0 0 12px color-mix(in srgb,var(--skill-color) 20%,transparent); }
+.sky-skill-art { width: 100%; height: 100%; filter: drop-shadow(0 2px 1px var(--rpg-ink)); }
+.sky-skills .sky-skill-key { position: absolute; right: -1px; bottom: -1px; display: grid; place-items: center; width: 21px; height: 21px; border: 1px solid var(--skill-color); border-radius: 50%; background: var(--rpg-ink); color: var(--rpg-paper); font-size: 12px; }
+.sky-skill-cooldown { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: conic-gradient(color-mix(in srgb,var(--rpg-ink) 85%,transparent) var(--skill-cooldown),transparent 0); color: var(--rpg-paper); }
+.sky-skill-cooldown strong { font-size: 20px; text-shadow: 0 2px 2px var(--rpg-ink); }
+.sky-skills .sky-skill-button:disabled { opacity: .75; }
+.sky-skill-name { font-size: 10px; font-weight: 700; color: var(--rpg-paper); text-align: center; line-height: 1.2; text-shadow: 0 1px 3px var(--rpg-ink); }
+@media(max-height:500px) { .sky-skills { gap: 10px; } .sky-skill-slot { width: 62px; gap: 4px; } .sky-skills .sky-skill-button { width: 58px; height: 58px; padding: 7px; } .sky-skill-name { font-size: 9px; max-width: 62px; } .sky-flight-controls { right: 305px; bottom: 12px; } .sky-target-list { top: 166px; max-height: calc(100dvh - 265px); } }
+@media(max-width:600px) and (min-height:501px) { .sky-skill-slot { width: 60px; } .sky-skills .sky-skill-button { width: 58px; height: 58px; padding: 7px; } }

@@ -25,3 +25,9 @@ export function jumpPose(elapsed: number) {
   }
   return { height: 0, squash: 1 - Math.sin((p - 0.82) / 0.18 * Math.PI) * 0.14, tuck: 0, active: true };
 }
+
+/** Cosmetic eyelid motion only, with a stable per-avatar phase. */
+export function blinkScale(seconds: number, phase = 0) {
+  const cycle = ((seconds + phase) % 4.7 + 4.7) % 4.7;
+  return cycle < 0.2 ? 1 - Math.sin(cycle / 0.2 * Math.PI) * 0.94 : 1;
+}

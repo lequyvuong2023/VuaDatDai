@@ -1,4 +1,15 @@
 # Roadmap
+
+## Đợt nghiệm thu mỹ thuật hiện tại
+- [x] Bốn phần rà soát và phản biện chéo; duyệt phạm vi trình bày, không giả Boss chung hay phần thưởng.
+- [x] Nhân vật: vũ khí/khiên gắn tay, ván riêng ở chân, chớp mắt và cử động nghỉ; bỏ đường hiển thị trang bị trùng. Ba nghề thử bằng mẫu hiển thị, chưa kiểm tra hai máy.
+- [x] Chiến đấu: phản hồi trúng đòn và hiệu ứng nhận đồ từ kết quả; vòng cảnh báo Boss giữ vùng đánh thật. Kiểm thử SQL thật trong môi trường cô lập đạt, hiệu ứng trình duyệt bằng mẫu, chưa nghiệm thu trọn trận Boss thật.
+- [x] Thế giới, bước đầu: hậu cảnh ba lớp ghép hình học, nền lát gạch/cỏ ít nhiễu, khung nổi/cửa dày/mái hai dốc công trình, đá đảo phân tầng; giữ đường đi và tài sản. Không coi là hoàn tất đại tu toàn bộ map.
+- [x] Kỹ năng: nút tròn có biểu tượng vector riêng theo nghề, vòng hồi chiêu, không đổi luật đánh; đã thử nút bị khóa hồi chiêu bằng mẫu.
+- [x] Giao diện: nút có độ nổi và trạng thái bấm rõ, giữ lưới 4 cột và cửa sổ rèn/túi riêng. Nhãn sảnh không hiện ở tầng đảo.
+- [x] Kiểm tra: 28 kiểm thử đạt, biên dịch đạt; phiên thật mở menu/rèn/túi, bay tới đảo/quay về ở 1280×1800, 844×390, 862×655; mẫu 3 nghề/Boss không lỗi trang. Chụp toàn cảnh desktop có lần quá hạn; không tuyên bố hiệu năng máy thật đạt.
+- [ ] Nghiệm thu toàn diện: trọn trận Boss thật, hai máy đồng bộ trang bị và hiệu năng điện thoại thật — cần phiên nghiệm thu riêng, chưa đo được từ kiểm tra hình và máy giả lập.
+
 - [x] Phần 1 nhập vai: đảo bay trong cùng thành phố, bay/chạm, ba nghề cấp 5, chiến đấu/quái bay/Boss, nâng +10, đồ siêu hiếm xác suất 0,001 (0,1%), tiến trình theo tài khoản.
 - [x] Kiểm thử Phần 1: 40 kiểm thử liên quan đạt; bay/hạ quái/EXP/Penya/tải lại/túi/đóng về thành phố đạt 844×390 và 1280×1800, không lỗi trang. Tài khoản thử cấp 5 chuyển Pháp sư, rèn vũ khí +3/ ván +1, hạ Boss từ mẫu 1 HP và nhận Đá Rèn Cự Nhân thật. Quái riêng từng người; chưa đo hiệu năng máy thật, chưa thử hai máy hoặc trọn trận Boss 1.800 HP.
 - [ ] Phần 2 nhập vai: giao dịch/chợ người chơi, chế tác cá/nông sản, tổ đội/Boss chung, kinh tế liên thông, cốt truyện mở rộng và endgame.

@@ -26,7 +26,9 @@ import { SceneQuality } from "./scene-quality";
 import { AmbientMotes } from "./living-water";
 import { LakeScene } from "./lake-scene";
 import { useSkyRpg, type SkyController } from "@/hooks/use-sky-rpg";
-import { SkyScene, SkyGear } from "./sky-scene";
+import { SkyScene } from "./sky-scene";
+import { SkyWeapon, SkyShield, SkyBoard } from "./sky-equipment";
+import { WorldBackdrop } from "./world-backdrop";
 import { SkyHUD } from "./sky-hud";
 import { flightSpeed, islandFloor, skyFrameDelta, type SkyClass } from "@/lib/sky-rpg";
 import { fishWorldLength } from "@/lib/fishing/size";
@@ -138,11 +140,11 @@ function Decor({ item, slot }: { item: string; slot: number }) {
 let startT = 0;
 function ClockSync() { useFrame(({ clock }) => { startT = performance.now() / 1000 - clock.elapsedTime; }); return null; }
 
-// Speckled grass so the big ground plane does not read as a flat placeholder.
+// Low-contrast deterministic grass, avoiding a changing noisy pattern on remount.
 function grassTexture() {
-  const c = document.createElement("canvas"); c.width = c.height = 128;
-  const g = c.getContext("2d")!; g.fillStyle = "#8fb06a"; g.fillRect(0, 0, 128, 128);
-  for (let i = 0; i < 900; i++) { g.fillStyle = ["#7fa25c", "#9cbd72", "#86a862", "#a6c47c"][i % 4]!; g.fillRect(Math.random() * 128, Math.random() * 128, 2, 2); }
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const g = c.getContext("2d")!; g.fillStyle = "#92b47d"; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 90; i++) { const x=(i*73)%256,y=(i*137)%256;const gradient=g.createRadialGradient(x,y,0,x,y,28);gradient.addColorStop(0,i%2?"#a5be8828":"#648d6928");gradient.addColorStop(1,"#92b47d00");g.fillStyle=gradient;g.fillRect(x-28,y-28,56,56); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(30, 30); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
@@ -174,6 +176,7 @@ function DayNight({ target }: { target: React.RefObject<THREE.Vector3> }) {
     }
     if (hemi.current) hemi.current.intensity = 0.38 + 0.55 * day * dim;
     scene.userData["night"] = day < 0.25;
+    scene.userData["daylight"] = day;
   });
   return (<>
     <hemisphereLight ref={hemi} args={["#fff6e0", "#7a9a6a", 0.6]} />
@@ -270,6 +273,10 @@ function Bubble({ text }: { text: string }) {
 function Person({ a, me, moving, bubble, fish, fishing, sky }: { sky?: SkyController; a: Avatar; me?: boolean; moving?: boolean; bubble?: string | undefined; fish?: ShowcaseFish | null; fishing?: WorldFishing | null }) {
   const car = a.vehicle === "o_to" || a.vehicle === "sieu_xe";
   const y0 = a.vehicle ? 0.08 : 0;
+  const gearClass = sky?.enabled ? sky.query.data?.class_id : a.skyClass;
+  const gearPlus = sky?.enabled ? sky.query.data?.weapon_plus ?? 0 : a.skyPlus ?? 0;
+  const isFlying = sky?.enabled ? sky.flying : !!a.flying;
+  const phase = Array.from(a.id).reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 47 / 10;
   return (
     <group>
       <mesh position={[0, 0.003, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[car ? 0.24 : 0.08, 16]} /><meshBasicMaterial color="#000" transparent opacity={0.28} depthWrite={false} /></mesh>
@@ -285,8 +292,8 @@ function Person({ a, me, moving, bubble, fish, fishing, sky }: { sky?: SkyContro
           {[0.12, -0.12].map((z) => <mesh key={z} position={[0, -0.02, z]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.045, 0.012, 6, 16]} /><meshStandardMaterial color="#111" /></mesh>)}
         </group>
       ))}
-      {!car && <group position={[0, y0, 0]}><Chibi look={a.look} moving={!!moving && !a.vehicle} emote={a.emote ?? null} emoteAt={a.emoteAt ?? 0} holdingFish={!!fish || (fishing?.stage === "caught" && !!fishing?.session?.catch)} fishingStage={fishing?.stage ?? null} flying={sky?.enabled?sky.flying:!!a.flying} {...(sky?.enabled&&sky.receipt&&sky.query.data?{combat:{at:sky.receipt.at,damage:sky.receipt.damage??0,classId:sky.query.data.class_id}}:{})} /></group>}
-      {a.skyClass && <SkyGear classId={a.skyClass} plus={a.skyPlus??0} flying={!!a.flying}/>}
+      {!car && <group position={[0, y0, 0]}><Chibi look={a.look} motionPhase={phase} rightHand={gearClass ? <SkyWeapon classId={gearClass} plus={gearPlus}/> : null} leftHand={gearClass === "mercenary" ? <SkyShield/> : null} moving={!!moving && !a.vehicle} emote={a.emote ?? null} emoteAt={a.emoteAt ?? 0} holdingFish={!!fish || (fishing?.stage === "caught" && !!fishing?.session?.catch)} fishingStage={fishing?.stage ?? null} flying={sky?.enabled?sky.flying:!!a.flying} {...(sky?.enabled&&sky.receipt&&sky.query.data?{combat:{at:sky.receipt.at,damage:sky.receipt.damage??0,classId:sky.query.data.class_id}}:{})} /></group>}
+      {gearClass && isFlying && <SkyBoard plus={sky?.query.data?.mount_plus ?? 0}/>}
       {fish && <WorldFish fish={fish}/>}
       {fishing && !fish && <WorldRod fishing={fishing}/>}
       <TitleOrnament title={a.title ?? null} height={fish ? 1.2 : 0.83} />
@@ -428,7 +435,7 @@ function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water, 
   const mine=showcases.data?.find(s=>s.player_id===me.id)?.fish ?? null;
   const displayFish=fishing && fishing.stage!=="idle" && fishing.stage!=="missed" ? null : mine;
   return (<>
-    <group ref={ref} position={[zone==='lake'?8:0.8, 0, zone==='plaza'?-1.8:zone==='lake'?-3:0]} rotation={[0, Math.PI, 0]}><Person a={me} sky={sky} me moving={moving} bubble={bubbles[me.id]} fish={displayFish} fishing={fishing} />{sky.enabled&&sky.query.data&&<SkyGear classId={sky.query.data.class_id} plus={sky.query.data.weapon_plus} flying={sky.flying} sky={sky}/>}</group>
+    <group ref={ref} position={[zone==='lake'?8:0.8, 0, zone==='plaza'?-1.8:zone==='lake'?-3:0]} rotation={[0, Math.PI, 0]}><Person a={me} sky={sky} me moving={moving} bubble={bubbles[me.id]} fish={displayFish} fishing={fishing} /></group>
     {moveTarget.on && <mesh position={[moveTarget.x, 0.01, moveTarget.z]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.08, 0.12, 24]} /><meshBasicMaterial color="#f2b632" /></mesh>}
     {others.map((o) => <group key={o.id} position={[o.x, o.y??0, o.z]} rotation={[0, o.ry, 0]} onClick={e=>{e.stopPropagation();onPlayer(o.id);}}><Person a={o} moving={!!o.moving} bubble={bubbles[o.id]} fish={showcases.data?.find(s=>s.player_id===o.id && s.fish.id===o.heldCatch)?.fish ?? null} /></group>)}
   </>);
@@ -508,6 +515,7 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
         <DayNight target={cameraTarget} />
         <SceneQuality bloom />
         <AmbientMotes zone={zone} />
+        <WorldBackdrop zone={worldZone(zone)} depth={homeDepth} />
         <Rain />
         {zone!=="lake" && <><Lamps off={off} /><Walkers off={off} /></>}
         {zone==='home' && <>

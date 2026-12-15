@@ -1,10 +1,12 @@
 import { useFrame } from "@react-three/fiber";
-import { useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import { Button } from "@/components/ui/button";
 import { SceneHtml as Html } from "./scene-label";
 import { LivingWater } from "./living-water";
 import type { WorldZone } from "@/lib/world";
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { usePavingTexture } from './paving';
 
 // Literal material colors are intentional inside the three.js scene; DOM controls
 // continue to use the semantic shadcn variants.
@@ -75,15 +77,39 @@ function VenueShell({ width = 3, depth = 2.1, height = 1.9, wall, roof, accent, 
   const glass = useRef<THREE.MeshStandardMaterial>(null);
   useFrame(({ scene }) => { if (glass.current) glass.current.emissiveIntensity = scene.userData["night"] ? 1.2 : 0.12; });
   const front = depth / 2;
+  const details = useMemo(() => {
+    const boxes: THREE.BufferGeometry[] = [];
+    const box = (x:number,y:number,z:number,w:number,h:number,d:number) => {
+      const g = new THREE.BoxGeometry(w,h,d).toNonIndexed(); g.translate(x,y,z); boxes.push(g);
+    };
+    box(0,0.2,0,width+0.14,0.16,depth+0.14);
+    box(0,height+0.14,0,width+0.3,0.14,depth+0.28);
+    box(0,0.2,front+0.23,1.05,0.13,0.5);
+    for (const x of [-width*0.31,width*0.31]) {
+      const w=width*0.22;
+      for (const dx of [-w/2,w/2]) box(x+dx,1.05,front+0.075,0.055,0.8,0.1);
+      for (const y of [0.66,1.05,1.44]) box(x,y,front+0.075,w+0.055,0.045,0.1);
+      box(x,0.65,front+0.14,w+0.13,0.075,0.25);
+    }
+    for (const x of [-0.4,0.4]) box(x,0.72,front+0.08,0.075,1.2,0.14);
+    box(0,1.3,front+0.08,0.86,0.08,0.14);
+    const trim=mergeGeometries(boxes)!;boxes.forEach(g=>g.dispose());
+    const shape=new THREE.Shape();shape.moveTo(-width/2-0.25,0);shape.lineTo(0,0.75);shape.lineTo(width/2+0.25,0);shape.closePath();
+    const top=new THREE.ExtrudeGeometry(shape,{depth:depth+0.5,bevelEnabled:true,bevelSize:0.025,bevelThickness:0.025,bevelSegments:1,steps:1});
+    top.translate(0,height+0.18,-depth/2-0.25);
+    return {trim,top};
+  },[width,depth,height,front]);
+  useEffect(()=>()=>{details.trim.dispose();details.top.dispose();},[details]);
   return (
     <group>
+      <mesh geometry={details.trim} castShadow receiveShadow><meshStandardMaterial color="#f5e8ce" roughness={0.75}/></mesh>
       <mesh position={[0, 0.09, front + 0.35]} receiveShadow><boxGeometry args={[1.35, 0.18, 0.85]} /><meshStandardMaterial color="#d8d2c4" /></mesh>
       <mesh position={[0, height / 2 + 0.12, 0]} castShadow receiveShadow><boxGeometry args={[width, height, depth]} /><meshStandardMaterial color={wall} roughness={0.78} /></mesh>
-      <mesh position={[0, height + 0.38, 0]} rotation={[0, Math.PI / 4, 0]} castShadow><coneGeometry args={[Math.max(width, depth) * 0.73, 0.65, 4]} /><meshToonMaterial color={roof} /></mesh>
-      <mesh position={[0, 0.68, front + 0.018]}><planeGeometry args={[0.72, 1.12]} /><meshStandardMaterial color={portal ? accent : "#65452f"} emissive={portal ? accent : "#000000"} emissiveIntensity={portal ? 0.65 : 0} roughness={0.45} /></mesh>
+      <mesh geometry={details.top} castShadow><meshStandardMaterial color={roof} roughness={0.72}/></mesh>
+      <mesh position={[0, 0.68, front + 0.018]}><boxGeometry args={[0.72, 1.12,0.065]} /><meshStandardMaterial color={portal ? accent : "#65452f"} emissive={portal ? accent : "#000000"} emissiveIntensity={portal ? 0.65 : 0} roughness={0.45} /></mesh>
       <mesh position={[0.22, 0.67, front + 0.035]}><sphereGeometry args={[0.035, 8, 6]} /><meshStandardMaterial color="#f5cf63" metalness={0.5} /></mesh>
       {[-width * 0.31, width * 0.31].map((x, i) => (
-        <mesh key={x} position={[x, 1.05, front + 0.022]}><planeGeometry args={[width * 0.22, 0.7]} />{i === 0
+        <mesh key={x} position={[x, 1.05, front + 0.022]}><boxGeometry args={[width * 0.22, 0.7,0.065]} />{i === 0
           ? <meshStandardMaterial ref={glass} color="#bfe6ef" emissive="#ffd27a" emissiveIntensity={0.12} metalness={0.15} roughness={0.2} />
           : <meshStandardMaterial color="#bfe6ef" emissive="#ffd27a" emissiveIntensity={0.12} metalness={0.15} roughness={0.2} />}</mesh>
       ))}
@@ -151,28 +177,35 @@ function Venue({ label, position, rotation = 0, labelHeight, onEnter, children }
   label: string; position: [number, number, number]; rotation?: number; labelHeight: number;
   onEnter: () => void; children: ReactNode;
 }) {
+  const text = useRef<HTMLSpanElement>(null);
+  useFrame(({camera})=>{
+    if(text.current){const show=camera.position.y<6 && Math.hypot(camera.position.x-position[0],camera.position.z-position[2])<19;const display=show?'':'none';if(text.current.style.display!==display)text.current.style.display=display;}
+  });
   return <group name="city-building" position={position} rotation={[0, rotation, 0]} onClick={e => { e.stopPropagation(); onEnter(); }}>
     {children}
-    <Html position={[0, labelHeight, 0]} center><Button size="sm" variant="secondary" className="pointer-events-auto whitespace-nowrap border-2 border-teal font-bold shadow-card" onClick={onEnter}>{label}</Button></Html>
+    <Html position={[0, labelHeight, 0]} center><span ref={text}><Button size="sm" variant="secondary" className="pointer-events-auto whitespace-nowrap border-2 border-teal font-bold shadow-card" onClick={onEnter}>{label}</Button></span></Html>
   </group>;
 }
 
 function Walkways() {
+  const paving = usePavingTexture();
   const paths: { p: [number, number, number]; size: [number, number] }[] = [
     { p: [0, -0.105, 6.2], size: [1.3, 8] }, { p: [-5.4, -0.104, 4.5], size: [1, 7] },
     { p: [7.7, -0.103, 2.5], size: [1, 7] }, { p: [-7.7, -0.102, 2.5], size: [1, 7] },
     { p: [0, -0.101, -5.4], size: [16, 1] },
   ];
-  return <>{paths.map((path, i) => <mesh key={i} position={path.p} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={path.size} /><meshStandardMaterial color="#e7d8ba" roughness={0.9} /></mesh>)}</>;
+  return <>{paths.map((path, i) => <mesh key={i} position={path.p} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={path.size} /><meshStandardMaterial map={paving} roughness={0.9} /></mesh>)}</>;
 }
 
 export function TownSquare({ x, z, onShop, onZone }: {
   x: number; z: number; onShop?: (feature: string) => void; onZone?: (zone: WorldZone) => void;
 }) {
+  const paving = usePavingTexture();
   const travel = (zone: WorldZone, fallback: string) => () => onZone ? onZone(zone) : onShop?.(fallback);
   return (
     <group position={[x, 0, z]}>
-      <mesh position={[0, -0.12, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><circleGeometry args={[5.4, 64]} /><meshStandardMaterial color="#efe2c8" roughness={0.75} /></mesh>
+      <mesh position={[0, -0.12, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><circleGeometry args={[5.4, 64]} /><meshStandardMaterial map={paving} roughness={0.75} /></mesh>
+      <mesh position={[0,-0.2,0]} receiveShadow><cylinderGeometry args={[5.45,5.45,0.14,64]}/><meshStandardMaterial color="#c8bdab" roughness={0.9}/></mesh>
       <mesh position={[0, -0.11, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><ringGeometry args={[1.7, 2.1, 64]} /><meshStandardMaterial color="#d9a066" roughness={0.7} /></mesh>
       <mesh position={[0, -0.11, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><ringGeometry args={[3.6, 3.85, 64]} /><meshStandardMaterial color="#c98d58" roughness={0.7} /></mesh>
       <Walkways />

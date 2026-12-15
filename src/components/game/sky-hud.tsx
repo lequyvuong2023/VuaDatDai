@@ -1,14 +1,23 @@
-import { useEffect,useState } from 'react';
+import { useEffect,useState, type CSSProperties } from 'react';
 import { Button } from '@/components/ui/button';
-import { SKY_CLASSES,SKY_ISLANDS,flightSpeed,skyMaxHp,upgradeCost,xpForLevel } from '@/lib/sky-rpg';
+import { SKY_CLASSES,SKY_ISLANDS,SKY_SKILL_COOLDOWNS,flightSpeed,skyMaxHp,upgradeCost,xpForLevel } from '@/lib/sky-rpg';
 import type { SkyController } from '@/hooks/use-sky-rpg';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { SkillArt } from './skill-art';
 function SkillButton({sky,index,name}:{sky:SkyController;index:number;name:string}){
  const [now,setNow]=useState(0);
  useEffect(()=>{const t=setInterval(()=>setNow(performance.now()),100);return()=>clearInterval(t);},[]);
  const left=Math.max(0,(sky.nextSkill.current[index]??0)-now);
- return <button aria-label={`Kỹ năng ${index+1}: ${name}`} disabled={sky.blocked||sky.busy||left>0} onClick={()=>sky.attack(index+1)}><b>{index+1}</b><span>{name}</span><small>{left>0?`${(left/1000).toFixed(1)}s`:'Sẵn sàng'}</small></button>;
+ const remaining=Math.min(1,left/(SKY_SKILL_COOLDOWNS[index]??800));
+ return <div className="sky-skill-slot" data-skill={index}>
+  <button className="sky-skill-button" title={name} aria-label={`Kỹ năng ${index+1}: ${name}`} disabled={sky.blocked||sky.busy||left>0} onClick={()=>sky.attack(index+1)} style={{'--skill-cooldown':`${remaining*360}deg`} as CSSProperties}>
+   <SkillArt classId={sky.query.data?.class_id??'vagrant'} index={index}/>
+   {left>0&&<span className="sky-skill-cooldown" aria-hidden="true"><strong>{(left/1000).toFixed(1)}</strong></span>}
+   <b className="sky-skill-key">{index+1}</b>
+  </button>
+  <span className="sky-skill-name">{name}</span>
+ </div>;
 }
 export function SkyHUD({sky,onClose}:{sky:SkyController;onClose:()=>void}){
  const p=sky.query.data;
