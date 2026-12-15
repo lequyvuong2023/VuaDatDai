@@ -122,12 +122,18 @@ function DamageNumber({sky}:{sky:SkyController}){
  if(!r?.damage||!mob)return null;
  return <group ref={ref}><Html center><span className={`sky-damage ${r.critical?'sky-critical':''}`}>{r.critical?'✦ ':''}{r.damage}</span></Html></group>;
 }
+function PkDamageNumber({sky}:{sky:SkyController}){
+ const ref=useRef<THREE.Group>(null);const r=sky.receipt;const hunter=sky.boss?.hunters?.find(h=>h.user_id===r?.pk_target);
+ useFrame(()=>{if(!ref.current||!r)return;const t=(performance.now()-r.at)/1000;ref.current.visible=t<1.1;if(hunter)ref.current.position.set(hunter.x,hunter.y+1.5+t*0.7,hunter.z);});
+ if(!r?.pk_damage||!hunter)return null;
+ return <group ref={ref}><Html center><span className={`sky-damage sky-pk-damage ${r.critical?'sky-critical':''}`}>⚔ {r.pk_damage}</span></Html></group>;
+}
 export function SkyScene({sky,onEnter}:{sky:SkyController;onEnter:()=>void}){
  return <>
   {SKY_ISLANDS.map(i=><Island key={i.name} i={i}/>)}
   {sky.enabled&&sky.monsters.map(m=><Monster key={m.id} mob={m} sky={sky}/>)}
   {sky.enabled&&sky.monsters.filter(m=>m.boss&&m.hp>0&&m.attack&&Date.parse(m.attack.at)>Date.now()+sky.clockOffset).map(m=><BossTelegraph key={`${m.id}-${m.attack?.seq}`} mob={m} sky={sky}/>) }
   <group position={[-3,0,0]}><mesh position={[0,0.17,0]}><cylinderGeometry args={[0.65,0.8,0.34,8]}/><meshStandardMaterial color={C.rock}/></mesh><mesh position={[0,0.8,0]}><octahedronGeometry args={[0.4,0]}/><meshStandardMaterial color={C.crystal} emissive={C.crystal} emissiveIntensity={0.8}/></mesh><Sparkles count={14} scale={[1.5,2,1.5]} color={C.crystal} size={2} speed={0.4}/>{!sky.enabled&&<Html position={[0,1.3,0]} center><button className="sky-monster-label" onClick={onEnter}>✦ Phiêu lưu Thiên Mạch</button></Html>}</group>
-  {sky.enabled&&<><DamageNumber sky={sky}/><LootBurst sky={sky}/></>}
+  {sky.enabled&&<><DamageNumber sky={sky}/><PkDamageNumber sky={sky}/><LootBurst sky={sky}/></>}
  </>;
 }

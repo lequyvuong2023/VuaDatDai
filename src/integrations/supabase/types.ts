@@ -2234,11 +2234,70 @@ export type Database = {
         }
         Relationships: []
       }
+      sky_pk_events: {
+        Row: {
+          attacker_id: string
+          attacker_name: string
+          boss_id: string
+          created_at: string
+          critical: boolean
+          cycle: number
+          damage: number
+          id: number
+          skill: number
+          victim_hp: number
+          victim_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attacker_id: string
+          attacker_name: string
+          boss_id: string
+          created_at?: string
+          critical?: boolean
+          cycle: number
+          damage: number
+          id?: number
+          skill: number
+          victim_hp: number
+          victim_id: string
+        }
+        Update: {
+          attacker_id?: string
+          attacker_name?: string
+          boss_id?: string
+          created_at?: string
+          critical?: boolean
+          cycle?: number
+          damage?: number
+          id?: number
+          skill?: number
+          victim_hp?: number
+          victim_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sky_pk_events_attacker_id_fkey"
+            columns: ["attacker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sky_pk_events_victim_id_fkey"
+            columns: ["victim_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sky_players: {
         Row: {
           boss_kills: number
           class_id: string
           cooldowns: NonNullable<Json>
+          downed_at: string | null
           equipment_attack: number
           equipped_outfit_id: string | null
           equipped_outfit_key: string | null
@@ -2266,6 +2325,7 @@ export type Database = {
           boss_kills?: number
           class_id?: string
           cooldowns?: NonNullable<Json>
+          downed_at?: string | null
           equipment_attack?: number
           equipped_outfit_id?: string | null
           equipped_outfit_key?: string | null
@@ -2292,6 +2352,7 @@ export type Database = {
           boss_kills?: number
           class_id?: string
           cooldowns?: NonNullable<Json>
+          downed_at?: string | null
           equipment_attack?: number
           equipped_outfit_id?: string | null
           equipped_outfit_key?: string | null
@@ -3045,6 +3106,17 @@ export type Database = {
         Returns: Json
       }
       sky_mythic_roll: { Args: { _roll: number }; Returns: boolean }
+      sky_pk_attack: {
+        Args: {
+          _flying: boolean
+          _skill: number
+          _victim: string
+          _x: number
+          _y: number
+          _z: number
+        }
+        Returns: Json
+      }
       sky_upgrade_cost: { Args: { _plus: number }; Returns: number }
       social_action: {
         Args: {

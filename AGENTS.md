@@ -60,4 +60,4 @@ use the editor.
 - Shared city jobs elect one viewer. Why: avoids per-player maintenance fan-out.
 
 - Player market uses sky_listings and reserved sky_items; RPCs lock player rows in UUID order before listings/items, and triggers protect legacy equip/forge paths. Why: atomic sales preserve identity and prevent double-spending.
-- Shared Giant Mushpang uses sky_bosses/sky_boss_damage with boss-first locks, actual-damage ownership and owner-only rewards; ordinary monsters stay in sky_players. Why: real-time contests preserve existing progression without duplicate loot or deadlocks.
+- Shared Giant Mushpang uses sky_bosses/sky_boss_damage with boss-first locks, actual-damage ownership and owner-only rewards; sky_pk_attack reuses skill cooldowns for nearby hunters and sky_players.downed_at enforces three-second respawns. Why: real-time contests preserve progression without duplicate loot, dropped attacks or deadlocks.

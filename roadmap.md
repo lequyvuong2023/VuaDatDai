@@ -1,5 +1,11 @@
 # Roadmap
 
+## PK thởi gian thực khi săn Boss
+- [x] Tự động mở PK giữa những thợ săn đang tham gia Boss; dùng đúng kỹ năng và hồi chiêu hiện tại.
+- [x] Chọn đối thủ gần Boss, trừ HP do máy chủ tính, sự kiện thởi gian thực cho ngưởi nhận đòn; không thưởng EXP/vật phẩm từ PK.
+- [x] 386 kiểm thử đạt; hai phiên thật đánh và phản đòn ở 740×360/844×390, HP và cảnh báo cập nhật ngay. Đòn PK xếp chờ thay vì mất khi đang cập nhật Boss.
+- [x] Hồi sinh 3 giây được máy chủ bắt buộc, có đếm ngược và tự hồi sinh; kiểm thử SQL đạt. Trình duyệt ghi nhận tự hồi sinh nhưng chỉ kịp chụp mốc 0 giây do hai cảnh 3D chậm.
+
 ## Boss chung và tranh đoạt theo sát thương
 - [x] Boss chung 7.200 HP, thêm 65% HP nền cho mỗi người/bot tham gia sau người đầu; giữ nguyên kỹ năng, cấp và nhân vật.
 - [x] Bốn chiêu có báo trước; Bùng Nổ ở 70%/35%, bất tử và phản 55–85% trong 3,5–4,5 giây, sau đó Cuồng Nộ.

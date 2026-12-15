@@ -726,3 +726,17 @@ body:has(.sky-workbench) button[aria-label="Toàn màn hình"] { display: none; 
 @media(max-width:600px) { .world-quick-bubbles { gap: 4px; } .world-quick-bubbles button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; font-size: 18px; } }
 body:has(.game-menu-modern) button[aria-label="Toàn màn hình"] { display: none; }
 @media(prefers-reduced-motion:reduce) { .game-menu-modern .game-menu-tile { transition: none; } }
+
+/* Live PvP target picking stays inside the shared Boss card. */
+.sky-boss-pk { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px; margin-top: 4px; padding-top: 5px; border-top: 1px solid color-mix(in oklab,var(--destructive) 55%,var(--border)); }
+.sky-boss-pk>strong { color: var(--destructive); font-size: 10px; }
+.sky-boss-pk>small { grid-column: 1/-1; color: var(--gold); font-size: 9px; }
+.sky-boss-pk .sky-pk-cancel { padding: 3px 7px; font-size: 9px; }
+.sky-boss-hunters { grid-column: 1/-1; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; max-height: 96px; overflow-y: auto; }
+.sky-boss-hunters button { display: flex; min-width: 0; min-height: 44px; align-items: center; justify-content: space-between; gap: 5px; padding: 4px 7px; border: 1px solid var(--border); border-radius: 9px; background: var(--secondary); text-align: left; }
+.sky-boss-hunters button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sky-boss-hunters button b { flex: none; color: var(--destructive); font-size: 9px; }
+.sky-boss-hunters button[aria-pressed=true] { border-color: var(--destructive); background: color-mix(in oklab,var(--destructive) 18%,var(--card)); box-shadow: 0 0 0 1px var(--destructive); }
+.sky-pk-taken { position: absolute; top: 34%; left: 50%; z-index: 8; transform: translateX(-50%); padding: 7px 14px; border: 1px solid var(--destructive); border-radius: 12px; color: var(--destructive-foreground); background: color-mix(in oklab,var(--destructive) 88%,var(--card)); font-weight: 900; white-space: nowrap; pointer-events: none; animation: sky-reflect-pop 2.8s both; }
+.sky-damage.sky-pk-damage { color: var(--gold); text-shadow: 0 2px 0 var(--destructive),0 0 8px var(--destructive); }
+@media(max-height:500px) { .sky-boss-hunters { max-height: 48px; } .sky-boss-hunters button { min-height: 44px; } .sky-boss-pk>small { display: none; } .sky-boss-top { grid-template-columns: repeat(3,minmax(0,1fr)); } .sky-boss-top li { min-width: 0; flex-direction: column; gap: 0; } .sky-boss-top li b { font-size: 8px; } .sky-target-list.sky-boss-card { padding: 6px; } .sky-boss-card>label { display: none; } .sky-boss-top li { line-height: 9px; } .sky-boss-pk { margin-top: 2px; padding-top: 3px; } }
