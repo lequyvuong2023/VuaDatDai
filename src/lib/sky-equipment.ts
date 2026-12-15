@@ -8,6 +8,7 @@ export type SkyItem = {
   locked: boolean;
   source: string;
   acquired_at: string;
+  listing_id?: string | null;
 };
 export type SkyEquipment = {
   item_key: string;

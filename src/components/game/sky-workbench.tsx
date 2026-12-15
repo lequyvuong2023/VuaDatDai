@@ -427,6 +427,7 @@ export function SkyWorkbench({ sky }: { sky: SkyController }) {
                         onClick={() => setSelected(i)}
                       >
                         <SkyItemArt itemKey={i.item_key} classId={p.class_id} />
+                        {i.listing_id && <em>Đang bán</em>}
                         {i.locked && <LockKeyhole className="sky-item-lock" size={13} />}
                         <b>{i.upgrade_plus ? `+${i.upgrade_plus}` : rarityName(i.rarity)}</b>
                         <span>{i.name}</span>
@@ -489,11 +490,13 @@ export function SkyWorkbench({ sky }: { sky: SkyController }) {
                       )}
                     </div>
                     <div className="sky-detail-actions">
+                      {selected.listing_id && <small>Đang giữ cho giao dịch. Vào Chợ người chơi để hủy bán.</small>}
                       {choose && choose.slot !== "material" && (
                         <button
                           disabled={
                             pending ||
                             !canEquip(choose, p.class_id) ||
+                            !!selected.listing_id ||
                             p.equipped_weapon_id === selected.id ||
                             p.equipped_outfit_id === selected.id
                           }
@@ -508,7 +511,7 @@ export function SkyWorkbench({ sky }: { sky: SkyController }) {
                         </button>
                       )}
                       <button
-                        disabled={pending}
+                        disabled={pending || !!selected.listing_id}
                         onClick={() =>
                           equipment.mutate({
                             action: selected.locked ? "unlock" : "lock",

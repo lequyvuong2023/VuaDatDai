@@ -1889,6 +1889,7 @@ export type Database = {
           consumed_at: string | null
           id: string
           item_key: string
+          listing_id: string | null
           locked: boolean
           name: string
           owner_id: string
@@ -1902,6 +1903,7 @@ export type Database = {
           consumed_at?: string | null
           id?: string
           item_key: string
+          listing_id?: string | null
           locked?: boolean
           name: string
           owner_id: string
@@ -1914,6 +1916,7 @@ export type Database = {
           consumed_at?: string | null
           id?: string
           item_key?: string
+          listing_id?: string | null
           locked?: boolean
           name?: string
           owner_id?: string
@@ -1923,8 +1926,87 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "sky_items_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "sky_listings"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "sky_items_owner_id_fkey"
             columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sky_listings: {
+        Row: {
+          buyer_id: string | null
+          closed_at: string | null
+          created_at: string
+          id: string
+          item_id: string
+          item_snapshot: NonNullable<Json>
+          price: number
+          recipient_id: string | null
+          request_id: string
+          seller_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_id?: string | null
+          closed_at?: string | null
+          created_at?: string
+          id?: string
+          item_id: string
+          item_snapshot: NonNullable<Json>
+          price: number
+          recipient_id?: string | null
+          request_id: string
+          seller_id: string
+          status?: string
+        }
+        Update: {
+          buyer_id?: string | null
+          closed_at?: string | null
+          created_at?: string
+          id?: string
+          item_id?: string
+          item_snapshot?: NonNullable<Json>
+          price?: number
+          recipient_id?: string | null
+          request_id?: string
+          seller_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sky_listings_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sky_listings_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "sky_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sky_listings_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sky_listings_seller_id_fkey"
+            columns: ["seller_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -2746,6 +2828,29 @@ export type Database = {
       sky_forge_chance: { Args: { _plus: number }; Returns: number }
       sky_forge_stones: { Args: { _plus: number }; Returns: number }
       sky_inventory: { Args: { _cursor?: string }; Returns: Json }
+      sky_market_create: {
+        Args: {
+          _item: string
+          _price: number
+          _recipient_code: number
+          _request: string
+        }
+        Returns: Json
+      }
+      sky_market_read: {
+        Args: {
+          _before?: string
+          _before_id?: string
+          _rarity?: string
+          _scope?: string
+          _search?: string
+        }
+        Returns: Json
+      }
+      sky_market_respond: {
+        Args: { _action: string; _expected_price: number; _listing: string }
+        Returns: Json
+      }
       sky_mythic_roll: { Args: { _roll: number }; Returns: boolean }
       sky_upgrade_cost: { Args: { _plus: number }; Returns: number }
       social_action: {

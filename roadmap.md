@@ -125,3 +125,9 @@
 - [x] Nâng bot Bida lên khó nhất: tìm cú ăn bi, kiểm soát bi cái, nhìn trước lượt sau, phòng thủ khi cần; tách tính toán khỏi giao diện — 14 kiểm thử đạt, bot tự phá và ăn bi trên màn hình điện thoại
 
 - [x] Trang phục: 22 mẫu phối / 148 món từ 16 ảnh, hình 3D tự dựng mặc được, cửa hàng Kim Cương theo giá duyệt; đã thử mua/trừ 80, tải lại giữ đồ, đồng bộ hai người Plaza, desktop/điện thoại ngang. Chưa đo độ mượt điện thoại thật; không cam kết sao chép hình 100%, không thêm tiền cho người chơi thật.
+
+## Nhánh 3 — Chợ người chơi, ưu tiên điện thoại
+- [ ] Chợ công khai và đề nghị bán riêng theo ID; chọn đồ, nhập giá, xem chi tiết và xác nhận.
+- [ ] Giao dịch nguyên tử, giữ serial/cấp rèn; chặn bán đồ đang mặc/khóa/tiêu hao và bán trùng.
+- [ ] Kiểm thử giao dịch SQL cô lập và giao diện 740×360, 844×390, 1280×1800; mở chợ với phiên thật, không tiêu tài sản người chơi.
+- [ ] Chốt tiền giao dịch và phạm vi đổi đồ hai chiều — đang hỏi người dùng.
