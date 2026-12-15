@@ -1,3 +1,4 @@
+import type React from "react";
 import { useId } from "react";
 /** Original silhouettes, no external atlases; catalog keys decide visual identity. */
 export function SkyItemArt({
@@ -13,6 +14,7 @@ export function SkyItemArt({
     stone = itemKey === "giant-stone",
     outfit = itemKey === "giant-regalia",
     mount = itemKey === "mount";
+  const gearSlot = GEAR_SHAPES[itemKey.split("-").at(-1) ?? ""] ? itemKey.split("-").at(-1)! : null;
   const bow =
     itemKey.endsWith("bow") || ((itemKey === "starter" || mythic) && classId === "acrobat");
   const staff =
@@ -24,7 +26,7 @@ export function SkyItemArt({
           <stop stopColor="var(--rpg-paper)" />
           <stop
             offset=".45"
-            stopColor={mythic ? "var(--rpg-crystal)" : giant ? "var(--rpg-gold)" : "var(--rpg-xp)"}
+            stopColor={gearSlot ? SET_TINT[itemKey.split("-")[0]!] ?? "var(--rpg-xp)" : mythic ? "var(--rpg-crystal)" : giant ? "var(--rpg-gold)" : "var(--rpg-xp)"}
           />
           <stop offset="1" stopColor="var(--rpg-line)" />
         </linearGradient>
@@ -35,7 +37,9 @@ export function SkyItemArt({
       </defs>
       <circle cx="60" cy="60" r="55" fill={`url(#${id}g)`} />
       <g stroke="var(--rpg-ink)" strokeWidth="2" strokeLinejoin="round" fill={`url(#${id})`}>
-        {stone ? (
+        {gearSlot ? (
+          GEAR_SHAPES[gearSlot]
+        ) : stone ? (
           <>
             <path d="M34 35 63 18 92 43 87 78 54 101 25 72Z" />
             <path
@@ -103,6 +107,24 @@ export function SkyItemArt({
     </svg>
   );
 }
+const SET_TINT: Record<string, string> = {
+  moss: "var(--rpg-xp)",
+  cancer: "var(--rpg-crystal)",
+  giant: "var(--rpg-gold)",
+  dragon: "var(--rpg-hp)",
+  celestial: "var(--rpg-line)",
+};
+// Original vector silhouettes per gear slot; the set tint comes from the shared gradient.
+const GEAR_SHAPES: Record<string, React.ReactNode> = {
+  offhand: (<><path d="M60 12 96 26q0 52-36 82Q24 78 24 26Z" /><path d="M60 26v66M38 36h44" stroke="var(--rpg-paper)" fill="none" /><path d="m60 46 9 9-9 9-9-9Z" fill="var(--rpg-gold)" /></>),
+  helmet: (<><path d="M22 74q0-52 38-52t38 52Z" /><path d="M18 74h84v12H18Z" fill="var(--rpg-gold)" /><path d="M60 22v52M40 52h40" stroke="var(--rpg-paper)" fill="none" /></>),
+  armor: (<><path d="M34 20 48 30h24l14-10 22 18-12 18-6-4v50H30V52l-6 4-12-18Z" /><path d="M48 30 60 52 72 30M60 52v50" stroke="var(--rpg-paper)" fill="none" /><path d="m60 62 7 7-7 7-7-7Z" fill="var(--rpg-gold)" /></>),
+  wings: (<><path d="M58 58Q30 14 8 30q8 26 22 34-12 4-16 18 24 4 44-14Z" /><path d="M62 58q28-44 50-28-8 26-22 34 12 4 16 18-24 4-44-14Z" /><circle cx="60" cy="60" r="8" fill="var(--rpg-gold)" /></>),
+  necklace: (<><path d="M28 22q32 60 64 0" fill="none" stroke="var(--rpg-gold)" strokeWidth="5" /><path d="m60 60 16 18-16 26-16-26Z" /><path d="m60 66 7 12-7 14-7-14Z" fill="var(--rpg-paper)" /></>),
+  gloves: (<><path d="M36 106V56l-6-26q2-8 9-4l7 22V20q4-7 9 0v26-32q4-7 9 0v32-26q4-7 9 0v28l6-10q7-2 7 6L84 68v38Z" /><path d="M36 90h48" stroke="var(--rpg-gold)" strokeWidth="5" /></>),
+  boots: (<><path d="M38 14h30v54l30 14q6 6 0 18H30l8-30Z" /><path d="M36 86h64M38 30h30" stroke="var(--rpg-gold)" strokeWidth="4" fill="none" /></>),
+  ring: (<><circle cx="60" cy="68" r="30" fill="none" stroke="var(--rpg-gold)" strokeWidth="9" /><path d="m60 14 18 18-18 20-18-20Z" /><path d="m60 22 8 10-8 10-8-10Z" fill="var(--rpg-paper)" /></>),
+};
 export function ForgeArt({
   itemKey,
   classId,

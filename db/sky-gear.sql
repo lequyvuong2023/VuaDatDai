@@ -159,6 +159,7 @@ BEGIN
  f:=pg_get_functiondef('public.sky_action(text,text,integer,numeric,numeric,numeric,boolean)'::regprocedure);
  IF strpos(f,'p.weapon_plus*9+p.equipment_attack)')=0 OR strpos(f,'reward_xp:=reward_xp+cat.xp;')=0 THEN RAISE EXCEPTION 'sky_action anchors not found'; END IF;
  f:=replace(f,'p.weapon_plus*9+p.equipment_attack)','p.weapon_plus*9+p.equipment_attack+coalesce((p.gear_stats->>''attack'')::int,0))*CASE WHEN crit THEN (1.75+coalesce((p.gear_stats->>''crit_dmg'')::numeric,0)/100)/1.75 ELSE 1 END');
+ f:=replace(f,'crit:=random()<0.15;','crit:=random()*100<15+coalesce((p.gear_stats->>''crit'')::numeric,0);');
  f:=replace(f,'reward_xp:=reward_xp+cat.xp;','PERFORM sky_gear_drop(uid,false);reward_xp:=reward_xp+cat.xp;'); EXECUTE f;
  f:=pg_get_functiondef('public.sky_boss_grant(uuid)'::regprocedure);
  IF strpos(f,'p.xp:=p.xp+cat.xp;')=0 THEN RAISE EXCEPTION 'boss grant anchor not found'; END IF;
@@ -174,3 +175,4 @@ BEGIN
  IF dmg>0 THEN attacker.hp:=least(120+attacker.level*20+CASE WHEN attacker.class_id='mercenary' THEN 60 ELSE 0 END,attacker.hp+round(dmg*least(30,coalesce((attacker.gear_stats->>'lifesteal')::numeric,0))/100)::int); END IF;$r$);
  EXECUTE f;
 END $patch$;
+SELECT public.sky_gear_recalc(user_id) FROM public.sky_players WHERE equipped_weapon_id IS NOT NULL;

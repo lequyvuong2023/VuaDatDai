@@ -505,6 +505,20 @@
       "when": 1797310695975,
       "tag": "0071_three_second_sky_respawn",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797313976088,
+      "tag": "0072_ten_slot_gear_sets_and_random_stats",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797314046105,
+      "tag": "0073_gear_slots_in_inventory",
+      "breakpoints": true
     }
   ]
 }
