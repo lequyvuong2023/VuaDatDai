@@ -127,7 +127,8 @@
 - [x] Trang phục: 22 mẫu phối / 148 món từ 16 ảnh, hình 3D tự dựng mặc được, cửa hàng Kim Cương theo giá duyệt; đã thử mua/trừ 80, tải lại giữ đồ, đồng bộ hai người Plaza, desktop/điện thoại ngang. Chưa đo độ mượt điện thoại thật; không cam kết sao chép hình 100%, không thêm tiền cho người chơi thật.
 
 ## Nhánh 3 — Chợ người chơi, ưu tiên điện thoại
-- [ ] Chợ công khai và đề nghị bán riêng theo ID; chọn đồ, nhập giá, xem chi tiết và xác nhận.
-- [ ] Giao dịch nguyên tử, giữ serial/cấp rèn; chặn bán đồ đang mặc/khóa/tiêu hao và bán trùng.
-- [ ] Kiểm thử giao dịch SQL cô lập và giao diện 740×360, 844×390, 1280×1800; mở chợ với phiên thật, không tiêu tài sản người chơi.
-- [ ] Chốt tiền giao dịch và phạm vi đổi đồ hai chiều — đang hỏi người dùng.
+- [x] Chợ công khai và đề nghị bán riêng theo ID; chọn đồ, nhập giá, xem chi tiết và xác nhận; món/giá/người nhận ghim cạnh nút xác nhận.
+- [x] Giao dịch nguyên tử, giữ serial/cấp rèn; chặn bán đồ đang mặc/khóa/tiêu hao và bán trùng.
+- [x] Kiểm thử SQL cô lập và mẫu giao diện 740×360, 844×390, 1280×1800: mua/xác nhận/đăng/hủy/đề nghị riêng/lịch sử; mở chợ công khai/riêng bằng phiên thật, không tiêu tài sản người chơi.
+- [x] Người dùng chốt Penya và đồ đổi tiền; không đổi vật phẩm hai chiều trong đợt này.
+- [ ] Nghiệm thu giao dịch đồng thời giữa hai điện thoại thật và bàn phím/độ mượt trên thiết bị thật — cần thiết bị, chưa khẳng định đã đạt.

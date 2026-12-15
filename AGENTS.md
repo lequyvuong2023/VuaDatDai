@@ -58,3 +58,5 @@ use the editor.
 - Social actions, gifts, gem quests and challenge acceptance use authenticated SQL transactions; province/zone-scoped broadcasts carry movement only. Why: keeps consent, fees and rewards authoritative while social animation stays lightweight.
 - Classic fishing resolves a valid hook directly to a stored catch; the gauge helpers remain for older sessions. Why: removes continuous step requests without changing inventory security.
 - Shared city jobs elect one viewer. Why: avoids per-player maintenance fan-out.
+
+- Player market uses sky_listings and reserved sky_items; RPCs lock player rows in UUID order before listings/items, and triggers protect legacy equip/forge paths. Why: atomic sales preserve identity and prevent double-spending.

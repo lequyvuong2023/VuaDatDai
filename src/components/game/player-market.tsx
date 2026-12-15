@@ -51,7 +51,7 @@ export function PlayerMarket({me,onClose}:{me:string;onClose:()=>void}) {
   </div>
   {notice&&<p className="market-notice" role="status">{notice}</p>}
   {mutate.error&&<p className="market-error" role="alert">{mutate.error.message}</p>}
-  <main className="player-market-main">
+  <main className="player-market-main" data-selling={selling}>
    <div className={`market-feed ${selling||selected?'market-feed-covered':''}`}>
     {!first?.has_player&&!market.isPending&&<p className="market-help">Mở Phiêu lưu để kích hoạt ví Penya trước khi mua bán.</p>}
     {market.isPending?<p className="market-empty">Đang mở chợ…</p>:market.isError?<div className="market-empty" role="alert"><p>Không tải được chợ.</p><button onClick={()=>void market.refetch()}>Thử lại</button></div>:entries.length===0?<div className="market-empty"><Store size={42}/><h3>{scope==='direct'?'Chưa có đề nghị riêng':'Chưa có món phù hợp'}</h3><p>{scope==='mine'?'Đồ đang mặc cần tháo trước khi bán.':'Chợ chỉ hiển thị đồ thật do người chơi đăng, không có hàng giả để lấp đầy.'}</p></div>:<div className="market-list">{entries.map(l=><button className="market-card" data-rarity={l.item_snapshot.rarity} aria-label={`Xem ${l.item_snapshot.name} #${l.id.slice(0,8)}`} aria-pressed={selected?.id===l.id} key={l.id} onClick={()=>{setSelling(false);setSelected(l);setConfirm(false);mutate.reset();}}>
@@ -74,7 +74,7 @@ export function PlayerMarket({me,onClose}:{me:string;onClose:()=>void}) {
       {privateSale&&recipient&&<p>{recipientInfo.isFetching?"Đang tìm người nhận…":recipientInfo.data?`Người nhận: ${recipientInfo.data.username} · #${recipientInfo.data.player_code}`:"Không tìm thấy người nhận."}</p>}
       <small>Không thêm phí chợ. Chỉ tiền ảo, không nạp hoặc rút tiền thật. Đồ đang mặc phải tháo trước.</small>
      </div>
-     <footer><button className="market-primary" disabled={pending||!item||amount===null||(privateSale&&(!recipient||Number(recipient)<1||!recipientInfo.data||recipientInfo.data.id===me))} onClick={()=>mutate.mutate({action:'create'})}>{pending?'Đang đăng…':privateSale?'Gửi đề nghị bán':'Đăng lên chợ'}</button></footer>
+     <footer className="market-sale-footer"><div className="market-submit-summary"><b>{item?`${item.name} +${item.upgrade_plus}`:"Chưa chọn vật phẩm"} · {amount!==null?`${num(amount)} Penya`:"Chưa nhập giá"}</b>{privateSale&&<small>{recipientInfo.data?`Gửi tới ${recipientInfo.data.username} · #${recipientInfo.data.player_code}`:"Chọn người nhận hợp lệ"}</small>}</div><button className="market-primary" disabled={pending||!item||amount===null||(privateSale&&(!recipient||Number(recipient)<1||!recipientInfo.data||recipientInfo.data.id===me))} onClick={()=>mutate.mutate({action:'create'})}>{pending?'Đang đăng…':privateSale?'Gửi đề nghị bán':'Đăng lên chợ'}</button></footer>
     </>:selected?<>
      <div className="market-detail-heading"><button aria-label="Quay lại chợ" disabled={pending} onClick={reset}><ArrowLeft size={20}/></button><h3>Chi tiết giao dịch</h3></div>
      <div className="market-detail-scroll">
@@ -88,11 +88,11 @@ export function PlayerMarket({me,onClose}:{me:string;onClose:()=>void}) {
       <small>Nhận đúng món và cấp rèn hiển thị. Mua xong vào Túi đồ để mặc; không tự thay đồ đang cầm.</small>
       {confirm&&<p role="status" className="market-confirm">Xác nhận trả {num(selected.price)} Penya cho {selected.seller_name} để nhận {selected.item_snapshot.name} +{selected.item_snapshot.upgrade_plus}?</p>}
      </div>
-     <footer>{selected.status==='open'&&(selected.seller_id===me?<button disabled={pending} onClick={()=>mutate.mutate({action:'cancel',listing:selected})}>Hủy bán · Lấy lại đồ</button>:<>
+     <footer className="market-buy-footer"><div className="market-submit-summary"><b>{selected.item_snapshot.name} +{selected.item_snapshot.upgrade_plus} · {num(selected.price)} Penya</b></div><div className="market-buy-actions">{selected.status==='open'&&(selected.seller_id===me?<button disabled={pending} onClick={()=>mutate.mutate({action:'cancel',listing:selected})}>Hủy bán · Lấy lại đồ</button>:<>
       {confirm&&<button disabled={pending} onClick={()=>setConfirm(false)}>Quay lại</button>}
       <button className="market-primary" disabled={pending||!first?.has_player||(first.penya<selected.price)} onClick={()=>confirm?mutate.mutate({action:'buy',listing:selected}):setConfirm(true)}>{pending?'Đang chuyển…':first&&first.penya<selected.price?'Không đủ Penya':confirm?'Xác nhận mua':'Mua vật phẩm'}</button>
       {selected.recipient_id===me&&!confirm&&<button disabled={pending} onClick={()=>mutate.mutate({action:'decline',listing:selected})}>Từ chối</button>}
-     </>)}</footer>
+     </>)}</div></footer>
     </>:<div className="market-empty"><Handshake size={40}/><h3>Chạm món để xem kỹ</h3><p>So giá, kiểm tra cấp rèn và người bán trước khi xác nhận.</p></div>}
    </aside>
   </main>
