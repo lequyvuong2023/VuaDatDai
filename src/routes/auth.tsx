@@ -28,6 +28,12 @@ function AuthPage() {
   const [username, setUsername] = useState("");
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
+  const [formError, setFormError] = useState("");
+
+  function showError(message: string) {
+    setFormError(message);
+    toast.error(message);
+  }
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -38,6 +44,7 @@ function AuthPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
+    setFormError("");
     setBusy(true);
     try {
       const { email, loginName } = await loginCredentials(username, mode === "up");
@@ -47,19 +54,25 @@ function AuthPage() {
           options: { data: { username: username.normalize("NFKC").trim().replace(/\s+/gu, " "), login_name: loginName } },
         });
         if (error) {
-          toast.error(error.code === "user_already_exists"
-            ? "Tên đăng nhập đã được sử dụng. Hãy đăng nhập hoặc chọn tên khác."
-            : "Chưa tạo được tài khoản. Vui lòng thử lại.");
+          const messages: Record<string, string> = {
+            weak_password: "Mật khẩu quá dễ đoán hoặc đã xuất hiện trong dữ liệu bị lộ. Hãy chọn mật khẩu khác, dài hơn và kết hợp chữ, số, ký hiệu.",
+            user_already_exists: "Tên đăng nhập đã được sử dụng. Hãy đăng nhập hoặc chọn tên khác.",
+            email_exists: "Tên đăng nhập đã được sử dụng. Hãy đăng nhập hoặc chọn tên khác.",
+            over_request_rate_limit: "Bạn đã thử quá nhiều lần. Hãy đợi một lát rồi đăng ký lại.",
+            over_email_send_rate_limit: "Bạn đã thử quá nhiều lần. Hãy đợi một lát rồi đăng ký lại.",
+            signup_disabled: "Đăng ký đang tạm đóng. Vui lòng thử lại sau.",
+          };
+          showError(messages[error.code ?? ""] ?? "Chưa tạo được tài khoản do lỗi kết nối hoặc xử lý. Vui lòng thử lại; nếu vẫn lỗi, gửi nội dung thông báo này để kiểm tra.");
           return;
         }
-        if (!data.session) { toast.error("Chưa tạo được phiên đăng nhập. Vui lòng thử lại."); return; }
+        if (!data.session) { showError("Chưa tạo được phiên đăng nhập. Hãy thử đăng nhập bằng tên và mật khẩu vừa chọn; nếu chưa vào được, cần kiểm tra đăng ký."); return; }
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) { toast.error("Sai tên đăng nhập hoặc mật khẩu"); return; }
+        if (error) { showError(error.code === "over_request_rate_limit" ? "Bạn đã thử quá nhiều lần. Hãy đợi một lát rồi đăng nhập lại." : "Sai tên đăng nhập hoặc mật khẩu"); return; }
       }
       await navigate({ to: "/play", replace: true });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Không thể kết nối. Vui lòng thử lại.");
+      showError(error instanceof Error ? error.message : "Không thể kết nối. Vui lòng thử lại.");
     } finally {
       setBusy(false);
     }
@@ -73,14 +86,16 @@ function AuthPage() {
           <>
             <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
               {(["up", "in"] as const).map((m) => (
-                <button key={m} disabled={busy} onClick={() => setMode(m)} className={`rounded-lg py-2 font-bold ${mode === m ? "bg-card shadow-tile" : "text-muted-foreground"}`}>
+                <button key={m} disabled={busy} onClick={() => { setMode(m); setFormError(""); }} className={`rounded-lg py-2 font-bold ${mode === m ? "bg-card shadow-tile" : "text-muted-foreground"}`}>
                   {m === "up" ? "Đăng ký" : "Đăng nhập"}
                 </button>
               ))}
             </div>
             <form onSubmit={submit} className="space-y-3">
               <input aria-label="Tên đăng nhập" autoComplete="username" autoCapitalize="none" spellCheck={false} className="w-full rounded-xl border-2 bg-background px-3 py-2" placeholder="Tên đăng nhập" required value={username} onChange={(e) => setUsername(e.target.value)} />
-              <input aria-label="Mật khẩu" autoComplete={mode === "up" ? "new-password" : "current-password"} className="w-full rounded-xl border-2 bg-background px-3 py-2" type="password" placeholder="Mật khẩu (ít nhất 6 ký tự)" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
+              <input aria-label="Mật khẩu" aria-describedby={mode === "up" ? "password-help" : undefined} autoComplete={mode === "up" ? "new-password" : "current-password"} className="w-full rounded-xl border-2 bg-background px-3 py-2" type="password" placeholder="Mật khẩu (ít nhất 6 ký tự)" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
+              {mode === "up" && <p id="password-help" className="text-xs text-muted-foreground">Ít nhất 6 ký tự. Nên dùng mật khẩu dài, kết hợp chữ, số và ký hiệu; mật khẩu phổ biến hoặc đã bị lộ sẽ bị từ chối.</p>}
+              {formError && <p role="alert" className="rounded-xl border border-destructive p-3 text-sm text-destructive">{formError}</p>}
               <button disabled={busy || !ready} className="w-full rounded-xl bg-primary py-3 font-bold text-primary-foreground shadow-tile disabled:opacity-50">
                 {mode === "up" ? "Tạo tài khoản" : "Vào game"}
               </button>
