@@ -1,4 +1,7 @@
-import { flightSpeed, skyMaxHp, type SkyClass, type SkyState } from "./sky-rpg";
+import { flightSpeed, skyMaxHp, skyPlayerMaxHp, type SkyClass, type SkyState } from "./sky-rpg";
+import type { EquipmentStat } from "./equipment-stats";
+export { calculateTotalStats } from "./equipment-stats";
+export type { EquipmentStat, StatType, CharacterStats } from "./equipment-stats";
 export type SkyItem = {
   id: string;
   item_key: string;
@@ -9,12 +12,14 @@ export type SkyItem = {
   source: string;
   acquired_at: string;
   listing_id?: string | null;
-  stats?: GearLines;
+  stats: EquipmentStat[];
 };
 export type GearLines = Partial<Record<"crit" | "crit_dmg" | "pen" | "dodge" | "lifesteal" | "resist", number>>;
 export type GearStats = GearLines & {
   attack?: number;
   defense?: number;
+  maxHp?: number;
+  speed_multiplier?: number;
   sets?: { set_key: string; name: string; count: number; active: string[] }[];
 };
 export type GearSet = { set_key: string; name: string; level: number; bonuses: { pieces: number; label: string }[] };
@@ -64,10 +69,10 @@ export function equipmentStats(
   attack = p.equipment_attack ?? 0,
   plus = p.weapon_plus,
 ) {
-  const atk = 22 + p.level * 6 + plus * 9 + attack + (p.gear_stats?.attack ?? 0),
-    hp = skyMaxHp(p.level, p.class_id);
+  const atk = (p.total_stats?.attack ?? 22 + p.level * 6 + p.weapon_plus * 9 + (p.equipment_attack ?? 0) + (p.gear_stats?.attack ?? 0)) + attack-(p.equipment_attack??0)+(plus-p.weapon_plus)*9,
+    hp = skyPlayerMaxHp(p);
   // CP is a presentation score of actual attack and maximum HP, not an extra damage multiplier.
-  return { attack: atk, hp, speed: flightSpeed(p.mount_plus), cp: Math.round(atk * 10 + hp * 0.2 + (p.gear_stats?.defense ?? 0) * 6) };
+  return { attack: atk, hp, speed: p.total_stats?.speed ?? flightSpeed(p.mount_plus), cp: Math.round(atk * 10 + hp * 0.2 + (p.gear_stats?.defense ?? 0) * 6) };
 }
 export function canEquip(c: SkyEquipment | undefined, cls: SkyClass) {
   return !!c && c.slot !== "material" && (c.class_id === "any" || c.class_id === cls);
@@ -91,6 +96,8 @@ export const WORN_SLOTS: { slot: WornSlot; label: string; side: "left" | "right"
   { slot: "ring2", label: "Nhẫn 2", side: "right" },
 ];
 export const STAT_LABELS: Record<string, { label: string; percent: boolean }> = {
+  maxHp: { label: "HP tối đa", percent: false },
+  speed: { label: "Tốc độ", percent: false },
   attack: { label: "Công", percent: false },
   defense: { label: "Thủ", percent: false },
   crit: { label: "Bạo kích", percent: true },
@@ -98,13 +105,15 @@ export const STAT_LABELS: Record<string, { label: string; percent: boolean }> = 
   pen: { label: "Xuyên giáp", percent: true },
   dodge: { label: "Né tránh", percent: true },
   lifesteal: { label: "Hút máu", percent: true },
-  resist: { label: "Kháng bạo", percent: true },
+  resist: { label: "Kháng hiệu ứng", percent: true },
 };
 /** Non-zero stat lines in display order, e.g. "+3% Bạo kích". */
-export function statLines(stats: Record<string, unknown> | undefined) {
+export function statLines(stats: Record<string, unknown> | readonly EquipmentStat[] | undefined) {
+  if (Array.isArray(stats)) return (stats as EquipmentStat[]).filter(s=>Number.isFinite(s.value)&&s.value!==0).map(s=>`${s.value>=0?"+":""}${s.value}${s.isPercentage || STAT_LABELS[s.type]?.percent ? "%" : ""} ${STAT_LABELS[s.type]?.label ?? s.type}`);
+  const record = stats as Record<string, unknown> | undefined;
   return Object.keys(STAT_LABELS)
-    .filter((k) => typeof stats?.[k] === "number" && (stats[k] as number) > 0)
-    .map((k) => `+${stats![k] as number}${STAT_LABELS[k]!.percent ? "%" : ""} ${STAT_LABELS[k]!.label}`);
+    .filter((k) => typeof record?.[k] === "number" && (record![k] as number) > 0)
+    .map((k) => `+${record![k] as number}${STAT_LABELS[k]!.percent ? "%" : ""} ${STAT_LABELS[k]!.label}`);
 }
 export function isWornGear(c: SkyEquipment | undefined) {
   return !!c && !["weapon", "outfit", "material"].includes(c.slot);

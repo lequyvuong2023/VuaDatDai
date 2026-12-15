@@ -51,5 +51,5 @@ describe('Giao dịch thật trong SQL cô lập',()=>{
 });
 describe('Quy tắc nhập giá và chọn món',()=>{
  it('chỉ cho phép số nguyên trong khoảng hỗ trợ',()=>{expect(marketPrice('1')).toBe(1);expect(marketPrice('1000000000')).toBe(1000000000);for(const s of ['', '0','-1','1.5','1e3','1000000001'])expect(marketPrice(s)).toBeNull();});
- it('không chọn đồ khóa, giữ bán hoặc đang mặc',()=>{const i={id:item,item_key:'giant-blade',name:'Kiếm',rarity:'epic',upgrade_plus:6,locked:false,source:'boss',acquired_at:''};expect(canListItem(i)).toBe(true);expect(canListItem({...i,locked:true})).toBe(false);expect(canListItem({...i,listing_id:request})).toBe(false);expect(canListItem(i,item)).toBe(false);});
+ it('không chọn đồ khóa, giữ bán hoặc đang mặc',()=>{const i={id:item,item_key:'giant-blade',name:'Kiếm',rarity:'epic',upgrade_plus:6,locked:false,source:'boss',acquired_at:'',stats:[]};expect(canListItem(i)).toBe(true);expect(canListItem({...i,locked:true})).toBe(false);expect(canListItem({...i,listing_id:request})).toBe(false);expect(canListItem(i,item)).toBe(false);});
 });

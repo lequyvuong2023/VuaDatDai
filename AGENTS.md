@@ -61,3 +61,6 @@ use the editor.
 
 - Player market uses sky_listings and reserved sky_items; RPCs lock player rows in UUID order before listings/items, and triggers protect legacy equip/forge paths. Why: atomic sales preserve identity and prevent double-spending.
 - Shared Giant Mushpang uses sky_bosses/sky_boss_damage with boss-first locks, actual-damage ownership and owner-only rewards; sky_pk_attack reuses skill cooldowns for nearby hunters and sky_players.downed_at enforces three-second respawns. Why: real-time contests preserve progression without duplicate loot, dropped attacks or deadlocks.
+
+- Equipment stats use immutable typed arrays and equipment-stats.ts arithmetic: sum flats, then multiply additive percentages. SQL sky_calculate_total_stats mirrors it; authoritative receipts are read after recalculation triggers. Why: previews and combat stay consistent without mutating items or stale equip/forge totals.
+- Sky armor/jewelry uses owner-scoped sky_gear, legacy item IDs remain valid, and only authenticated admins can edit their own unlisted/unlocked attributes. Why: dynamic gear and set bonuses must not bypass market reservations or mint player-controlled combat strength.

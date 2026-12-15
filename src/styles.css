@@ -740,3 +740,43 @@ body:has(.game-menu-modern) button[aria-label="Toàn màn hình"] { display: non
 .sky-pk-taken { position: absolute; top: 34%; left: 50%; z-index: 8; transform: translateX(-50%); padding: 7px 14px; border: 1px solid var(--destructive); border-radius: 12px; color: var(--destructive-foreground); background: color-mix(in oklab,var(--destructive) 88%,var(--card)); font-weight: 900; white-space: nowrap; pointer-events: none; animation: sky-reflect-pop 2.8s both; }
 .sky-damage.sky-pk-damage { color: var(--gold); text-shadow: 0 2px 0 var(--destructive),0 0 8px var(--destructive); }
 @media(max-height:500px) { .sky-boss-hunters { max-height: 48px; } .sky-boss-hunters button { min-height: 44px; } .sky-boss-pk>small { display: none; } .sky-boss-top { grid-template-columns: repeat(3,minmax(0,1fr)); } .sky-boss-top li { min-width: 0; flex-direction: column; gap: 0; } .sky-boss-top li b { font-size: 8px; } .sky-target-list.sky-boss-card { padding: 6px; } .sky-boss-card>label { display: none; } .sky-boss-top li { line-height: 9px; } .sky-boss-pk { margin-top: 2px; padding-top: 3px; } }
+
+/* Ten gear slots: five thumb-sized bubbles per side, character remains visible. */
+.sky-gear-columns { position:absolute; inset:20px 5px 50px; z-index:2; display:flex; justify-content:space-between; pointer-events:none; }
+.sky-gear-column { display:flex; flex-direction:column; justify-content:space-between; gap:0; pointer-events:auto; }
+.sky-hud .sky-gear-bubble { position:relative; display:grid; place-items:center; width:44px; min-width:44px; height:44px; min-height:44px; padding:2px; border-radius:12px; border:1px solid var(--rpg-line); color:var(--rpg-paper); background:var(--rpg-panel); box-shadow:0 2px 0 var(--rpg-ink); }
+.sky-gear-bubble .sky-item-art { width:33px; height:33px; }
+.sky-gear-bubble small { position:absolute; bottom:0; max-width:100%; font-size:7px!important; line-height:1!important; white-space:nowrap; }
+.sky-gear-bubble[data-empty=true] { filter:saturate(.3); opacity:.7; }
+.sky-gear-bubble[data-rarity=mythic] { border-color:var(--rpg-gold); }
+.sky-gear-bubble[data-rarity=epic] { border-color:var(--rpg-line); }
+.sky-gear-extras { position:absolute; left:5px; bottom:5px; display:flex; gap:3px; z-index:3; }
+.sky-hud .sky-gear-extras button { display:grid; place-items:center; width:44px; min-width:44px; height:44px; min-height:44px; padding:0; border-radius:10px; background:var(--rpg-panel); color:var(--rpg-paper); }
+.sky-gear-extras .sky-item-art { width:30px; height:30px; }
+.sky-gear-extras small { font-size:7px!important; line-height:1!important; }
+.sky-preview-rotate { bottom:2px; }
+.sky-character-preview { bottom:3px; }
+.sky-rolled-lines { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px 6px; font-size:10px; }
+:root { --gear-positive:#216143; }
+.sky-rolled-lines b { color:var(--gear-positive); overflow-wrap:anywhere; }
+.sky-item-level { display:block; font-size:10px; color:var(--rpg-xp); }
+.sky-item-level[data-locked=true] { color:var(--rpg-hp); }
+.sky-set-bonuses { display:flex; flex-direction:column; gap:5px; padding:6px; background:var(--rpg-panel); border-radius:8px; color:var(--rpg-paper); font-size:10px; }
+.sky-set-bonuses small { display:block; color:var(--rpg-line); font-size:9px!important; }
+.sky-set-bonuses small[data-active=true] { color:var(--rpg-xp); }
+.player-market-toolbar { flex-wrap:wrap; }
+.player-market-toolbar select { min-width:0; max-width:110px; }
+@media (max-height:500px) and (min-width:601px) {
+ .player-market-toolbar { display:grid; grid-template-columns:minmax(70px,1fr) 90px 80px 70px 44px 100px; gap:3px; }
+ .player-market-toolbar input { width:100%; min-width:0; }
+ .player-market-toolbar select { width:100%; font-size:9px; padding:2px; }
+}
+.sky-attribute-editor { min-width:0; max-width:100%; padding:6px; border:1px solid var(--rpg-line); border-radius:8px; font-size:10px; }
+.sky-attribute-editor summary { cursor:pointer; min-height:44px; display:flex; align-items:center; font-weight:800; }
+.sky-attribute-lines { display:flex; flex-direction:column; gap:3px; }
+.sky-attribute-row { display:grid; grid-template-columns:minmax(0,1fr) 56px; gap:3px; align-items:center; }
+.sky-attribute-row input[type=number],.sky-attribute-row select { width:100%; min-width:0; height:44px; font-size:10px; border:1px solid var(--rpg-line); border-radius:6px; padding:3px; background:var(--rpg-paper); color:var(--rpg-ink); }
+.sky-attribute-row label { display:flex; align-items:center; min-height:44px; gap:2px; }
+.sky-attribute-editor small { display:block; margin:5px 0; font-size:9px!important; }
+
+.sky-item-detail-scroll { overflow-x:hidden; }

@@ -5,7 +5,7 @@ export type SkyBossAttack = { seq:number; kind:'leap'|'volley'|'zone'|'nova'; st
 export type SkyDamageRank = { key:string; user_id:string|null; name:string; damage:number; is_bot:boolean };
 export type SkyHunter = { user_id:string; name:string; x:number; y:number; z:number; hp:number; level:number; class_id:SkyClass };
 export type SkyMob = { id: string; name: string; kind: string; x: number; y: number; z: number; level: number; max_hp: number; hp: number; airborne: boolean; boss: boolean; respawn_at?: string; slam_at?: string | null; slam_x?: number; slam_z?: number; base_hp?:number; cycle?:number; participants?:number; burst_stage?:number; shield_until?:string|null; enraged?:boolean; owner_key?:string|null; owner_name?:string|null; owner_damage?:number; owner_changed_at?:string|null; server_now?:string; attack?:SkyBossAttack|null; top_damage?:SkyDamageRank[]; hunters?:SkyHunter[] };
-export type SkyState = { user_id: string; level: number; xp: number; class_id: SkyClass; hp: number; penya: number; weapon_plus: number; mount_plus: number; kills: number; boss_kills: number; monsters: SkyMob[]; revision: number; equipped_weapon_id?:string|null; equipped_outfit_id?:string|null; equipped_weapon_key?:string|null; equipped_outfit_key?:string|null; equipment_attack?:number; starter_weapon_plus?:number; downed_at?:string|null; gear_stats?: import('./sky-equipment').GearStats };
+export type SkyState = { user_id: string; level: number; xp: number; class_id: SkyClass; hp: number; penya: number; weapon_plus: number; mount_plus: number; kills: number; boss_kills: number; monsters: SkyMob[]; revision: number; equipped_weapon_id?:string|null; equipped_outfit_id?:string|null; equipped_weapon_key?:string|null; equipped_outfit_key?:string|null; equipment_attack?:number; starter_weapon_plus?:number; downed_at?:string|null; gear_stats?: import('./sky-equipment').GearStats; total_stats?: Partial<import('./equipment-stats').CharacterStats>; control_kind?: string|null; control_until?: string|null };
 export type SkyReceipt = { player: SkyState; event?: string; damage?: number; reflected?:number; reflect_ratio?:number; critical?: boolean; target?: string; loot?: string; cost?: number; boss?:SkyMob; owner_change?:{changed:boolean;owner_name?:string|null}; pk_damage?:number; pk_target?:string; pk_target_name?:string; pk_victim_hp?:number; pk_taken?:number };
 export const SKY_CLASSES: { id: SkyClass; name: string; icon: string; identity: string; skills: readonly string[] }[] = [
  { id:'vagrant',name:'Tập sự',icon:'⚔',identity:'Khám phá và luyện tập tới cấp 5',skills:['Đánh thường','Trọng kích','Quét kiếm','Hồi phục'] },
@@ -35,3 +35,10 @@ export const SKY_BOSS_ATTACK_NAMES={leap:'NHẢY BỔ',volley:'CHÙM ĐẠN PHÉ
 /** Bound long pauses without making flight speed depend on frame rate. */
 export const skyFrameDelta = (seconds:number) => Math.max(0,Math.min(seconds,0.25));
 export const skyRespawnRemaining = (downedAt:string,now:number) => Math.max(0,Math.ceil((Date.parse(downedAt)+3000-now)/1000));
+
+export function skyControl(state: Pick<SkyState,"control_kind"|"control_until"> | null | undefined, now:number) {
+ const active=!!state?.control_until && Date.parse(state.control_until)>now;
+ return { stunned:active&&state?.control_kind==="stun", slow:active&&state?.control_kind==="slow", speed:active?(state?.control_kind==="stun"?0:state?.control_kind==="slow"?0.5:1):1 };
+}
+
+export const skyPlayerMaxHp = (p:SkyState) => p.total_stats?.maxHp ?? skyMaxHp(p.level,p.class_id)+(p.gear_stats?.maxHp??0);

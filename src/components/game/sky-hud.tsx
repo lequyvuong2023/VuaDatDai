@@ -1,6 +1,6 @@
 import { useEffect,useState, type CSSProperties } from 'react';
 import { Button } from '@/components/ui/button';
-import { SKY_CLASSES,SKY_ISLANDS,SKY_SKILL_COOLDOWNS,skyMaxHp,skyRespawnRemaining,xpForLevel,type SkyMob } from '@/lib/sky-rpg';
+import { SKY_CLASSES,SKY_ISLANDS,SKY_SKILL_COOLDOWNS,skyMaxHp,skyPlayerMaxHp,skyControl,skyRespawnRemaining,xpForLevel,type SkyMob } from '@/lib/sky-rpg';
 import type { SkyController } from '@/hooks/use-sky-rpg';
 import { SkillArt } from './skill-art';
 import { SkyWorkbench } from './sky-workbench';
@@ -10,8 +10,9 @@ function SkillButton({sky,index,name}:{sky:SkyController;index:number;name:strin
  useEffect(()=>{const t=setInterval(()=>setNow(performance.now()),100);return()=>clearInterval(t);},[]);
  const left=Math.max(0,(sky.nextSkill.current[index]??0)-now);
  const remaining=Math.min(1,left/(SKY_SKILL_COOLDOWNS[index]??800));
+ const stunned=skyControl(sky.query.data,Date.now()+sky.clockOffset).stunned;
  return <div className="sky-skill-slot" data-skill={index}>
-  <button className="sky-skill-button" title={name} aria-label={`Kỹ năng ${index+1}: ${name}`} disabled={sky.blocked||sky.busy||left>0} onClick={()=>sky.attack(index+1)} style={{'--skill-cooldown':`${remaining*360}deg`} as CSSProperties}>
+  <button className="sky-skill-button" title={name} aria-label={`Kỹ năng ${index+1}: ${name}`} disabled={sky.blocked||sky.busy||stunned||left>0} onClick={()=>sky.attack(index+1)} style={{'--skill-cooldown':`${remaining*360}deg`} as CSSProperties}>
    <SkillArt classId={sky.query.data?.class_id??'vagrant'} index={index}/>
    {left>0&&<span className="sky-skill-cooldown" aria-hidden="true"><strong>{(left/1000).toFixed(1)}</strong></span>}
    <b className="sky-skill-key">{index+1}</b>
@@ -48,7 +49,7 @@ export function SkyHUD({sky,look,onClose}:{sky:SkyController;look:Look;onClose:(
  const cls=SKY_CLASSES.find(c=>c.id===p.class_id)??SKY_CLASSES[0]!;
  const selected=sky.monsters.find(m=>m.id===sky.target);
  return <div className="sky-hud" data-testid="sky-hud">
-  <div className="sky-player-card"><span className="sky-eyebrow">THIÊN MẠCH · PHIÊU LƯU</span><strong>Cấp {p.level} · {cls.name}</strong><label>HP {p.hp}/{skyMaxHp(p.level,p.class_id)}<progress value={p.hp} max={skyMaxHp(p.level,p.class_id)}/></label><label>EXP {p.xp}/{xpForLevel(p.level)}<progress value={p.xp} max={xpForLevel(p.level)}/></label><span>◈ {p.penya.toLocaleString('vi-VN')} Penya · Vũ khí +{p.weapon_plus}</span></div>
+  <div className="sky-player-card"><span className="sky-eyebrow">THIÊN MẠCH · PHIÊU LƯU</span><strong>Cấp {p.level} · {cls.name}</strong><label>HP {p.hp}/{skyPlayerMaxHp(p)}<progress value={p.hp} max={skyPlayerMaxHp(p)}/></label><label>EXP {p.xp}/{xpForLevel(p.level)}<progress value={p.xp} max={xpForLevel(p.level)}/></label><span>◈ {p.penya.toLocaleString('vi-VN')} Penya · Vũ khí +{p.weapon_plus}</span></div>
   <div className="sky-toolbar"><button onClick={()=>sky.setMuted(!sky.muted)} aria-label={sky.muted?'Bật âm thanh nhập vai':'Tắt âm thanh nhập vai'}>{sky.muted?'🔇':'🔊'}</button><button onClick={()=>sky.setPanel('bag')}>Túi đồ</button><button onClick={()=>sky.setPanel('upgrade')}>Lò rèn · U</button><button onClick={()=>sky.setPanel('class')}>Chuyển nghề</button><button onClick={onClose}>Về đời thường</button></div>
   <div className="sky-quest"><strong>Mầm cây giữa tầng mây</strong><p>{p.class_id==='vagrant'?`Hạ quái trên Đảo Mầm Sống, đạt cấp 5 để chọn nghề. Đã hạ ${p.kills} quái.`:p.boss_kills===0?'Bay qua Đảo Gió, luyện trang bị và tìm Giant Mushpang. Né vòng đỏ trước cú đập!':`Đã hạ ${p.boss_kills} Giant. Thu đá rèn và săn Thần Kiếm Thiên Mạch.`}</p><span data-testid="sky-location">{sky.flying?'Đang bay':'Đi bộ'} · Cao {sky.location.y.toFixed(1)}m · WASD / joystick · F bay · E↑ Q↓</span></div>
   <div className="sky-destinations">{SKY_ISLANDS.map(i=><button key={i.name} onClick={()=>sky.go(i.x,i.y,i.z)}>↗ {i.name}</button>)}</div>

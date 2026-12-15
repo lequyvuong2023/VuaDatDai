@@ -2,7 +2,7 @@ import { useCallback,useEffect,useRef,useState } from 'react';
 import { useQuery,useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { SKY_SKILL_COOLDOWNS,type SkyMob,type SkyPose,type SkyReceipt,type SkyState } from '@/lib/sky-rpg';
+import { SKY_SKILL_COOLDOWNS,skyControl,type SkyMob,type SkyPose,type SkyReceipt,type SkyState } from '@/lib/sky-rpg';
 import { SkyAudio } from '@/lib/sky-audio';
 export function useSkyRpg(user:string,enabled:boolean) {
  const qc=useQueryClient();const key=['skyPlayer',user];
@@ -41,7 +41,7 @@ export function useSkyRpg(user:string,enabled:boolean) {
   }catch(e){if(action!=='tick')toast.error(e instanceof Error?e.message:(e as {message?:string}).message??'Không thực hiện được');return undefined;}
   finally{busyRef.current=false;setBusy(false);const queued=pendingAction.current;pendingAction.current=null;if(queued)queueMicrotask(()=>{if(queued.action==='revive'&&(player.current?.hp??0)>0)return;void act(queued.action,queued.target,queued.skill);});}
  },[user,qc,muted]);
- const attack=useCallback((skill:number)=>{const now=performance.now();if(blocked||now<(nextSkill.current[skill-1]??0))return;if(skill!==4&&!pkTarget&&!target){toast('Chạm quái hoặc chọn thợ săn PK trước');return;}nextSkill.current[skill-1]=now+(SKY_SKILL_COOLDOWNS[skill-1]??800);if(pkTarget&&skill!==4)void act('pk',pkTarget,skill);else void act('attack',target??undefined,skill);},[act,blocked,target,pkTarget]);
+ const attack=useCallback((skill:number)=>{const now=performance.now();if(blocked||skyControl(player.current,Date.now()).stunned||now<(nextSkill.current[skill-1]??0))return;if(skill!==4&&!pkTarget&&!target){toast('Chạm quái hoặc chọn thợ săn PK trước');return;}nextSkill.current[skill-1]=now+(SKY_SKILL_COOLDOWNS[skill-1]??800);if(pkTarget&&skill!==4)void act('pk',pkTarget,skill);else void act('attack',target??undefined,skill);},[act,blocked,target,pkTarget]);
  const fly=useCallback(()=>{if(blocked)return;setFlying(v=>!v);navigation.current=null;},[blocked]);
  const go=useCallback((x:number,y:number,z:number)=>{if(blocked)return;setFlying(true);navigation.current={x,y:y+0.4,z,flying:true};},[blocked]);
  useEffect(()=>{if(!enabled){setPanel(null);setPkTarget(null);setFlying(false);navigation.current=null;vertical.current=0;}},[enabled]);

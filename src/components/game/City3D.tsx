@@ -30,7 +30,7 @@ import { SkyScene } from "./sky-scene";
 import { SkyWeapon, SkyShield, SkyBoard } from "./sky-equipment";
 import { WorldBackdrop } from "./world-backdrop";
 import { SkyHUD } from "./sky-hud";
-import { flightSpeed, islandFloor, skyFrameDelta, type SkyClass } from "@/lib/sky-rpg";
+import { skyControl, flightSpeed, islandFloor, skyFrameDelta, type SkyClass } from "@/lib/sky-rpg";
 import { fishWorldLength } from "@/lib/fishing/size";
 
 // Scene colors live here because three.js materials need literal colors, not CSS classes.
@@ -385,9 +385,10 @@ function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water, 
     const keyboard = keyboardVector(keys);
     const input = normalizeMove(keyboard.forward + touchMove.forward, keyboard.strafe + touchMove.strafe);
     const impactStop=adventure.enabled&&!!adventure.receipt?.damage&&performance.now()-adventure.receipt.at<50;
-    const inputBlocked=!!fs?.blocked || (adventure.enabled&&adventure.blocked)||impactStop;
+    const control=skyControl(adventure.enabled?adventure.player.current:null,Date.now()+adventure.clockOffset);
+    const inputBlocked=control.stunned || !!fs?.blocked || (adventure.enabled&&adventure.blocked)||impactStop;
     const f = inputBlocked ? 0 : input.forward, r = inputBlocked ? 0 : input.strafe;
-    const speed=adventure.enabled&&adventure.flying?flightSpeed(adventure.player.current?.mount_plus??0):1.6*meRef.current.speed;
+    const speed=(adventure.enabled&&adventure.flying?(adventure.player.current?.total_stats?.speed ?? flightSpeed(adventure.player.current?.mount_plus??0)):1.6*meRef.current.speed*(adventure.player.current?.gear_stats?.speed_multiplier??1))*control.speed;
     let mv: THREE.Vector3 | null = null;
     if (f || r) {
       moveTarget.on = false; adventure.navigation.current=null;
@@ -399,7 +400,7 @@ function Player({ me, province, limit, bubbles, zone, onPlayer, fishing, water, 
       if(to.length()<0.1){adventure.navigation.current=null;}else mv=to.normalize().multiplyScalar(Math.min(speed*dt,to.length()));
     } else if (moveTarget.on && !inputBlocked) {
       const to = new THREE.Vector3(moveTarget.x - g.position.x, 0, moveTarget.z - g.position.z);
-      const dist = to.length(), step = 1.6 * meRef.current.speed * dt;
+      const dist = to.length(), step = 1.6 * meRef.current.speed * dt * control.speed * (adventure.enabled ? adventure.player.current?.gear_stats?.speed_multiplier??1 : 1);
       if (dist < 0.05) moveTarget.on = false; else mv = to.normalize().multiplyScalar(Math.min(step, dist));
     }
     const isMoving = !!mv;

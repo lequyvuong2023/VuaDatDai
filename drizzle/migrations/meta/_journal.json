@@ -519,6 +519,55 @@
       "when": 1797314046105,
       "tag": "0073_gear_slots_in_inventory",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1797320144841,
+      "tag": "0074_gear_combat_and_level_fifty",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1797320223251,
+      "tag": "0075_gear_control_immunity",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1797320264987,
+      "tag": "0076_gear_market_filters",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1797320583863,
+      "tag": "0077_complete_gear_tier_weapons_and_market_receipts",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1797320926427,
+      "tag": "0078_exact_control_immunity_percentage",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1797321002907,
+      "tag": "0079_typed_equipment_attributes_and_live_totals",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1797321256776,
+      "tag": "0080_refresh_equipment_stats_in_receipts",
+      "breakpoints": true
     }
   ]
 }

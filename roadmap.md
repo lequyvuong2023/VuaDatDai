@@ -1,5 +1,18 @@
 # Roadmap
 
+## Typed customizable equipment attributes
+- [x] Typed stat arrays, immutable flat/percentage totals and authoritative live updates on equip/unequip.
+- [x] Green dynamic stat lines and admin-only add/remove attribute editor in the existing upgrade window.
+- [x] Max HP/Speed integration, tests and landscape browser verification.
+
+## Trang bị ARPG 10 ô
+- [x] Danh mục 5 bộ Lv10–50, dòng phụ theo độ hiếm, kích bộ 2/4/6/8, giữ đồ cũ và giao dịch.
+- [x] Túi đồ, nhân vật 10 ô, chi tiết/so sánh và Chợ theo loại.
+- [x] Kháng hiệu ứng theo xác suất miễn nhiễm (người dùng chốt), không giảm thời gian.
+- [x] Hoàn thiện mọi chỉ số chiến đấu và mở tiến trình tới Lv50; kiểm thử và nghiệm thu ngang.
+
+- [x] 412 regression tests passed; build OK. Live empty-inventory/market checks plus isolated attribute/equip/editor fixtures at 740×360 and 844×390; no real player item edits. Physical-device performance remains unmeasured.
+
 ## PK thởi gian thực khi săn Boss
 - [x] Tự động mở PK giữa những thợ săn đang tham gia Boss; dùng đúng kỹ năng và hồi chiêu hiện tại.
 - [x] Chọn đối thủ gần Boss, trừ HP do máy chủ tính, sự kiện thởi gian thực cho ngưởi nhận đòn; không thưởng EXP/vật phẩm từ PK.

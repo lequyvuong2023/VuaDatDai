@@ -2126,6 +2126,7 @@ export type Database = {
       sky_items: {
         Row: {
           acquired_at: string
+          attributes: Json | null
           consumed_at: string | null
           id: string
           item_key: string
@@ -2141,6 +2142,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           acquired_at?: string
+          attributes?: Json | null
           consumed_at?: string | null
           id?: string
           item_key: string
@@ -2155,6 +2157,7 @@ export type Database = {
         }
         Update: {
           acquired_at?: string
+          attributes?: Json | null
           consumed_at?: string | null
           id?: string
           item_key?: string
@@ -2364,6 +2367,8 @@ export type Database = {
         Row: {
           boss_kills: number
           class_id: string
+          control_kind: string | null
+          control_until: string | null
           cooldowns: NonNullable<Json>
           downed_at: string | null
           equipment_attack: number
@@ -2382,6 +2387,7 @@ export type Database = {
           penya: number
           revision: number
           starter_weapon_plus: number
+          total_stats: NonNullable<Json>
           user_id: string
           weapon_plus: number
           x: number
@@ -2393,6 +2399,8 @@ export type Database = {
         Insert: {
           boss_kills?: number
           class_id?: string
+          control_kind?: string | null
+          control_until?: string | null
           cooldowns?: NonNullable<Json>
           downed_at?: string | null
           equipment_attack?: number
@@ -2411,6 +2419,7 @@ export type Database = {
           penya?: number
           revision?: number
           starter_weapon_plus?: number
+          total_stats?: NonNullable<Json>
           user_id: string
           weapon_plus?: number
           x?: number
@@ -2421,6 +2430,8 @@ export type Database = {
         Update: {
           boss_kills?: number
           class_id?: string
+          control_kind?: string | null
+          control_until?: string | null
           cooldowns?: NonNullable<Json>
           downed_at?: string | null
           equipment_attack?: number
@@ -2439,6 +2450,7 @@ export type Database = {
           penya?: number
           revision?: number
           starter_weapon_plus?: number
+          total_stats?: NonNullable<Json>
           user_id?: string
           weapon_plus?: number
           x?: number
@@ -3119,6 +3131,10 @@ export type Database = {
         }
         Returns: Json
       }
+      sky_apply_control: {
+        Args: { _kind: string; _seconds: number; _user: string }
+        Returns: boolean
+      }
       sky_boss_check_burst: { Args: { _boss_id: string }; Returns: number }
       sky_boss_grant: { Args: { _user: string }; Returns: Json }
       sky_boss_player_hit: {
@@ -3137,6 +3153,18 @@ export type Database = {
         Returns: Json
       }
       sky_boss_view: { Args: { _id: string }; Returns: Json }
+      sky_calculate_total_stats: {
+        Args: { _base: Json; _items: Json }
+        Returns: Json
+      }
+      sky_control_immune: {
+        Args: { _resist: number; _roll: number }
+        Returns: boolean
+      }
+      sky_edit_attributes: {
+        Args: { _item: string; _stats: Json }
+        Returns: Json
+      }
       sky_equipment_action: {
         Args: { _action: string; _item?: string; _slot?: string }
         Returns: Json
@@ -3156,12 +3184,40 @@ export type Database = {
         Args: { _action: string; _item?: string; _slot?: string }
         Returns: Json
       }
+      sky_gear_damage: {
+        Args: {
+          _defense: number
+          _dodge: number
+          _penetration: number
+          _raw: number
+          _roll: number
+        }
+        Returns: number
+      }
       sky_gear_drop: {
         Args: { _boss: boolean; _user: string }
         Returns: string
       }
+      sky_gear_leech: {
+        Args: { _actual: number; _hp: number; _max_hp: number; _rate: number }
+        Returns: number
+      }
+      sky_gear_market_read: {
+        Args: {
+          _before?: string
+          _before_id?: string
+          _level?: number
+          _rarity?: string
+          _scope?: string
+          _search?: string
+          _slot?: string
+        }
+        Returns: Json
+      }
       sky_gear_recalc: { Args: { _user: string }; Returns: Json }
       sky_inventory: { Args: { _cursor?: string }; Returns: Json }
+      sky_item_stats: { Args: { _i: Json }; Returns: Json }
+      sky_item_view: { Args: { _i: Json }; Returns: Json }
       sky_market_create: {
         Args: {
           _item: string

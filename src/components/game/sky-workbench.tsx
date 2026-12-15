@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Hammer,
   Backpack,
@@ -27,9 +27,14 @@ import {
   type ForgeReceipt,
   type SkyInventory,
   type SkyItem,
+  WORN_SLOTS,
+  statLines,
+  isWornGear,
+  meetsLevel,
 } from "@/lib/sky-equipment";
 import { SkyItemArt, ForgeArt } from "./sky-item-art";
 import { SkyCharacterPreview } from "./sky-character-preview";
+import { EquipmentAttributeEditor } from "./equipment-attribute-editor";
 import { SkyAudio } from "@/lib/sky-audio";
 
 const number = (n: number) => n.toLocaleString("vi-VN");
@@ -48,6 +53,7 @@ export function SkyWorkbench({ sky, look }: { sky: SkyController; look: Look }) 
     [animationDone, setAnimationDone] = useState(false),
     [result, setResult] = useState<ForgeReceipt | null>(null);
   const request = useRef<{ id: string; plus: number; item: string | null; target: string } | null>(null);
+  const isAdmin = useQuery({queryKey:["equipmentAdmin",sky.user],queryFn:async()=>{const {data,error}=await supabase.rpc("has_role",{_user_id:sky.user,_role:"admin"});if(error)throw error;return data;}});
   const inventory = useInfiniteQuery({
     queryKey: ["skyInventory", sky.user],
     initialPageParam: null as string | null,
@@ -69,7 +75,8 @@ export function SkyWorkbench({ sky, look }: { sky: SkyController; look: Look }) 
   const first = inventory.data?.pages[0],
     catalog = first?.catalog ?? [],
     items = inventory.data?.pages.flatMap((v) => v.items) ?? [],
-    stones = first?.stones ?? 0;
+    stones = first?.stones ?? 0,
+    worn = first?.gear ?? {};
   const equipped = catalog.find((c) => c.item_key === p.equipped_weapon_key),
     current = equipmentStats(p),
     cls = SKY_CLASSES.find((c) => c.id === p.class_id)!;
@@ -102,7 +109,9 @@ export function SkyWorkbench({ sky, look }: { sky: SkyController; look: Look }) 
   });
   const equipment = useMutation({
     mutationFn: async ({ action, item, slot }: { action: string; item?: string; slot?: string }) => {
-      const { data, error } = await supabase.rpc("sky_equipment_action", {
+      const definition = catalog.find(c => c.item_key === (items.find(i => i.id === item) ?? Object.values(worn).find(i=>i?.id===item))?.item_key);
+      const extra = isWornGear(definition) || WORN_SLOTS.some(s => s.slot === slot);
+      const { data, error } = await supabase.rpc(extra ? "sky_gear_action" : "sky_equipment_action", {
         _action: action,
         ...(item ? { _item: item } : {}),
         ...(slot ? { _slot: slot } : {}),
@@ -211,6 +220,10 @@ export function SkyWorkbench({ sky, look }: { sky: SkyController; look: Look }) 
       active: false,
     },
   ] as const;
+  const wearingSelected = selected && (p.equipped_weapon_id === selected.id || p.equipped_outfit_id === selected.id || Object.values(worn).some(i => i?.id === selected.id));
+  const selectedSlot = choose?.slot === "ring" ? "ring1" : choose?.slot;
+  const comparison = Object.entries(worn).find(([slot]) => slot === selectedSlot)?.[1];
+  const [showSets, setShowSets] = useState(false);
 
   return (
     <div
@@ -253,35 +266,23 @@ export function SkyWorkbench({ sky, look }: { sky: SkyController; look: Look }) 
               <strong>{number(current.cp)} LC</strong>
             </div>
             <SkyCharacterPreview look={look} player={p} />
-            <button
-              className="sky-equipment-slot sky-equipment-slot-weapon"
-              data-empty={!p.equipped_weapon_id}
-              disabled={pending}
-              aria-label={`Vũ khí đang mặc: ${equippedSlots[0].name} +${p.weapon_plus}`}
-              onClick={() => switchTab("stats")}
-            >
-              <SkyItemArt itemKey={p.equipped_weapon_key ?? "starter"} classId={p.class_id} />
-              <span>+{p.weapon_plus}</span>
-            </button>
-            <button
-              className="sky-equipment-slot sky-equipment-slot-outfit"
-              data-empty={!p.equipped_outfit_id}
-              disabled={pending}
-              aria-label={`Ngoại hình: ${equippedSlots[1].name}`}
-              onClick={() => switchTab("stats")}
-            >
-              <SkyItemArt itemKey={p.equipped_outfit_key ?? "giant-regalia"} classId={p.class_id} />
-            </button>
-            <button
-              className="sky-equipment-slot sky-equipment-slot-mount"
-              disabled={pending}
-              aria-label={`Ván bay Thiên Mạch +${p.mount_plus}`}
-              onClick={() => switchTab("stats")}
-            >
-              <SkyItemArt itemKey="mount" classId={p.class_id} />
-              <span>+{p.mount_plus}</span>
-            </button>
-            <small className="sky-paper-doll-caption">Trang bị thật · Chạm ô để xem</small>
+            <div className="sky-gear-columns">
+              {(["left", "right"] as const).map(side => (
+                <div key={side} className={`sky-gear-column sky-gear-column-${side}`}>
+                  {side === "left" && <button className="sky-gear-bubble" aria-label={`Vũ khí đang mặc: ${equippedSlots[0].name} +${p.weapon_plus}`} disabled={pending} onClick={() => switchTab("stats")}><SkyItemArt itemKey={p.equipped_weapon_key ?? "starter"} classId={p.class_id}/><small>Vũ khí</small></button>}
+                  {WORN_SLOTS.filter(s => s.side === side).map(s => {
+                    const i = worn[s.slot];
+                    return <button key={s.slot} className="sky-gear-bubble" data-empty={!i} data-rarity={i?.rarity} aria-label={`${s.label}: ${i?.name ?? "Chưa mặc"}`} disabled={pending} onClick={() => { if(i) { switchTab("bag"); setSelected(i); } else switchTab("stats"); }}>
+                      <SkyItemArt itemKey={i?.item_key ?? `empty-${s.slot.startsWith("ring") ? "ring" : s.slot}`} classId={p.class_id}/><small>{s.label}</small>
+                    </button>;
+                  })}
+                </div>
+              ))}
+            </div>
+            <div className="sky-gear-extras">
+              <button aria-label={`Ngoại hình: ${equippedSlots[1].name}`} disabled={pending} onClick={() => switchTab("stats")}><SkyItemArt itemKey={p.equipped_outfit_key ?? "giant-regalia"}/><small>Ngoại hình</small></button>
+              <button aria-label={`Ván bay +${p.mount_plus}`} disabled={pending} onClick={() => switchTab("stats")}><SkyItemArt itemKey="mount"/><small>Ván +{p.mount_plus}</small></button>
+            </div>
           </aside>
 
           <main className="sky-workbench-body">
@@ -304,6 +305,7 @@ export function SkyWorkbench({ sky, look }: { sky: SkyController; look: Look }) 
                       onComplete={() => setAnimationDone(true)}
                     />
                     <div>
+                      {isAdmin.data && items.find(i=>i.id===p.equipped_weapon_id) && <EquipmentAttributeEditor key={p.equipped_weapon_id} item={items.find(i=>i.id===p.equipped_weapon_id)!} onSaved={r=>sky.acceptReceipt(r)}/>}
                       <div className="sky-workbench-segment" aria-label="Chọn loại trang bị rèn">
                         <button disabled={pending} aria-pressed={target === "weapon"} onClick={() => { setTarget("weapon"); setResult(null); forge.reset(); }}>Vũ khí</button>
                         <button disabled={pending} aria-pressed={target === "mount"} onClick={() => { setTarget("mount"); setResult(null); forge.reset(); }}>Ván bay</button>
@@ -381,7 +383,7 @@ export function SkyWorkbench({ sky, look }: { sky: SkyController; look: Look }) 
                           {i.locked && <LockKeyhole className="sky-item-lock" size={13} />}
                           <b>{i.upgrade_plus ? `+${i.upgrade_plus}` : rarityName(i.rarity)}</b>
                           <span>{i.name}</span>
-                          {(p.equipped_weapon_id === i.id || p.equipped_outfit_id === i.id) && <em>Đang mặc</em>}
+                          {(p.equipped_weapon_id === i.id || p.equipped_outfit_id === i.id || Object.values(worn).some(w=>w?.id===i.id)) && <em>Đang mặc</em>}
                         </button>
                       ))}
                     </div>
@@ -396,6 +398,13 @@ export function SkyWorkbench({ sky, look }: { sky: SkyController; look: Look }) 
                         <span className="sky-eyebrow">{rarityName(selected.rarity)} · #{selected.id.slice(0, 8)}</span>
                         <h3>{selected.name}{selected.upgrade_plus ? ` +${selected.upgrade_plus}` : ""}</h3>
                         <p>{choose?.description ?? "Vật phẩm từ hành trình phiêu lưu."}</p>
+                        <strong className="sky-item-level" data-locked={!meetsLevel(choose,p.level)}>Cần cấp {choose?.req_level ?? 1} · Bạn cấp {p.level}</strong>
+                        <div className="sky-rolled-lines">
+                          {statLines(selected.stats).map(line => <b key={line}>{line}</b>)}
+                          {!statLines(selected.stats).length && <small>Không có dòng phụ</small>}
+                        </div>
+                        {comparison && comparison.id !== selected.id && <p>Đang mặc: {comparison.name} · {statLines(comparison.stats).join(" · ") || "Không có dòng phụ"}</p>}
+                        {choose?.set_key && <div className="sky-set-bonuses"><b>{first?.sets?.find(s=>s.set_key===choose.set_key)?.name}</b>{first?.sets?.find(s=>s.set_key===choose.set_key)?.bonuses.map(b=><small key={b.pieces} data-active={(p.gear_stats?.sets?.find(s=>s.set_key===choose.set_key)?.count ?? 0)>=b.pieces}>{b.pieces} món: {b.label}</small>)}</div>}
                         {choose?.slot === "weapon" && (
                           <>
                             <div className="sky-compare-row"><span>Lực chiến khi mặc</span><strong data-positive={delta >= 0}>{delta >= 0 ? <ArrowUp size={16} /> : <ArrowDown size={16} />} {delta >= 0 ? "+" : ""}{delta} LC</strong></div>
@@ -404,12 +413,13 @@ export function SkyWorkbench({ sky, look }: { sky: SkyController; look: Look }) 
                           </>
                         )}
                         {choose?.slot === "outfit" && <p className="sky-forge-hint">Ngoại hình riêng · Không cộng lực chiến.</p>}
+                        {isAdmin.data && choose?.slot !== "material" && <EquipmentAttributeEditor key={selected.id} item={selected} onSaved={r=>sky.acceptReceipt(r)}/>}
                       </div>
                       <div className="sky-detail-actions">
                         {selected.listing_id && <small>Đang giữ cho giao dịch. Vào Chợ người chơi để hủy bán.</small>}
                         {choose && choose.slot !== "material" && (
-                          <button disabled={pending || !canEquip(choose, p.class_id) || !!selected.listing_id || p.equipped_weapon_id === selected.id || p.equipped_outfit_id === selected.id} onClick={() => equipment.mutate({ action: "equip", item: selected.id })}>
-                            {p.equipped_weapon_id === selected.id || p.equipped_outfit_id === selected.id ? "Đang trang bị" : !canEquip(choose, p.class_id) ? "Không đúng nghề" : "Trang bị ngay"}
+                          <button disabled={pending || !canEquip(choose, p.class_id) || !meetsLevel(choose,p.level) || !!selected.listing_id || !!wearingSelected} onClick={() => equipment.mutate({ action: "equip", item: selected.id })}>
+                            {wearingSelected ? "Đang trang bị" : !canEquip(choose, p.class_id) ? "Không đúng nghề" : !meetsLevel(choose,p.level) ? `Cần cấp ${choose.req_level}` : "Trang bị ngay"}
                           </button>
                         )}
                         <button disabled={pending || !!selected.listing_id} onClick={() => equipment.mutate({ action: selected.locked ? "unlock" : "lock", item: selected.id })}>
@@ -429,6 +439,9 @@ export function SkyWorkbench({ sky, look }: { sky: SkyController; look: Look }) 
                   <div><small>HP tối đa</small><b>{number(current.hp)}</b></div>
                   <div><small>Tốc bay</small><b>{current.speed.toFixed(1)} m/s</b></div>
                 </div>
+                <div className="sky-rolled-lines">{statLines(p.gear_stats).map(line=><b key={line}>{line}</b>)}</div>
+                <button onClick={()=>setShowSets(!showSets)} aria-expanded={showSets}>Bộ trang bị · Lv10–50</button>
+                {showSets && <div className="sky-set-bonuses">{first?.sets?.map(s=><div key={s.set_key}><b>{s.name} · Lv{s.level} · {p.gear_stats?.sets?.find(a=>a.set_key===s.set_key)?.count ?? 0}/8</b>{s.bonuses.map(b=><small key={b.pieces} data-active={(p.gear_stats?.sets?.find(a=>a.set_key===s.set_key)?.count ?? 0)>=b.pieces}>{b.pieces} món: {b.label}</small>)}</div>)}</div>}
                 <p className="sky-character-note">Lực chiến được tính từ Công và HP tối đa; không phải hệ số sát thương.</p>
                 <h3>Trang bị đang mặc</h3>
                 {equippedSlots.map((i) => (
@@ -438,9 +451,10 @@ export function SkyWorkbench({ sky, look }: { sky: SkyController; look: Look }) 
                     {i.active && <button disabled={pending} onClick={() => equipment.mutate({ action: "unequip", slot: i.slot })}>Tháo</button>}
                   </article>
                 ))}
+                {WORN_SLOTS.map(s=><article key={s.slot}><SkyItemArt itemKey={worn[s.slot]?.item_key ?? `empty-${s.slot.startsWith("ring") ? "ring" : s.slot}`}/><div><b>{s.label}</b><small>{worn[s.slot]?.name ?? "Chưa mặc"}</small></div>{worn[s.slot] && <button disabled={pending} onClick={()=>equipment.mutate({action:"unequip",slot:s.slot})}>Tháo</button>}</article>)}
                 <details className="sky-drop-guide">
                   <summary>Nguồn chiến lợi phẩm</summary>
-                  <p>Quái thường: 25% rơi vũ khí Mầm Xanh theo nghề. Giant Mushpang: 100% đá, 25% vũ khí Vương Nấm, 5% ngoại hình Nấm. Mỗi lượt hạ quái: 0,1% thần khí. Các lượt độc lập, không bảo đảm sau đủ lượt.</p>
+                  <p>Đồ bộ: quái thường 18% rơi thêm một món; Boss luôn rơi thêm một món. Mốc bộ phù hợp cấp hiện tại (tối thiểu Lv10), độ hiếm và dòng phụ ngẫu nhiên. Các lượt độc lập. Đồ cũ vẫn rơi: 25% rơi vũ khí Mầm Xanh theo nghề. Giant Mushpang: 100% đá, 25% vũ khí Vương Nấm, 5% ngoại hình Nấm. Mỗi lượt hạ quái: 0,1% thần khí. Các lượt độc lập, không bảo đảm sau đủ lượt.</p>
                 </details>
               </section>
             )}

@@ -3,19 +3,19 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { Store, PackagePlus, Handshake, History, X, Search, ArrowLeft, RefreshCw, LockKeyhole } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { canListItem, marketPrice, marketStatus, type MarketListing, type MarketPage, type MarketScope } from '@/lib/sky-market';
-import { rarityName, type SkyInventory, type SkyItem } from '@/lib/sky-equipment';
+import { statLines, WORN_SLOTS, rarityName, type SkyInventory, type SkyItem } from '@/lib/sky-equipment';
 import { SkyItemArt } from './sky-item-art';
 const num = (n: number) => n.toLocaleString('vi-VN');
 const tabs = [{id:'market',name:'Chợ',Icon:Store},{id:'mine',name:'Quầy của tôi',Icon:PackagePlus},{id:'direct',name:'Đề nghị riêng',Icon:Handshake},{id:'history',name:'Lịch sử',Icon:History}] as const;
 export function PlayerMarket({me,onClose}:{me:string;onClose:()=>void}) {
  const qc=useQueryClient(),root=useRef<HTMLElement>(null);
  useEffect(()=>{const node=root.current;if(!node)return;const previous=document.activeElement as HTMLElement|null;node.querySelector<HTMLButtonElement>('button')?.focus();const trap=(e:KeyboardEvent)=>{if(e.key!=='Tab')return;const controls=Array.from(node.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled)')).filter(el=>el.getClientRects().length>0),first=controls[0],last=controls.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}};node.addEventListener('keydown',trap);return()=>{node.removeEventListener('keydown',trap);previous?.focus();};},[]);
- const [scope,setScope]=useState<MarketScope>('market'),[search,setSearch]=useState(''),[rarity,setRarity]=useState('');
+ const [scope,setScope]=useState<MarketScope>('market'),[search,setSearch]=useState(''),[rarity,setRarity]=useState(''),[slot,setSlot]=useState(''),[level,setLevel]=useState(0);
  const [selected,setSelected]=useState<MarketListing|null>(null),[selling,setSelling]=useState(false),[item,setItem]=useState<SkyItem|null>(null);
  const [price,setPrice]=useState(''),[recipient,setRecipient]=useState(''),[privateSale,setPrivate]=useState(false),[confirm,setConfirm]=useState(false);
  const [notice,setNotice]=useState('');const request=useRef<{fingerprint:string;id:string}|null>(null);
- const market=useInfiniteQuery({queryKey:['skyMarket',me,scope,search,rarity],initialPageParam:null as {time:string;id:string}|null,queryFn:async({pageParam})=>{
-  const {data,error}=await supabase.rpc('sky_market_read',{_scope:scope,_search:search,_rarity:rarity,...(pageParam?{_before:pageParam.time,_before_id:pageParam.id}:{})});if(error)throw error;return data as unknown as MarketPage;
+ const market=useInfiniteQuery({queryKey:['skyMarket',me,scope,search,rarity,slot,level],initialPageParam:null as {time:string;id:string}|null,queryFn:async({pageParam})=>{
+  const {data,error}=await supabase.rpc('sky_gear_market_read',{_scope:scope,_search:search,_rarity:rarity,_slot:slot,_level:level,...(pageParam?{_before:pageParam.time,_before_id:pageParam.id}:{})});if(error)throw error;return data as unknown as MarketPage;
  },getNextPageParam:p=>{const last=p.listings.at(-1);return p.has_more&&last?{time:last.created_at,id:last.id}:undefined;},staleTime:10000});
  const inventory=useInfiniteQuery({queryKey:['skyInventory',me],enabled:selling,initialPageParam:null as string|null,queryFn:async({pageParam})=>{
   const {data,error}=await supabase.rpc('sky_inventory',pageParam?{_cursor:pageParam}:{});if(error)throw error;return data as unknown as SkyInventory;
@@ -46,6 +46,8 @@ export function PlayerMarket({me,onClose}:{me:string;onClose:()=>void}) {
   <div className="player-market-toolbar">
    <label><Search size={17}/><input aria-label="Tìm vật phẩm" disabled={pending} placeholder="Tìm tên vật phẩm" value={search} maxLength={80} onChange={e=>{setSearch(e.target.value);reset();}}/></label>
    <select aria-label="Độ hiếm" disabled={pending} value={rarity} onChange={e=>{setRarity(e.target.value);reset();}}><option value="">Mọi độ hiếm</option>{['common','rare','epic','mythic'].map(r=><option key={r} value={r}>{rarityName(r)}</option>)}</select>
+   <select aria-label="Loại trang bị" value={slot} disabled={pending} onChange={e=>{setSlot(e.target.value);reset();}}><option value="">Mọi loại</option>{[{slot:"weapon",label:"Vũ khí"},...WORN_SLOTS.filter(s=>s.slot!=="ring2").map(s=>({slot:s.slot==="ring1"?"ring":s.slot,label:s.label})),{slot:"outfit",label:"Ngoại hình"},{slot:"material",label:"Nguyên liệu"}].map(s=><option key={s.slot} value={s.slot}>{s.label}</option>)}</select>
+   <select aria-label="Cấp trang bị" value={level} disabled={pending} onChange={e=>{setLevel(Number(e.target.value));reset();}}><option value={0}>Mọi cấp</option>{[1,10,20,30,40,50].map(n=><option key={n} value={n}>Lv{n}</option>)}</select>
    <button aria-label="Làm mới chợ" disabled={market.isFetching} onClick={()=>void market.refetch()}><RefreshCw size={18}/></button>
    <button className="market-primary" disabled={pending||!first?.has_player} onClick={()=>{reset();setSelling(true);setItem(null);setNotice('');}}><PackagePlus size={18}/>Đăng bán</button>
   </div>
@@ -65,7 +67,7 @@ export function PlayerMarket({me,onClose}:{me:string;onClose:()=>void}) {
      <div className="market-detail-heading"><button aria-label="Quay lại chợ" disabled={pending} onClick={reset}><ArrowLeft size={20}/></button><h3>{privateSale?'Gửi đề nghị riêng':'Đăng bán chiến lợi phẩm'}</h3></div>
      <div className="market-detail-scroll">
       <p>Mỗi lượt đăng một món. Món sẽ được giữ đến khi bán hoặc hủy; không mất cấp rèn.</p>
-      {inventory.isPending?<p>Đang tải túi đồ…</p>:inventory.isError?<button onClick={()=>void inventory.refetch()}>Tải lại túi đồ</button>:<div className="market-inventory">{items.map(i=><button key={i.id} aria-label={`Bán ${i.name} #${i.id.slice(0,8)}`} aria-pressed={item?.id===i.id} disabled={pending||worn.isPending||worn.isError||!canListItem(i,worn.data?.equipped_weapon_id,worn.data?.equipped_outfit_id)||!catalog.some(c=>c.item_key===i.item_key)} onClick={()=>setItem(i)}><SkyItemArt itemKey={i.item_key}/><span>{i.name} +{i.upgrade_plus}</span>{(i.locked||i.listing_id||worn.data?.equipped_weapon_id===i.id||worn.data?.equipped_outfit_id===i.id)&&<LockKeyhole size={12}/>}</button>)}</div>}
+      {inventory.isPending?<p>Đang tải túi đồ…</p>:inventory.isError?<button onClick={()=>void inventory.refetch()}>Tải lại túi đồ</button>:<div className="market-inventory">{items.map(i=><button key={i.id} aria-label={`Bán ${i.name} #${i.id.slice(0,8)}`} aria-pressed={item?.id===i.id} disabled={pending||worn.isPending||worn.isError||Object.values(inventory.data?.pages[0]?.gear??{}).some(g=>g?.id===i.id)||!canListItem(i,worn.data?.equipped_weapon_id,worn.data?.equipped_outfit_id)||!catalog.some(c=>c.item_key===i.item_key)} onClick={()=>setItem(i)}><SkyItemArt itemKey={i.item_key}/><span>{i.name} +{i.upgrade_plus}</span>{(i.locked||i.listing_id||worn.data?.equipped_weapon_id===i.id||worn.data?.equipped_outfit_id===i.id)&&<LockKeyhole size={12}/>}</button>)}</div>}
       {!inventory.isPending&&items.length===0&&<p>Túi chưa có chiến lợi phẩm để bán.</p>}
       {inventory.hasNextPage&&<button disabled={inventory.isFetchingNextPage} onClick={()=>void inventory.fetchNextPage()}>Xem thêm túi đồ</button>}
       {item&&<p className="market-chosen"><b>{item.name} +{item.upgrade_plus}</b> · #{item.id.slice(0,8)}</p>}
@@ -82,6 +84,9 @@ export function PlayerMarket({me,onClose}:{me:string;onClose:()=>void}) {
       <div className="market-feature-art"><SkyItemArt itemKey={selected.item_snapshot.item_key}/></div>
       <small>{rarityName(selected.item_snapshot.rarity)} · Mã món #{selected.item_id.slice(0,8)}</small>
       <h3>{selected.item_snapshot.name} +{selected.item_snapshot.upgrade_plus}</h3>
+      <small>Cấp {selected.item_snapshot.req_level ?? 1}{selected.item_snapshot.set_name ? ` · ${selected.item_snapshot.set_name}` : ""}</small>
+      <div className="sky-rolled-lines">{statLines(selected.item_snapshot.stats).map(l=><b key={l}>{l}</b>)}</div>
+      <small>Dòng phụ giữ nguyên khi mua; không quay lại chỉ số.</small>
       <p>Người bán: <b>{selected.seller_name} · #{selected.seller_code}</b></p>
       {selected.recipient_id&&<p>Người nhận: <b>{selected.recipient_name} · #{selected.recipient_code}</b></p>}
       <p className="market-price">◈ {num(selected.price)} <small>Penya</small></p>
