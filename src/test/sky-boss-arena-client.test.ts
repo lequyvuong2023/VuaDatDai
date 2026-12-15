@@ -20,3 +20,20 @@ describe('Đấu trường Boss phía người chơi',()=>{
   for(const mob of [{x:9,z:6},{x:9,z:17.9},{x:-2.9,z:6}])expect(inBossArena(arena,arenaEntryPoint(arena,mob))).toBe(true);
  });
 });
+
+import { bossFocus, monsterSkin } from '@/lib/sky-rpg';
+describe('Boss nhìn về đâu',()=>{
+ const base={x:9,z:6,attack:null,hunters:[{user_id:'b',name:'B',x:3,y:25,z:4,hp:10,level:1,class_id:'vagrant' as const}]};
+ it('không nhắm ai thì không quay mặt theo ai',()=>{expect(bossFocus({...base,target_key:null},'a',{x:1,z:1})).toBeNull();});
+ it('nhìn về chính người chơi khi máy chủ báo đang nhắm họ',()=>{expect(bossFocus({...base,target_key:'user:a'},'a',{x:1,z:2})).toEqual({x:1,z:2});});
+ it('nhìn về thợ săn khác theo vị trí máy chủ gửi',()=>{expect(bossFocus({...base,target_key:'user:b'},'a',{x:1,z:2})).toEqual({x:3,z:4});});
+ it('đang gồng chiêu thì nhìn về điểm sẽ đánh, trừ Sóng Xung Kích',()=>{
+  const attack={seq:1,kind:'leap' as const,started_at:'',at:'',x:12,y:25,z:8,radius:3,resolved:false};
+  expect(bossFocus({...base,target_key:'user:a',attack},'a',{x:1,z:2})).toEqual({x:12,z:8});
+  expect(bossFocus({...base,target_key:'user:a',attack:{...attack,kind:'nova'}},'a',{x:1,z:2})).toEqual({x:1,z:2});
+ });
+ it('mỗi loài có bảng màu riêng, loài lạ dùng màu của họ hàng',()=>{
+  expect(monsterSkin({id:'mushpang-2',kind:'mushpang',boss:false}).cap).not.toBe(monsterSkin({id:'mushpang-1',kind:'mushpang',boss:false}).cap);
+  expect(monsterSkin({id:'new-bat',kind:'aibatt',boss:false})).toEqual(monsterSkin({id:'aibatt-1',kind:'aibatt',boss:false}));
+ });
+});
