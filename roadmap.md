@@ -1,5 +1,12 @@
 # Roadmap
 
+## Quái và Boss có hành vi theo tình huống
+- [x] Quái phát hiện/rượt người trong tầm, bị bắn thì phản ứng, không vượt phạm vi riêng; mất dấu đi về chỗ và hồi đầy, hồi sinh tại điểm xuất hiện.
+- [x] Boss săn người có sát thương cao nhất, đổi người khi mục tiêu gục; chọn chiêu theo cự ly/số người áp sát; dưới 20% HP săn người yếu máu và tăng tốc 50%. Giữ luật đấu trường, PK và thưởng.
+- [x] Hình riêng cho Aibatt, Mushpang, Rồng Gió và Boss: cánh màng, đuôi/giáp, chân/tay/móng/răng; hoạt cảnh rượt, gồng chiêu, trúng đòn và gục. Dấu mục tiêu và góc nhìn đấu Boss.
+- [x] 457 kiểm thử đạt, biên dịch đạt; quái rượt thật và Boss thật nhắm tài khoản thử/tung Vùng Đỏ; hình các pha bằng mẫu ở 844×390 và 740×360, không lỗi trang.
+- [ ] Đo độ mượt trên điện thoại thật và nghiệm thu trọn trận nhiều người (đổi mục tiêu, Bùng Nổ, Cuồng Sát) — chờ thiết bị và phiên thử chung; chưa coi bản mẫu hình là trọn trận thật.
+
 ## Typed customizable equipment attributes
 - [x] Typed stat arrays, immutable flat/percentage totals and authoritative live updates on equip/unequip.
 - [x] Green dynamic stat lines and admin-only add/remove attribute editor in the existing upgrade window.

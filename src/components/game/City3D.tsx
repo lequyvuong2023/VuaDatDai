@@ -556,7 +556,7 @@ export default function City3D({ plots, me, selected, onSelect, decor, avatar, p
         <Player key={zone} sky={sky} homeDepth={homeDepth} {...(onZone?{onZone}:{})} {...(onShop?{onShop}:{})} {...(spawn?{spawn}:{})} onPosition={onPosition} fishing={fishing} water={water} me={avatar} province={province} limit={off + SIZE} bubbles={bubbles} zone={zone} onPlayer={onPlayer} cameraTarget={cameraTarget} catchLength={catchLength}/>
         <TapBurst />
         <ClockSync />
-        <CharacterCamera target={cameraTarget} catchLength={catchLength} enabled={controlsEnabled && !paused} fishing={!!fishing} lakeView={zone==="lake"} sceneRevision={visibleHomes} {...(sky.enabled&&sky.receipt?{impact:sky.receipt}:{})} />
+        <CharacterCamera target={cameraTarget} catchLength={catchLength} encounter={sky.enabled&&sky.boss&&sky.boss.hp>0&&sky.inArena?sky.boss:null} enabled={controlsEnabled && !paused} fishing={!!fishing} lakeView={zone==="lake"} sceneRevision={visibleHomes} {...(sky.enabled&&sky.receipt?{impact:sky.receipt}:{})} />
         </SceneLabelPortal.Provider>
       </Canvas>
       {controlsEnabled && !sky.panel && <Joystick />}

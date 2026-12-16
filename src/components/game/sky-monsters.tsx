@@ -11,7 +11,7 @@ import { blinkScale, damping, turnTowards } from '@/lib/character-motion';
 type Part = RefObject<THREE.Group | null>;
 type Rig = { armL: Part; armR: Part; legL: Part; legR: Part; jaw: Part; wingL: Part; wingR: Part; tail: Part; lids: Part };
 const INK = '#2a1f33', FANG = '#fff6e0';
-const Toon = ({ c }: { c: string }) => <meshToonMaterial color={c} />;
+const Toon = ({ c }: { c: string }) => <meshToonMaterial color={c} emissive={c} emissiveIntensity={1} />;
 const Glow = ({ c }: { c: string }) => <meshBasicMaterial color={c} toneMapped={false} />;
 
 function wingShape() {
@@ -162,9 +162,9 @@ export function Monster({ mob, sky }: { mob: SkyMob; sky: SkyController }) {
     goal.current.set(mob.x, mob.y, mob.z);
     // The server lands a leap at the marked point when the warning ends; travel there during the windup.
     if (attack?.kind === 'leap') { const k = THREE.MathUtils.smoothstep(wind, 0.45, 1); goal.current.x += (attack.x - mob.x) * k; goal.current.z += (attack.z - mob.z) * k; }
-    const before = shown.current.clone();
+    const bx = shown.current.x, by = shown.current.y, bz = shown.current.z;
     if (shown.current.distanceTo(goal.current) > 7) shown.current.copy(goal.current); else shown.current.lerp(goal.current, damping(attack?.kind === 'leap' ? 14 : 5, dt));
-    const speed = dt > 0 ? before.distanceTo(shown.current) / dt : 0;
+    const speed = dt > 0 ? Math.hypot(bx-shown.current.x,by-shown.current.y,bz-shown.current.z) / dt : 0;
     m.gait += (Math.min(1, speed / 1.2) - m.gait) * damping(8, dt);
     const me = sky.pose.current, focus = mob.boss ? bossFocus(mob, sky.user, me) : mob.state === 'chase' ? me : speed > 0.25 ? goal.current : null;
     const near = Math.hypot(me.x - shown.current.x, me.y - shown.current.y, me.z - shown.current.z) < 2.4;
@@ -193,7 +193,7 @@ export function Monster({ mob, sky }: { mob: SkyMob; sky: SkyController }) {
     if (rig.jaw.current) rig.jaw.current.position.y = -(wind * 0.07 + bite * 0.06 + (mob.enraged ? 0.02 + Math.sin(t * 6) * 0.015 : 0));
     if (rig.lids.current) rig.lids.current.scale.y = blinkScale(clock.elapsedTime, phase);
     const lit = age >= 0 && age < 0.16 ? 0.85 : mob.boss && wind ? wind * 0.35 : 0;
-    for (const mat of flash.current) mat.emissive.setRGB(lit, lit * (mob.boss && wind ? 0.25 : 1), lit * (mob.boss && wind ? 0.2 : 1));
+    for (const mat of flash.current) { mat.emissive.copy(mat.color).multiplyScalar(0.16); mat.emissive.r += lit; mat.emissive.g += lit * (mob.boss && wind ? 0.25 : 1); mat.emissive.b += lit * (mob.boss && wind ? 0.2 : 1); }
     if (alert.current) { alert.current.visible = !mob.boss && mob.state === 'chase'; alert.current.position.y = scale * 1.55 + Math.abs(Math.sin(t * 6)) * 0.08; }
   });
   const captain = mob.id === 'captain-aibatt', alive = mob.hp > 0;

@@ -6,15 +6,16 @@ import * as THREE from "three";
 import { CHARACTER_FEEL, damping } from "@/lib/character-motion";
 import { unoccludedCameraDistance, type CameraBounds } from "@/lib/camera-occlusion";
 
-export function CharacterCamera({ target, catchLength, enabled, fishing, lakeView = false, sceneRevision, impact }: {
+export function CharacterCamera({ target, catchLength, enabled, fishing, lakeView = false, sceneRevision, impact, encounter }: {
   target: React.RefObject<THREE.Vector3>; enabled: boolean; fishing: boolean; sceneRevision: unknown;
-  catchLength?: React.RefObject<number>; lakeView?: boolean; impact?: {at:number;damage?:number};
+  catchLength?: React.RefObject<number>; encounter?: {x:number;y:number;z:number}|null; lakeView?: boolean; impact?: {at:number;damage?:number};
 }) {
   const orbit = useRef<OrbitImpl>(null);
   const camera = useThree(s => s.camera);
   const scene = useThree(s => s.scene);
   const ready = useRef(false);
   const lastCatchLength = useRef(0);
+  const inEncounter = useRef(false);
   const scanPending = useRef(true);
   const obstacles = useRef<{ box: THREE.Box3; bounds: CameraBounds }[]>([]);
   const desired = useRef(new THREE.Vector3());
@@ -39,13 +40,16 @@ export function CharacterCamera({ target, catchLength, enabled, fishing, lakeVie
     camera.position.sub(correction.current);
     correction.current.set(0, 0, 0);
 
+    const fighting = !!encounter;
+    if (fighting !== inEncounter.current) { ready.current = false; inEncounter.current = fighting; }
     const length = catchLength?.current ?? 0;
     if (Math.abs(length - lastCatchLength.current) > 0.01) {
       ready.current = false;
       lastCatchLength.current = length;
     }
-    controls.maxDistance = Math.max(lakeView ? 11 : 8, length * 2.5);
-    controls.minDistance = length > 2 ? length * 1.7 : 1;
+    controls.maxDistance = Math.max(fighting ? 14 : lakeView ? 11 : 8, length * 2.5);
+    controls.minDistance = fighting ? 7 : length > 2 ? length * 1.7 : 1;
+    controls.maxPolarAngle = fighting ? 1.05 : 1.4;
 
     if (scanPending.current) {
       scene.updateMatrixWorld(true);
@@ -60,12 +64,22 @@ export function CharacterCamera({ target, catchLength, enabled, fishing, lakeVie
 
     desired.current.copy(target.current);
     desired.current.y += CHARACTER_FEEL.cameraTarget;
+    if (encounter) {
+      desired.current.x += (encounter.x - target.current.x) * 0.35;
+      desired.current.z += (encounter.z - target.current.z) * 0.35;
+      desired.current.y = Math.max(target.current.y, encounter.y) + 0.9;
+    }
     if (length > 2) desired.current.y += length * 0.14;
     if (!ready.current) {
       controls.target.copy(desired.current);
-      camera.position.copy(desired.current).add(fishing
+      camera.position.copy(desired.current).add(fighting
+        ? new THREE.Vector3(0, 5.2, -7.2) : fishing
         ? new THREE.Vector3(lakeView ? -3.7 : -2.7, lakeView ? 3.5 : 2.05, lakeView ? -4.8 : -3.3)
         : lakeView ? new THREE.Vector3(-2.5, 3.6, -5.5) : new THREE.Vector3(0, CHARACTER_FEEL.cameraHeight, -CHARACTER_FEEL.cameraDistance));
+      if (encounter) {
+        const dx=target.current.x-encounter.x,dz=target.current.z-encounter.z,span=Math.hypot(dx,dz);
+        camera.position.copy(desired.current).add(new THREE.Vector3(span>0.2?dx/span*7.2:0,5.2,span>0.2?dz/span*7.2:7.2));
+      }
       if (length > 2) {
         const offset = camera.position.clone().sub(desired.current).normalize().multiplyScalar(Math.max(4.7, length * 1.8));
         camera.position.copy(desired.current).add(offset);
