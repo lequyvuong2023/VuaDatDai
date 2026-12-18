@@ -1,5 +1,8 @@
 # Roadmap
 
+## Khôi phục đăng nhập quản trị viên
+- [ ] Đặt lại mật khẩu tài khoản quản trị viên hiện có — chờ phương thức khôi phục qua Auth; công cụ hiện tại không hỗ trợ đặt mật khẩu trực tiếp. Chưa thay đổi mật khẩu hoặc quyền quản trị.
+
 ## Quái và Boss có hành vi theo tình huống
 - [x] Quái phát hiện/rượt người trong tầm, bị bắn thì phản ứng, không vượt phạm vi riêng; mất dấu đi về chỗ và hồi đầy, hồi sinh tại điểm xuất hiện.
 - [x] Boss săn người có sát thương cao nhất, đổi người khi mục tiêu gục; chọn chiêu theo cự ly/số người áp sát; dưới 20% HP săn người yếu máu và tăng tốc 50%. Giữ luật đấu trường, PK và thưởng.
