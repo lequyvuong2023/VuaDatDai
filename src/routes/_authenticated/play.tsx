@@ -52,9 +52,9 @@ const Farm = lazy(() => import("@/components/game/farm").then(m => ({ default: m
 export const Route = createFileRoute("/_authenticated/play")({
   head: () => ({
     meta: [
-      { title: "Thế giới & Thiên Mạch — Đế Chế Đất Vàng" },
+      { title: "Thế giới & Thiên Mạch — Avatar 2027" },
       { name: "description", content: "Một thế giới 3D kết hợp đời thường, đất đai và phiêu lưu đảo bay." },
-      { property: "og:title", content: "Thế giới & Thiên Mạch — Đế Chế Đất Vàng" },
+      { property: "og:title", content: "Thế giới & Thiên Mạch — Avatar 2027" },
       { property: "og:description", content: "Thành phố 3D online của bạn." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -202,7 +202,7 @@ function Play() {
   const zone = worldZone(meP.world_zone);
   const concert = (d.events.data ?? []).find((e) => e.kind === "concert" && new Date(e.ends_at).getTime() > Date.now());
   const lastEvent = (d.events.data ?? [])[0];
-  const noticeText = personal ?? (lastEvent ? `${lastEvent.title} · Thế giới chung` : "Chào mừng tới Đế Chế Đất Vàng! Bấm ✕ để xem thành phố, chạm đất để đi.");
+  const noticeText = personal ?? (lastEvent ? `${lastEvent.title} · Thế giới chung` : "Chào mừng tới Avatar 2027! Bấm ✕ để xem thành phố, chạm đất để đi.");
   const notice = noticeOff === noticeText ? null : noticeText;
   const towers = [...owned.filter((p) => p.building === "tower" && p.owner_id === me),
     ...owned.filter((p) => p.building === "tower" && (d.rentals.data ?? []).some((r) => r.plot_id === p.id && r.tenant_id === me))];

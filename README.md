@@ -1,6 +1,6 @@
-# Vua Dat Dai Topup Guide
+# Avatar 2027
 
-tao đang chơi game vua đất đai able giờ muốn nạp thì chuyển khoản cho ngân hàng nào của game đó
+Avatar 2027 là game online 3D kết hợp đời thường, đất đai và phiêu lưu đảo bay. Mọi tiền trong game là tiền ảo, không nạp và không đổi ra tiền thật.
 
 This project was built with [Lovable](https://lovable.dev).
 

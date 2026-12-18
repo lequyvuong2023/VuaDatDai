@@ -10,9 +10,9 @@ export const Route = createFileRoute("/auth")({
   codeSplitGroupings: [],
   head: () => ({
     meta: [
-      { title: "Đăng nhập — Đế Chế Đất Vàng" },
-      { name: "description", content: "Tạo tài khoản, chọn nghề và bước vào thành phố Đế Chế Đất Vàng." },
-      { property: "og:title", content: "Đăng nhập — Đế Chế Đất Vàng" },
+      { title: "Đăng nhập — Avatar 2027" },
+      { name: "description", content: "Tạo tài khoản, chọn nghề và bước vào thành phố Avatar 2027." },
+      { property: "og:title", content: "Đăng nhập — Avatar 2027" },
       { property: "og:description", content: "Tạo tài khoản, chọn nghề và bắt đầu với 100 triệu." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -81,7 +81,7 @@ function AuthPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
       <div className="w-full max-w-md rounded-3xl border-2 bg-card p-6 shadow-card">
-        <h1 className="text-center text-4xl font-extrabold text-primary">Đế Chế Đất Vàng</h1>
+        <h1 className="text-center text-4xl font-extrabold text-primary">Avatar 2027</h1>
         <p className="mb-5 text-center text-sm text-muted-foreground">Khởi nghiệp với 100 triệu và một mảnh đất</p>
           <>
             <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">

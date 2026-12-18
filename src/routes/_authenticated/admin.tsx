@@ -10,9 +10,9 @@ import { JOBS, SCHOOL_LEVELS, plotValue, setMarketBase, vnd, type Job } from "@/
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
     meta: [
-      { title: "Quản trị — Đế Chế Đất Vàng" },
+      { title: "Quản trị — Avatar 2027" },
       { name: "description", content: "Trang quản trị: duyệt tài khoản, phân quyền, quản lý người chơi và thị trường." },
-      { property: "og:title", content: "Quản trị — Đế Chế Đất Vàng" },
+      { property: "og:title", content: "Quản trị — Avatar 2027" },
       { property: "og:description", content: "Quản lý người chơi và quyền truy cập game." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -74,7 +74,7 @@ function AdminPage() {
     <main className="mx-auto max-w-7xl px-4 py-6">
       <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-4xl font-extrabold text-primary">🛡️ Quản trị Đế Chế Đất Vàng</h1>
+          <h1 className="text-4xl font-extrabold text-primary">🛡️ Quản trị Avatar 2027</h1>
           <p className="text-sm text-muted-foreground">{profiles.length} người chơi · {pending} chờ duyệt · Thị trường {d.market.data ? Number(d.market.data.base_index).toFixed(3) : "…"}</p>
         </div>
         <Link to="/play" className="rounded-xl bg-primary px-4 py-2 font-bold text-primary-foreground shadow-tile">🎮 Vào game</Link>
