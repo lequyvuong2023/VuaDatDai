@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { loginCredentials } from "@/lib/login";
+import worldArt from "@/assets/avatar-2027-world.webp.asset.json";
 
 export const Route = createFileRoute("/auth")({
   // Keep this small entry screen in the main bundle: a stale lazy URL must not
@@ -79,9 +80,12 @@ function AuthPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
-      <div className="w-full max-w-md rounded-3xl border-2 bg-card p-6 shadow-card">
-        <h1 className="text-center text-4xl font-extrabold text-primary">Avatar 2027</h1>
+    <main className="entry-world entry-auth">
+      <img src={worldArt.url} alt="" width={1792} height={1008} fetchPriority="high" className="entry-world-art" />
+      <div className="entry-world-shade" />
+      <section className="entry-auth-promo" aria-label="Thế giới Avatar 2027"><p className="entry-eyebrow">CHÀO MỪNG ĐẾN VỚI</p><h2>Avatar <span>2027</span></h2><p>Cuộc phiêu lưu của bạn<br />bắt đầu từ đây.</p><span>Săn Boss · Câu cá · Kết nối bạn bè</span></section>
+      <div className="entry-auth-card w-full rounded-3xl border-2 bg-card shadow-card">
+        <h1 className="text-center text-3xl font-extrabold text-primary">Avatar 2027</h1>
         <p className="mb-5 text-center text-sm text-muted-foreground">Khởi nghiệp với 100 triệu và một mảnh đất</p>
           <>
             <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">

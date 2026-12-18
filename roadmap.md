@@ -1,5 +1,8 @@
 # Roadmap
 
+## Hình quảng bá trước khi vào game
+- [ ] Nền minh họa chibi và đảo bay, bố cục giới thiệu/quảng bá riêng của Avatar 2027; giữ nguyên đăng nhập, kiểm tra hai cỡ ngang.
+
 ## Khôi phục đăng nhập quản trị viên
 - [ ] Đặt lại mật khẩu tài khoản quản trị viên hiện có — chờ phương thức khôi phục qua Auth; công cụ hiện tại không hỗ trợ đặt mật khẩu trực tiếp. Chưa thay đổi mật khẩu hoặc quyền quản trị.
 
