@@ -854,3 +854,9 @@ body:has(.game-menu-modern) button[aria-label="Toàn màn hình"] { display: non
   .entry-auth-card #password-help { font-size: 10px; line-height: 1.3; }
   .entry-auth-card .mb-4 { margin-bottom: 8px; }
 }
+
+.sky-zodiac-catalog { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+.sky-zodiac-catalog button { display:flex; align-items:center; gap:3px; min-height:44px; min-width:0; color:var(--rpg-paper); background:var(--rpg-panel); border:1px solid var(--rpg-line); border-radius:10px; font-size:10px; }
+.sky-zodiac-catalog button[aria-pressed=true] { border-color:var(--rpg-gold); color:var(--rpg-gold); }
+.sky-zodiac-catalog .sky-item-art { width:38px; height:38px; flex-shrink:0; }
+.sky-zodiac-return { position:absolute; z-index:4; bottom:52px; left:55px; right:55px; min-height:44px; color:var(--rpg-gold); background:var(--rpg-panel); border:1px solid var(--rpg-gold); border-radius:10px; font-size:10px; }

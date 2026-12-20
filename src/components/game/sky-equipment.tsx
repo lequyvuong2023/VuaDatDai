@@ -1,3 +1,5 @@
+import { ZodiacPiece } from "./zodiac-piece";
+import { zodiacId } from "@/lib/zodiac";
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -20,6 +22,7 @@ export function SkyWeapon({ classId, plus, itemKey = null }: { classId: SkyClass
     geometry.translate(0, 0, -0.004); return geometry;
   }, [mythic,giant]);
   useEffect(() => () => blade.dispose(), [blade]);
+  if(zodiacId(itemKey))return <ZodiacPiece itemKey={itemKey} part="weapon" plus={plus}/>;
   const glow = mythic ? "#87e5ed" : giant ? "#ffd179" : moss ? "#99dbb7" : auraColor(plus), aura = !!weaponAura(plus) || mythic || giant;
   const metal = <meshStandardMaterial color={mythic ? "#d8fdff" : giant ? "#f1d998" : METAL} metalness={0.85} roughness={0.24} />;
   return <group name={`held-sky-weapon-${itemKey??"starter"}`} rotation={[0, 0, -0.18]}>

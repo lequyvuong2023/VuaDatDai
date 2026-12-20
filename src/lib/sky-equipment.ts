@@ -20,9 +20,10 @@ export type GearStats = GearLines & {
   defense?: number;
   maxHp?: number;
   speed_multiplier?: number;
+  appearance?: import("./zodiac").ZodiacAppearance;
   sets?: { set_key: string; name: string; count: number; active: string[] }[];
 };
-export type GearSet = { set_key: string; name: string; level: number; bonuses: { pieces: number; label: string }[] };
+export type GearSet = { set_key: string; name: string; level: number; bonuses: { pieces: number; label: string; pending?: boolean; partial?: boolean }[] };
 export type WornSlot = "offhand" | "helmet" | "armor" | "wings" | "necklace" | "gloves" | "boots" | "ring1" | "ring2";
 export type SkyEquipment = {
   item_key: string;

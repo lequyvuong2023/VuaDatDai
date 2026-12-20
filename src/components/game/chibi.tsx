@@ -1,3 +1,5 @@
+import { ZodiacPiece } from "./zodiac-piece";
+import { zodiacId, type ZodiacAppearance } from "@/lib/zodiac";
 import { useMemo, useRef, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html, Outlines, Sparkles } from "@react-three/drei";
@@ -313,6 +315,7 @@ export function Chibi({
   leftHand,
   motionPhase = 0,
   bossOutfit = false,
+  zodiacAppearance = {},
 }: {
   look: Look;
   moving?: boolean;
@@ -327,6 +330,7 @@ export function Chibi({
   leftHand?: ReactNode;
   motionPhase?: number;
   bossOutfit?: boolean;
+  zodiacAppearance?: ZodiacAppearance;
 }) {
   const body = useRef<THREE.Group>(null),
     legL = useRef<THREE.Group>(null),
@@ -473,6 +477,8 @@ export function Chibi({
       {look.pet && (diamondCollection(look.pet) ? <DiamondWearable id={look.pet}/> : <Pet id={look.pet} color={accessory("pet")} />)}
       <group ref={body}>
         {bossOutfit && <SkyRegalia part="body"/>}
+        {zodiacId(zodiacAppearance.armor) && <ZodiacPiece itemKey={zodiacAppearance.armor} part="armor"/>}
+        {zodiacId(zodiacAppearance.wings) && <ZodiacPiece itemKey={zodiacAppearance.wings} part="wings"/>}
         {(
           [
             [-0.026, legL],
@@ -480,6 +486,7 @@ export function Chibi({
           ] as const
         ).map(([x, r]) => (
           <group key={x} ref={r} position={[x, 0.07, 0]}>
+            {zodiacId(zodiacAppearance.boots) && <ZodiacPiece itemKey={zodiacAppearance.boots} part="boots" side={x}/> }
             {!diamondPants && <mesh position={[0, -0.028, 0]}>
               <capsuleGeometry args={[0.02, 0.03, 4, 10]} />
               <Toon color={skirt ? SKIN : pants} />
@@ -616,6 +623,7 @@ export function Chibi({
           ] as const
         ).map(([x, r]) => (
           <group key={x} ref={r} position={[x, 0.165, 0]}>
+            {zodiacId(zodiacAppearance.gloves) && <ZodiacPiece itemKey={zodiacAppearance.gloves} part="gloves" side={x}/> }
             {diamondOutfit && look.outfit ? <DiamondWearable id={look.outfit} sleeve/> : <mesh position={[0, -0.03, 0]}>
               <capsuleGeometry args={[0.016, 0.03, 4, 8]} />
               <Toon color={shirt} map={map} />
@@ -632,6 +640,7 @@ export function Chibi({
         {/* head */}
         <group ref={face} position={[0, 0.255, 0]}>
           {bossOutfit && <SkyRegalia part="head"/>}
+          {zodiacId(zodiacAppearance.helmet) && <ZodiacPiece itemKey={zodiacAppearance.helmet} part="helmet"/>}
           <mesh scale={[1.05, 0.95, 1]}>
             <sphereGeometry args={[0.09, 28, 22]} />
             <Toon color={SKIN} />
@@ -684,7 +693,7 @@ export function Chibi({
             <meshBasicMaterial color="#8a3a3a" />
           </mesh>
         </group>
-        {!bossOutfit && look.hat && (diamondCollection(look.hat) ? <DiamondWearable id={look.hat}/> : <Hat id={look.hat} color={accessory("hat")} />)}
+        {!bossOutfit && !zodiacId(zodiacAppearance.helmet) && look.hat && (diamondCollection(look.hat) ? <DiamondWearable id={look.hat}/> : <Hat id={look.hat} color={accessory("hat")} />)}
         {look.glasses && (diamondFace ? <DiamondWearable id={look.glasses}/> : <Glasses id={look.glasses} color={accessory("glasses")} />)}
         {diamondHair && look.jewelry && <DiamondWearable id={look.jewelry}/>}
         {(look.jewelry === "day_chuyen_vang" || avatarById.has(look.jewelry ?? "")) && (

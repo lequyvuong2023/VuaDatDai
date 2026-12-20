@@ -7,7 +7,7 @@ import { SkyAudio } from '@/lib/sky-audio';
 export function useSkyRpg(user:string,enabled:boolean) {
  const qc=useQueryClient();const key=['skyPlayer',user];
  const query=useQuery({queryKey:key,enabled,queryFn:async()=>{const {data,error}=await supabase.rpc('sky_action',{_action:'load'});if(error)throw error;return (data as unknown as SkyReceipt).player;},staleTime:30000});
- const worn=useQuery({queryKey:['skyWear',user],enabled:!!user,queryFn:async()=>{const {data,error}=await supabase.from('sky_players').select('class_id,weapon_plus,mount_plus,equipped_weapon_key,equipped_outfit_key').eq('user_id',user).maybeSingle();if(error)throw error;return data;},staleTime:30000});
+ const worn=useQuery({queryKey:['skyWear',user],enabled:!!user,queryFn:async()=>{const {data,error}=await supabase.from('sky_players').select('class_id,weapon_plus,mount_plus,equipped_weapon_key,equipped_outfit_key,gear_stats').eq('user_id',user).maybeSingle();if(error)throw error;return data ? {...data,gear_stats:data.gear_stats as import("@/lib/sky-equipment").GearStats} : null;},staleTime:30000});
  const bossQuery=useQuery({queryKey:['skyBoss',user],enabled,queryFn:async()=>{const {data,error}=await supabase.rpc('sky_boss_view',{_id:'giant-mushpang'});if(error)throw error;return data as unknown as SkyMob;},staleTime:500});
  const bossRefreshTimer=useRef<ReturnType<typeof setTimeout>|null>(null),previousOwner=useRef<string|null>(null),previousDamage=useRef(0),bossRef=useRef<SkyMob|null>(null);
  const player=useRef<SkyState|null>(null);player.current=query.data??null;

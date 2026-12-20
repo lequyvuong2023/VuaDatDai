@@ -29,14 +29,14 @@ describe('zodiac sets',()=>{
     expect(e.title).toContain(name);expect(e.title).not.toMatch(/%|\d/);
     await db.exec(`delete from sky_items where item_key like 'zodiac-%'`);
   });
-  it('two Fire pieces add 12% attack and seven pieces activate every tier',async()=>{
+  it('two Fire pieces add 12% attack and seven pieces do not pretend pending skills work',async()=>{
     await wear('zodiac-aries-helmet');const a1=(await stats()).t.attack;
     await wear('zodiac-aries-armor');const s2=await stats();
     expect(s2.t.attack).toBe(Math.round(a1*1.12));expect(s2.g.sets[0]).toMatchObject({set_key:'zodiac-aries',count:2});expect(s2.g.sets[0].active).toHaveLength(1);
     for(const k of ['gloves','boots','offhand','wings'])await wear(`zodiac-aries-${k}`);
-    expect((await stats()).g.sets[0].active).toHaveLength(3);
+    expect((await stats()).g.sets[0].active).toHaveLength(2);
     await q(`select sky_equipment_action('equip','${await give('zodiac-aries-blade')}',null)`);
     const s7=await stats();
-    expect(s7.g.sets[0].count).toBe(7);expect(s7.g.sets[0].active).toHaveLength(4);expect(s7.g.crit).toBeGreaterThanOrEqual(12);expect(s7.g.pen).toBeGreaterThanOrEqual(10);
+    expect(s7.g.sets[0].count).toBe(7);expect(s7.g.sets[0].active).toHaveLength(2);expect(s7.g.pen).toBeGreaterThanOrEqual(10);
   });
 });

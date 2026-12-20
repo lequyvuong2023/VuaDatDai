@@ -1,3 +1,5 @@
+import { ZodiacPiece } from "./zodiac-piece";
+import { zodiacId, type ZodiacAppearance } from "@/lib/zodiac";
 import { useEffect, useState } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
 import { RotateCcw, RotateCw } from "lucide-react";
@@ -16,7 +18,7 @@ function PreviewCamera() {
 }
 
 /** A lightweight live paper-doll: exactly the same Chibi and gear sockets used in the world. */
-export function SkyCharacterPreview({ look, player }: { look: Look; player: SkyState }) {
+export function SkyCharacterPreview({ look, player, appearance }: { look: Look; player: SkyState; appearance?: ZodiacAppearance }) {
   const [rotation, setRotation] = useState(0);
   return (
     <div className="sky-character-preview" aria-label="Xem trước nhân vật đang mặc trang bị">
@@ -32,6 +34,7 @@ export function SkyCharacterPreview({ look, player }: { look: Look; player: SkyS
         <group rotation={[0, rotation, 0]} position={[0, -0.025, 0]}>
           <Chibi
             look={look}
+            zodiacAppearance={appearance ?? player.gear_stats?.appearance ?? {}}
             bossOutfit={player.equipped_outfit_key === "giant-regalia"}
             rightHand={
               <SkyWeapon
@@ -40,7 +43,7 @@ export function SkyCharacterPreview({ look, player }: { look: Look; player: SkyS
                 itemKey={player.equipped_weapon_key ?? null}
               />
             }
-            leftHand={player.class_id === "mercenary" ? <SkyShield /> : null}
+            leftHand={zodiacId((appearance ?? player.gear_stats?.appearance)?.offhand) ? <ZodiacPiece itemKey={(appearance ?? player.gear_stats?.appearance)?.offhand} part="offhand"/> : player.class_id === "mercenary" ? <SkyShield /> : null}
           />
         </group>
       </Canvas>

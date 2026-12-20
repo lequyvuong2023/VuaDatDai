@@ -1,5 +1,11 @@
 # Roadmap
 
+## 12 bộ Hoàng Đạo
+- [ ] Nạp 12 bộ Lv50 Thần Thoại, giữ nguyên Cự Giải Lv20 cũ; Boss chỉ roll cho chủ lúc chết, không công bố xác suất.
+- [ ] Tích hợp hình/icon và mô hình trang bị vào nhân vật hiện có, Túi đồ và Chợ.
+- [ ] Kiểm tra kích chỉ số bộ, luồng mặc/tháo, hiển thị ở hai cỡ ngang.
+- [ ] Nội tại 6 món, chiêu 7 món và cộng hưởng tổ đội từ tài liệu: chưa kích hoạt; cần thiết kế chiến đấu riêng, không thay thế bằng chỉ số tự bịa.
+
 ## Hình quảng bá trước khi vào game
 - [ ] Nền minh họa chibi và đảo bay, bố cục giới thiệu/quảng bá riêng của Avatar 2027; giữ nguyên đăng nhập, kiểm tra hai cỡ ngang.
 

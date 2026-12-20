@@ -1,3 +1,4 @@
+import { setPieceCount, ZODIAC_NAMES, type ZodiacId } from "@/lib/zodiac";
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -52,6 +53,7 @@ export function SkyWorkbench({ sky, look }: { sky: SkyController; look: Look }) 
   const [tab, setTab] = useState<Tab>(sky.panel === "bag" ? "bag" : "upgrade"),
     [target, setTarget] = useState<"weapon" | "mount">("weapon"),
     [selected, setSelected] = useState<SkyItem | null>(null);
+  const [previewSet, setPreviewSet] = useState<ZodiacId | null>(null);
   const [forgeFrom, setForgeFrom] = useState(0);
   const [running, setRunning] = useState(false),
     [animationDone, setAnimationDone] = useState(false),
@@ -286,7 +288,7 @@ export function SkyWorkbench({ sky, look }: { sky: SkyController; look: Look }) 
               <span>Cấp {p.level} · {cls.name}</span>
               <strong>{number(current.cp)} LC</strong>
             </div>
-            <SkyCharacterPreview look={look} player={p} />
+            <SkyCharacterPreview look={look} player={previewSet ? {...p,equipped_weapon_key:`zodiac-${previewSet}-${p.class_id === "acrobat" ? "bow" : p.class_id === "magician" ? "staff" : "blade"}`} : p} appearance={previewSet ? Object.fromEntries(["helmet","armor","gloves","boots","wings","offhand"].map(slot=>[slot,`zodiac-${previewSet}-${slot}`])) : Object.fromEntries(Object.entries(worn).map(([slot,item])=>[slot,item?.item_key]))} />
             <div className="sky-gear-columns">
               {(["left", "right"] as const).map(side => (
                 <div key={side} className={`sky-gear-column sky-gear-column-${side}`}>
@@ -300,6 +302,7 @@ export function SkyWorkbench({ sky, look }: { sky: SkyController; look: Look }) 
                 </div>
               ))}
             </div>
+            {previewSet && <button className="sky-zodiac-return" onClick={()=>setPreviewSet(null)}>Mẫu {ZODIAC_NAMES[previewSet]} · Về đồ đang mặc</button>}
             <div className="sky-gear-extras">
               <button aria-label={`Ngoại hình: ${equippedSlots[1].name}`} disabled={pending} onClick={() => switchTab("stats")}><SkyItemArt itemKey={p.equipped_outfit_key ?? "giant-regalia"}/><small>Ngoại hình</small></button>
               <button aria-label={`Ván bay +${p.mount_plus}`} disabled={pending} onClick={() => switchTab("stats")}><SkyItemArt itemKey="mount"/><small>Ván +{p.mount_plus}</small></button>
@@ -425,7 +428,7 @@ export function SkyWorkbench({ sky, look }: { sky: SkyController; look: Look }) 
                           {!statLines(selected.stats).length && <small>Không có dòng phụ</small>}
                         </div>
                         {comparison && comparison.id !== selected.id && <p>Đang mặc: {comparison.name} · {statLines(comparison.stats).join(" · ") || "Không có dòng phụ"}</p>}
-                        {choose?.set_key && <div className="sky-set-bonuses"><b>{first?.sets?.find(s=>s.set_key===choose.set_key)?.name}</b>{first?.sets?.find(s=>s.set_key===choose.set_key)?.bonuses.map(b=><small key={b.pieces} data-active={(p.gear_stats?.sets?.find(s=>s.set_key===choose.set_key)?.count ?? 0)>=b.pieces}>{b.pieces} món: {b.label}</small>)}</div>}
+                        {choose?.set_key && <div className="sky-set-bonuses"><b>{first?.sets?.find(s=>s.set_key===choose.set_key)?.name}</b>{first?.sets?.find(s=>s.set_key===choose.set_key)?.bonuses.map(b=><small key={b.pieces} data-active={(p.gear_stats?.sets?.find(s=>s.set_key===choose.set_key)?.count ?? 0)>=b.pieces && !b.pending}>{b.pieces} món: {b.label}{b.pending ? " · Chưa kích hoạt" : b.partial ? " · Một phần hiệu ứng chưa hỗ trợ" : ""}</small>)}</div>}
                         {choose?.slot === "weapon" && (
                           <>
                             <div className="sky-compare-row"><span>Lực chiến khi mặc</span><strong data-positive={delta >= 0}>{delta >= 0 ? <ArrowUp size={16} /> : <ArrowDown size={16} />} {delta >= 0 ? "+" : ""}{delta} LC</strong></div>
@@ -466,8 +469,11 @@ export function SkyWorkbench({ sky, look }: { sky: SkyController; look: Look }) 
                   <div><small>Tốc bay</small><b>{current.speed.toFixed(1)} m/s</b></div>
                 </div>
                 <div className="sky-rolled-lines">{statLines(p.gear_stats).map(line=><b key={line}>{line}</b>)}</div>
+                <h3>12 Cung Hoàng Đạo · Lv50</h3>
+                <p className="sky-character-note">Chạm tên để xem mẫu, không cấp đồ hay thay trang bị đang mặc.</p>
+                <div className="sky-zodiac-catalog">{(Object.entries(ZODIAC_NAMES) as [ZodiacId,string][]).map(([id,name])=><button key={id} aria-label={`Xem mẫu ${name}`} aria-pressed={previewSet===id} onClick={()=>setPreviewSet(id)}><SkyItemArt itemKey={`zodiac-${id}-helmet`}/><span>{name}</span></button>)}</div>
                 <button onClick={()=>setShowSets(!showSets)} aria-expanded={showSets}>Bộ trang bị · Lv10–50</button>
-                {showSets && <div className="sky-set-bonuses">{first?.sets?.map(s=><div key={s.set_key}><b>{s.name} · Lv{s.level} · {p.gear_stats?.sets?.find(a=>a.set_key===s.set_key)?.count ?? 0}/8</b>{s.bonuses.map(b=><small key={b.pieces} data-active={(p.gear_stats?.sets?.find(a=>a.set_key===s.set_key)?.count ?? 0)>=b.pieces}>{b.pieces} món: {b.label}</small>)}</div>)}</div>}
+                {showSets && <div className="sky-set-bonuses">{first?.sets?.map(s=><div key={s.set_key}><b>{s.name} · Lv{s.level} · {p.gear_stats?.sets?.find(a=>a.set_key===s.set_key)?.count ?? 0}/{setPieceCount(s.set_key)}</b>{s.bonuses.map(b=><small key={b.pieces} data-active={(p.gear_stats?.sets?.find(a=>a.set_key===s.set_key)?.count ?? 0)>=b.pieces && !b.pending}>{b.pieces} món: {b.label}{b.pending ? " · Chưa kích hoạt" : b.partial ? " · Một phần hiệu ứng chưa hỗ trợ" : ""}</small>)}</div>)}</div>}
                 <p className="sky-character-note">Lực chiến được tính từ Công và HP tối đa; không phải hệ số sát thương.</p>
                 <h3>Trang bị đang mặc</h3>
                 {equippedSlots.map((i) => (

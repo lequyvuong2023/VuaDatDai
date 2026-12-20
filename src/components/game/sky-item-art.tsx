@@ -1,5 +1,19 @@
 import type React from "react";
 import { useId } from "react";
+import { zodiacId } from "@/lib/zodiac";
+import ariesAsset from "@/assets/sky/zodiac-aries.webp.asset.json";
+import taurusAsset from "@/assets/sky/zodiac-taurus.webp.asset.json";
+import geminiAsset from "@/assets/sky/zodiac-gemini.webp.asset.json";
+import cancerAsset from "@/assets/sky/zodiac-cancer.webp.asset.json";
+import leoAsset from "@/assets/sky/zodiac-leo.webp.asset.json";
+import virgoAsset from "@/assets/sky/zodiac-virgo.webp.asset.json";
+import libraAsset from "@/assets/sky/zodiac-libra.webp.asset.json";
+import scorpioAsset from "@/assets/sky/zodiac-scorpio.webp.asset.json";
+import sagittariusAsset from "@/assets/sky/zodiac-sagittarius.webp.asset.json";
+import capricornAsset from "@/assets/sky/zodiac-capricorn.webp.asset.json";
+import aquariusAsset from "@/assets/sky/zodiac-aquarius.webp.asset.json";
+import piscesAsset from "@/assets/sky/zodiac-pisces.webp.asset.json";
+
 /** Original silhouettes, no external atlases; catalog keys decide visual identity. */
 export function SkyItemArt({
   itemKey,
@@ -15,6 +29,12 @@ export function SkyItemArt({
     outfit = itemKey === "giant-regalia",
     mount = itemKey === "mount";
   const gearSlot = GEAR_SHAPES[itemKey.split("-").at(-1) ?? ""] ? itemKey.split("-").at(-1)! : null;
+  const zodiac = zodiacId(itemKey);
+  const iconIndex = ["helmet","armor","gloves","boots","blade","offhand","wings"].indexOf(itemKey.split("-").at(-1) ?? "");
+  if (zodiac) {
+    const index = iconIndex < 0 ? 4 : iconIndex;
+    return <svg className="sky-item-art" viewBox={`${index%4*256} ${Math.floor(index/4)*256} 256 256`} aria-hidden="true"><image href={ZODIAC_ASSETS[zodiac].url} width="1024" height="512" /></svg>;
+  }
   const bow =
     itemKey.endsWith("bow") || ((itemKey === "starter" || mythic) && classId === "acrobat");
   const staff =
@@ -193,3 +213,5 @@ export function ForgeArt({
     </div>
   );
 }
+
+const ZODIAC_ASSETS = { aries:ariesAsset,taurus:taurusAsset,gemini:geminiAsset,cancer:cancerAsset,leo:leoAsset,virgo:virgoAsset,libra:libraAsset,scorpio:scorpioAsset,sagittarius:sagittariusAsset,capricorn:capricornAsset,aquarius:aquariusAsset,pisces:piscesAsset };
