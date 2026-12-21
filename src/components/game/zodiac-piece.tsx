@@ -11,7 +11,7 @@ export function ZodiacPiece({itemKey,part,side=0,plus=0}:{itemKey?:string|null|u
   if(part==='helmet')object=builder.buildHelmet(id);
   else if(part==='armor')object=builder.buildChestplate(id);
   else if(part==='wings')object=builder.buildWings(id);
-  else if(part==='weapon'){object=builder.buildPrimaryWeapon(id,plus);object.rotation.set(0,0,-0.18);object.position.set(0,0,0);}
+  else if(part==='weapon'){object=builder.buildPrimaryWeapon(id,plus,itemKey?.endsWith('bow')?'bow':itemKey?.endsWith('staff')?'staff':'blade');object.rotation.set(0,0,-0.18);object.position.set(0,0,0);}
   else if(part==='offhand'){object=builder.buildShield(id);object.rotation.set(0,0,0);object.position.set(0,0,0.015);}
   else if(part==='gloves'){
    const pair=builder.buildGauntlets(id);object=side<0?pair.left:pair.right;

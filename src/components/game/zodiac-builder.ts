@@ -588,7 +588,7 @@ export class ZodiacArmorBuilder {
     return group;
   }
 
-  public buildPrimaryWeapon(id: ConstellationId, enhanceLevel: number): THREE.Group {
+  public buildPrimaryWeapon(id: ConstellationId, enhanceLevel: number, variant: 'blade'|'bow'|'staff' = 'blade'): THREE.Group {
     const cfg = ZODIAC_CONFIGS[id];
     const weapon = new THREE.Group();
     const trimMat = this.makeToonMat(cfg.secondaryTrim);
@@ -601,7 +601,16 @@ export class ZodiacArmorBuilder {
     });
     const glowMat = this.makeToonMat(cfg.gemGlow, cfg.gemGlow, 1.8);
 
-    if (cfg.weaponStyle === 'taurus_earth_warhammer') {
+    if (variant === 'staff') {
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.028,0.035,1.4,10),trimMat); shaft.position.y=0.45;
+      const crown = new THREE.Mesh(new THREE.TorusGeometry(0.2,0.035,8,24,Math.PI*1.7),trimMat); crown.position.y=1.12;
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.14),glowMat); gem.position.y=1.12;
+      weapon.add(shaft,crown,gem);
+    } else if (variant === 'bow') {
+      const arc = new THREE.Mesh(new THREE.TorusGeometry(0.55,0.032,8,24,Math.PI),trimMat); arc.rotation.z=-Math.PI/2;
+      const string = new THREE.Mesh(new THREE.CylinderGeometry(0.006,0.006,1.1,6),glowMat);
+      weapon.add(arc,string);
+    } else if (cfg.weaponStyle === 'taurus_earth_warhammer') {
       // Búa Chiến Địa Tâm cho Kim Ngưu
       const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.15, 10), trimMat);
       shaft.position.y = 0.45;

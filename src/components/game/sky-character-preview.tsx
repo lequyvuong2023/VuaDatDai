@@ -10,6 +10,13 @@ import { SkyShield, SkyWeapon } from "./sky-equipment";
 
 function PreviewCamera() {
   const camera = useThree((state) => state.camera);
+  const scene = useThree((state) => state.scene);
+  useEffect(()=>{
+    if(!import.meta.env.DEV)return;
+    const dev = window as Window & {__zodiacPreview?: typeof scene};
+    dev.__zodiacPreview=scene;
+    return()=>{if(dev.__zodiacPreview===scene)delete dev.__zodiacPreview;};
+  },[scene]);
   useEffect(() => {
     camera.lookAt(0, 0.2, 0);
     camera.updateProjectionMatrix();

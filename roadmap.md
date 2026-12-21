@@ -1,9 +1,9 @@
 # Roadmap
 
 ## 12 bộ Hoàng Đạo
-- [ ] Nạp 12 bộ Lv50 Thần Thoại, giữ nguyên Cự Giải Lv20 cũ; Boss chỉ roll cho chủ lúc chết, không công bố xác suất.
-- [ ] Tích hợp hình/icon và mô hình trang bị vào nhân vật hiện có, Túi đồ và Chợ.
-- [ ] Kiểm tra kích chỉ số bộ, luồng mặc/tháo, hiển thị ở hai cỡ ngang.
+- [ ] Nạp dữ liệu thật 12 bộ Lv50 Thần Thoại — chờ kết nối Lovable Cloud được khôi phục; hai lần migration lỗi DNS, chưa áp dụng. SQL và kiểm thử cô lập đã sẵn sàng, giữ Cự Giải Lv20, chỉ chủ Boss roll.
+- [x] Icon từ 12 concept gốc; mô hình từ builder đã gửi gắn vào nhân vật, dùng chung trong Túi đồ/Chợ; thêm 12 nút xem mẫu không cấp đồ. Hình 3D chưa đạt độ chi tiết concept.
+- [x] Kiểm thử cô lập chỉ số và rơi đồ; nghiệm thu khung thật với dữ liệu mẫu ở 844×390 và 740×360, chọn 12 mẫu/xoay/trở về. Chưa kiểm tra đồ thật hoặc hai điện thoại do dữ liệu chưa nạp.
 - [ ] Nội tại 6 món, chiêu 7 món và cộng hưởng tổ đội từ tài liệu: chưa kích hoạt; cần thiết kế chiến đấu riêng, không thay thế bằng chỉ số tự bịa.
 
 ## Hình quảng bá trước khi vào game

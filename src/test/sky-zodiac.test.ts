@@ -13,6 +13,10 @@ describe('zodiac sets',()=>{
     const r=(await q<{sets:number,items:number,low:number,per:number}>(`select (select count(*) from sky_gear_sets where element is not null)::int sets,(select count(*) from sky_equipment_catalog where set_key like 'zodiac-%')::int items,(select count(*) from sky_equipment_catalog where set_key like 'zodiac-%' and (req_level<>50 or rarity<>'mythic'))::int low,(select count(*) from sky_equipment_catalog where set_key='zodiac-leo' and class_id in ('any','acrobat'))::int per`))[0]!;
     expect(r).toEqual({sets:12,items:108,low:0,per:7});
   });
+  it('keeps legacy Cancer gear unchanged and internal grants inaccessible',async()=>{
+    const r=(await q<{level:number,sets:number,publicGrant:boolean,playerGrant:boolean}>(`select (select req_level from sky_equipment_catalog where item_key='cancer-armor') level,(select count(*) from sky_gear_sets where element is null)::int sets,has_function_privilege('anon','sky_zodiac_grant(uuid,text)','execute') "publicGrant",has_function_privilege('authenticated','sky_zodiac_grant(uuid,text)','execute') "playerGrant"`))[0]!;
+    expect(r).toEqual({level:20,sets:5,publicGrant:false,playerGrant:false});
+  });
   it('rolls at one in a million',async()=>{
     const r=(await q<{hit:boolean,edge:boolean,miss:boolean}>(`select sky_zodiac_roll(0.0000009) hit,sky_zodiac_roll(0.000001) edge,sky_zodiac_roll(0.5) miss`))[0]!;
     expect(r).toEqual({hit:true,edge:false,miss:false});
@@ -37,6 +41,10 @@ describe('zodiac sets',()=>{
     expect((await stats()).g.sets[0].active).toHaveLength(2);
     await q(`select sky_equipment_action('equip','${await give('zodiac-aries-blade')}',null)`);
     const s7=await stats();
+    expect(s7.g.appearance.helmet).toBe('zodiac-aries-helmet');
     expect(s7.g.sets[0].count).toBe(7);expect(s7.g.sets[0].active).toHaveLength(2);expect(s7.g.pen).toBeGreaterThanOrEqual(10);
+    await q(`select sky_gear_action('unequip',null,'helmet')`);
+    const removed=await stats();expect(removed.g.sets[0].count).toBe(6);expect(removed.g.appearance.helmet).toBeUndefined();
+    expect(removed.t.attack).toBeLessThanOrEqual(s7.t.attack);
   });
 });

@@ -23,3 +23,5 @@
 - SkyWorkbench contains the mobile forge/bag/stats experience with thumb tabs and internal scrolling. Why: no workshop panels crowd the world HUD.
 
 - Sky monster rigs remain in sky-monsters.tsx, with distinct family silhouettes and reused geometry; CharacterCamera widens only for the local active Boss encounter. Why: readable mobile combat without another canvas or per-frame React state.
+
+- Zodiac visuals reuse the supplied builder inside existing Chibi sockets; zodiac set keys are distinct from legacy gear and only owner-scoped boss receipts roll drops. Why: cosmetic previews must not replace the player, grant inventory or change old equipment.
